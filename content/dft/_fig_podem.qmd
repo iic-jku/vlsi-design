@@ -39,7 +39,7 @@ body.quarto-dark #pdm-root {
 #pdm-root button:hover { border-color: var(--muted); }
 #pdm-root button.primary { background: var(--fg); color: var(--panel); border-color: var(--fg); }
 #pdm-root button:focus-visible { outline: 2px solid var(--obj); outline-offset: 2px; }
-#pdm-root button:disabled { opacity: 0.4; cursor: default; }
+#pdm-root button:disabled, #pdm-root button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 #pdm-root .pdm-dots { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 #pdm-root .pdm-dots button { width: 26px; height: 26px; padding: 0; border-radius: 50%; font: 600 0.72rem var(--mono); }
 #pdm-root .pdm-dots button[aria-current="step"] { background: var(--fg); color: var(--panel); border-color: var(--fg); }
@@ -437,7 +437,7 @@ body.quarto-dark #pdm-root {
   $("clear").addEventListener("click", () => { mine.assign = none(); mine.stack = []; showMine(); });
 
   // ---- navigation ----
-  let step = 1, playTimer = null;
+  let step = 0, playTimer = null;
   const dots = $("dots");
   for (let i = 0; i < N; i++) {
     const b = document.createElement("button");
@@ -445,9 +445,11 @@ body.quarto-dark #pdm-root {
     b.addEventListener("click", () => { stopPlay(); go(i + 1); });
     dots.appendChild(b);
   }
+  // Back and Next stay focusable at the ends (aria-disabled), so a step past the end changes nothing
   function go(n) {
-    const hadPrev = document.activeElement === $("prev"), hadNext = document.activeElement === $("next");
-    step = Math.max(1, Math.min(N, n));
+    const t = Math.max(1, Math.min(N, n));
+    if (t === step) return;
+    step = t;
     const s = STEPS[step - 1];
     $("kicker").textContent = `Step ${step} of ${N}`;
     $("title").textContent = s.title;
@@ -455,11 +457,8 @@ body.quarto-dark #pdm-root {
     $("mine").hidden = !s.mine;
     if (s.mine) showMine();
     else { const r = draw(s.st); status(s.st, r.val, r.df); }
-    $("prev").disabled = step === 1;
-    $("next").disabled = step === N;
-    // a disabled button loses the focus, so hand it to the other one and keep the arrow keys working
-    if (hadNext && step === N) $("prev").focus();
-    if (hadPrev && step === 1) $("next").focus();
+    $("prev").setAttribute("aria-disabled", String(step === 1));
+    $("next").setAttribute("aria-disabled", String(step === N));
     [...dots.children].forEach((b, i) => { if (i === step - 1) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
   }
   function stopPlay() {
