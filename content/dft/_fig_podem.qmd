@@ -50,15 +50,16 @@ body.quarto-dark #pdm-root {
 #pdm-root .pdm-status { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 0.92em; }
 #pdm-root .pdm-status dt { font-weight: 600; color: var(--muted); }
 #pdm-root .pdm-status dd { margin: 0; }
+#pdm-root .pdm-card code { background: transparent; color: inherit; padding: 0; font-size: 0.95em; }
 #pdm-root .pdm-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 #pdm-root .pdm-chip { font: 600 0.85rem var(--mono); border: 1px solid var(--rule); background: var(--soft); border-radius: 6px; padding: 0 6px; }
-#pdm-root .pdm-chip.fail { color: var(--fault); border-color: var(--fault); text-decoration: line-through; }
+#pdm-root .pdm-chip.fail { color: var(--fault); border-color: var(--fault); background: var(--panel); }
 #pdm-root .pdm-chip.flip { color: var(--obj); border-color: var(--obj); }
 #pdm-root .pdm-result { font-weight: 700; }
 #pdm-root .pdm-result.ok { color: var(--obj); }
 #pdm-root .pdm-result.bad { color: var(--fault); }
-#pdm-root .pdm-play { border-top: 1px solid var(--rule); padding-top: 10px; display: grid; gap: 8px; }
-#pdm-root .pdm-play p { margin: 0; }
+#pdm-root .pdm-mine-box { border-top: 1px solid var(--rule); padding-top: 10px; display: grid; gap: 8px; }
+#pdm-root .pdm-mine-box p { margin: 0; }
 #pdm-root .pdm-ins { display: flex; flex-wrap: wrap; gap: 8px 14px; }
 #pdm-root .pdm-ctl { display: grid; gap: 3px; justify-items: center; }
 #pdm-root .pdm-lbl { font: 600 0.85rem var(--mono); }
@@ -109,12 +110,12 @@ body.quarto-dark #pdm-root {
 <div class="pdm-dots" id="pdm-dots" role="group" aria-label="Steps"></div>
 </div>
 <div class="pdm-col" aria-live="polite">
-<p class="pdm-kicker" id="pdm-kicker">Step 1 of 10</p>
+<p class="pdm-kicker" id="pdm-kicker">Step 1 of 11</p>
 <p class="pdm-h" id="pdm-title"></p>
 <div class="pdm-body" id="pdm-body"></div>
 </div>
 <div class="pdm-col">
-<div class="pdm-play" id="pdm-mine" hidden>
+<div class="pdm-mine-box" id="pdm-mine" hidden>
 <p><b>Your decisions</b> (each click cycles X, 0, 1)</p>
 <div class="pdm-ins" id="pdm-ins"></div>
 <div><button type="button" id="pdm-clear">All inputs X</button></div>
@@ -122,6 +123,7 @@ body.quarto-dark #pdm-root {
 <dl class="pdm-status" id="pdm-status"></dl>
 </div>
 </div>
+<p class="visually-hidden" id="pdm-live" aria-live="polite"></p>
 <noscript>This figure needs JavaScript.</noscript>
 </div>
 <script>
@@ -140,18 +142,14 @@ body.quarto-dark #pdm-root {
   ];
   const POS = ["y"];
   const FAULT = { net: "inv", sa: 0 };
-  const NETNAME = { inv: "the inverter output", nand: "the NAND output", or: "the OR output", y: "y" };
 
   // A value is a pair [good, faulty], each 0, 1, or null (unknown). One unknown half makes the whole value X.
   const X = [null, null];
   const and3 = (p, q) => (p === 0 || q === 0) ? 0 : (p === 1 && q === 1) ? 1 : null;
   const or3 = (p, q) => (p === 1 || q === 1) ? 1 : (p === 0 && q === 0) ? 0 : null;
   const not3 = p => p === null ? null : 1 - p;
-  const FN = {
-    NOT: v => not3(v[0]), AND: v => v.reduce(and3), OR: v => v.reduce(or3),
-    NAND: v => not3(v.reduce(and3)), NOR: v => not3(v.reduce(or3))
-  };
-  const CONTROLLING = { AND: 0, NAND: 0, OR: 1, NOR: 1 };
+  const FN = { NOT: v => not3(v[0]), OR: v => v.reduce(or3), NAND: v => not3(v.reduce(and3)), NOR: v => not3(v.reduce(or3)) };
+  const CONTROLLING = { NAND: 0, OR: 1, NOR: 1 };
   const INVERTING = { NOT: true, NAND: true, NOR: true };
   const isX = v => v[0] === null;
   const isD = v => v[0] !== null && v[0] !== v[1];
@@ -177,14 +175,24 @@ body.quarto-dark #pdm-root {
     }
     return null;
   }
+  // test: the fault effect is at an output. notexc: the fault site holds the stuck value.
+  // blocked: no gate of the D-frontier has a path of X nets to an output. open: PODEM goes on.
+  function verdict(val) {
+    const fs = val[FAULT.net];
+    if (POS.some(o => isD(val[o]))) return "test";
+    if (isX(fs)) return "open";
+    if (!isD(fs)) return "notexc";
+    return dFrontier(val).some(g => xPath(g, val)) ? "open" : "blocked";
+  }
+  const failed = val => ["notexc", "blocked"].includes(verdict(val));
   function objective(val) {
     if (isX(val[FAULT.net])) return { net: FAULT.net, v: 1 - FAULT.sa, why: "excite" };
-    const g = dFrontier(val)[0];
+    const g = dFrontier(val).find(h => xPath(h, val));
     const n = g.ins.find(m => isX(val[m]));
     return { net: n, v: 1 - CONTROLLING[g.type], why: "propagate", gate: g };
   }
-  // Follow the objective back to an unassigned input, through the first unassigned gate input.
-  // A tool would rank the inputs by controllability, which is the same for all inputs here.
+  // Follow the objective back to an unassigned input. A tool ranks the inputs of a gate by how hard they
+  // are to control. All inputs of this circuit are equally hard, so the first unassigned one is taken.
   function backtrace(obj, val) {
     let net = obj.net, v = obj.v;
     const path = [net];
@@ -198,11 +206,8 @@ body.quarto-dark #pdm-root {
   }
   // PODEM with a trace. flipFirst names inputs whose first try takes the other value, to show a backtrack.
   function podem(assign, trace, stack, flipFirst) {
-    const val = simulate(assign);
-    if (POS.some(o => isD(val[o]))) { trace.push({ k: "test", assign: { ...assign }, stack: stack.slice() }); return true; }
-    const fs = val[FAULT.net], df = dFrontier(val);
-    const blocked = !isX(fs) && (!isD(fs) || !df.some(g => xPath(g, val)));
-    if (blocked) { trace.push({ k: "fail", assign: { ...assign }, stack: stack.slice() }); return false; }
+    const val = simulate(assign), vd = verdict(val);
+    if (vd !== "open") { trace.push({ k: vd === "test" ? "test" : "fail", assign: { ...assign }, stack: stack.slice() }); return vd === "test"; }
     const obj = objective(val), bt = backtrace(obj, val);
     trace.push({ k: "objective", obj, bt, assign: { ...assign }, stack: stack.slice() });
     const first = flipFirst.includes(bt.pi) ? 1 - bt.v : bt.v;
@@ -241,7 +246,9 @@ body.quarto-dark #pdm-root {
     y: [[582, 155], [650, 155]]
   };
   const VALPOS = { d: [80, 52], c: [80, 102], inv: [222, 102], b: [80, 192], a: [80, 242], nand: [388, 77], or: [388, 217], y: [618, 147] };
-  const OBJPOS = { d: [80, 80], inv: [234, 132], or: [388, 246], nand: [388, 104] };
+  // only the NAND and the NOR gate can join the D-frontier, and only these nets can be objectives
+  const OBJPOS = { d: [80, 80], inv: [234, 132], or: [388, 246] };
+  const DFLABEL = { nand: [287, 40], nor: [537, 110] };
   const defs = el("defs", {}, svg);
   const mk = el("marker", { id: "pdm-arr", viewBox: "0 0 10 10", refX: "8", refY: "5", markerWidth: "4", markerHeight: "4", orient: "auto" }, defs);
   el("path", { d: "M0,0 L10,5 L0,10 z", class: "bt-head" }, mk);
@@ -250,17 +257,16 @@ body.quarto-dark #pdm-root {
   const gateEl = {};
   const andPath = (x, yc) => `M${x},${yc - 35} H${x + 35} A35,35 0 0 1 ${x + 35},${yc + 35} H${x} Z`;
   const orPath = (x, yc) => `M${x},${yc - 35} Q${x + 38},${yc - 35} ${x + 70},${yc} Q${x + 38},${yc + 35} ${x},${yc + 35} Q${x + 15},${yc} ${x},${yc - 35} Z`;
-  gateEl.inv = el("path", { d: "M112,94 L142,110 L112,126 Z", class: "gate" }, gGates);
+  el("path", { d: "M112,94 L142,110 L112,126 Z", class: "gate" }, gGates);
   el("circle", { cx: 147, cy: 110, r: 5, class: "gate" }, gGates);
   gateEl.nand = el("path", { d: andPath(252, 85), class: "gate" }, gGates);
   el("circle", { cx: 327, cy: 85, r: 5, class: "gate" }, gGates);
-  gateEl.or = el("path", { d: orPath(252, 225), class: "gate" }, gGates);
+  el("path", { d: orPath(252, 225), class: "gate" }, gGates);
   gateEl.nor = el("path", { d: orPath(502, 155), class: "gate" }, gGates);
   el("circle", { cx: 577, cy: 155, r: 5, class: "gate" }, gGates);
   txt(gGates, 282, 89, "NAND", "gate-t");
   txt(gGates, 280, 229, "OR", "gate-t");
   txt(gGates, 532, 159, "NOR", "gate-t");
-  const dfLabel = { nand: [287, 40], nor: [537, 110], or: [287, 180], inv: [130, 84] };
   const pinEl = {};
   for (const p of ["d", "c", "b", "a"]) pinEl[p] = txt(gVals, 30, WIRES[p][0][1] + 5, p, "pin-t", "end");
   txt(gVals, 658, 160, "y", "pin-t", "start");
@@ -281,16 +287,15 @@ body.quarto-dark #pdm-root {
     for (const p of PIS) pinEl[p].setAttribute("class", "pin-t" + (st.assign[p] !== null ? " dec" : ""));
     for (const [id, e] of Object.entries(gateEl)) e.setAttribute("class", "gate" + (df.some(g => g.id === id) ? " df" : ""));
     gOver.textContent = "";
-    for (const g of df) txt(gOver, dfLabel[g.id][0], dfLabel[g.id][1], "D-frontier", "df-t");
+    for (const g of df) txt(gOver, DFLABEL[g.id][0], DFLABEL[g.id][1], "D-frontier", "df-t");
     if (st.bt) {
       // the backtrace runs from the objective net back through each gate to the decided input
       const line = [];
       for (const n of st.bt.path) line.push(...WIRES[n].slice().reverse());
       el("polyline", { points: pts(line), class: "bt", "marker-end": "url(#pdm-arr)" }, gOver);
       const [x, y] = OBJPOS[st.obj.net];
-      const s = `objective: ${st.obj.v}`;
       el("rect", { x: x - 42, y: y - 10, width: 84, height: 15, rx: 4, class: "obj-box" }, gOver);
-      txt(gOver, x, y + 1.5, s, "obj-t");
+      txt(gOver, x, y + 1.5, `objective: ${st.obj.v}`, "obj-t");
     }
     const said = PIS.map(p => `${p} ${st.assign[p] === null ? "X" : st.assign[p]}`).join(", ");
     const say = v => name(v) === "D̄" ? "D-bar" : name(v);
@@ -301,30 +306,39 @@ body.quarto-dark #pdm-root {
 
   // ---- text ----
   const C = s => `<code>${s}</code>`;
+  const NETNAME = { inv: "the inverter output", nand: "the NAND output", or: "the OR output", y: C("y") };
   const V = s => s === "D̄" ? `<i class="pdm-ov">D</i>` : s === "D" ? `<i>D</i>` : s;
   const dec = (p, v) => `${C(p)} = ${v}`;
   const chips = stack => stack.length ? `<span class="pdm-chips">${stack.map(s =>
-    `<span class="pdm-chip${s.fail ? " fail" : s.flipped ? " flip" : ""}">${s.pi} = ${s.v}</span>`).join("")}</span>` : "none yet";
-  const vec = a => "(" + ["a", "b", "c", "d"].map(p => a[p] === null ? "X" : a[p]).join(", ") + ")";
+    `<span class="pdm-chip${s.fail ? " fail" : s.flipped ? " flip" : ""}">${s.pi} = ${s.v}` +
+    (s.fail ? `<span aria-hidden="true"> ✕</span><span class="visually-hidden"> failed</span>` : s.flipped ? `<span class="visually-hidden"> flipped</span>` : "") +
+    `</span>`).join("")}</span>` : "none yet";
+  const vec = a => "(" + PIS.map(p => a[p] === null ? "X" : a[p]).join(", ") + ")";
 
   function status(st, val, df) {
-    const rows = [];
+    const rows = [], vd = verdict(val), fs = val[FAULT.net];
     const objText = o => o.why === "excite" ? `${NETNAME[o.net]} = ${o.v}, to excite the fault`
       : `${o.net in NETNAME ? NETNAME[o.net] : C(o.net)} = ${o.v}, the non-controlling value of the ${o.gate.name}`;
     rows.push(["Objective", st.obj ? objText(st.obj) : "none"]);
     rows.push(["Backtrace", !st.bt ? "none" : st.bt.path.length === 1 ? `${C(st.bt.pi)} is an input, so ${dec(st.bt.pi, st.bt.v)}`
       : st.bt.path.map(n => n in NETNAME ? NETNAME[n] : C(n)).join(" → ") + `, so ${dec(st.bt.pi, st.bt.v)}`]);
     rows.push(["Decisions", chips(st.stack)]);
-    rows.push(["D-frontier", df.length ? df.map(g => g.name).join(", ") : "empty"]);
-    const xp = df.map(g => xPath(g, val)).find(p => p);
-    rows.push(["Path of X nets", xp ? xp.map(n => NETNAME[n]).join(" → ") : "none"]);
+    rows.push(["D-frontier", vd === "test" ? `none, the fault effect is at ${C("y")}`
+      : isX(fs) ? "none, the fault is not excited yet"
+      : !isD(fs) ? `none, the fault site holds the stuck value ${name(fs)}`
+      : df.length ? df.map(g => g.name).join(", ") : "empty"]);
+    if (isD(fs) && vd !== "test") {
+      const xp = df.map(g => xPath(g, val)).find(p => p);
+      rows.push(["Path of X nets", xp ? xp.map(n => NETNAME[n]).join(" → ") : "none"]);
+    }
     if (st.result) rows.push(["Result", `<span class="pdm-result ${st.result[0]}">${st.result[1]}</span>`]);
     $("status").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
   }
 
   // ---- the steps, built from the PODEM trace ----
-  const T = TRACE, kinds = T.map(t => t.k).join(" ");
-  const failAt = BTRACE.findIndex(t => t.k === "fail");
+  const T = TRACE;
+  const FAIL = BTRACE.find(t => t.k === "fail");
+  const bad = FAIL.stack[FAIL.stack.length - 1];
   const STEPS = [
     { title: "The circuit and its fault", st: { assign: none(), stack: [] },
       body: [`This is the circuit of the test example above, with the stuck-at-0 fault at the inverter output. PODEM decides only on the primary inputs ${C("a")}, ${C("b")}, ${C("c")}, and ${C("d")}. Every other net follows from them by simulation.`,
@@ -343,40 +357,51 @@ body.quarto-dark #pdm-root {
              `Now the NOR gate has ${V("D̄")} at an input and X at its output, so the D-frontier moves on to the NOR gate.`] },
     { title: "Objective: pass the NOR gate", st: { assign: T[4].assign, stack: T[4].stack, obj: T[4].obj, bt: T[4].bt },
       body: [`The NOR gate needs its non-controlling value ${T[4].obj.v} at the other input, the output of the OR gate.`,
-             `A 0 at the output of an OR gate needs a 0 at every input, so the backtrace may take either input. It takes the upper one and asks for ${dec(T[4].bt.pi, T[4].bt.v)}. A real tool takes the input that is harder to control, because it has to be set anyway.`] },
+             `A 0 at the output of an OR gate needs a 0 at every input. PODEM then takes the input that is hardest to control, because it has to be set anyway. Here, both inputs are equally hard to control, so the backtrace takes the upper one and asks for ${dec(T[4].bt.pi, T[4].bt.v)}.`] },
     { title: `Decide ${T[5].pi} = ${T[5].v} and simulate`, st: { assign: T[5].assign, stack: T[5].stack },
       body: [`With ${dec(T[5].pi, T[5].v)} and ${C("a")} still X, the OR output stays X. Nothing new follows from this decision.`,
              `The D-frontier still holds the NOR gate, and the objective, a 0 at the OR output, is still open.`] },
-    { title: `Decide ${T[7].pi} = ${T[7].v}: a test`, st: { assign: T[8].assign, stack: T[8].stack, obj: T[6].obj, bt: T[6].bt, result: ["ok", `test ${vec(T[8].assign)}`] },
-      body: [`The same objective now backtraces to ${C(T[6].bt.pi)}, the only unassigned input of the OR gate, and PODEM decides ${dec(T[7].pi, T[7].v)}.`,
-             `The OR output becomes 0, the NOR gate passes the fault effect, and ${C("y")} = ${V("D")}: 1 in the good and 0 in the faulty circuit. The test is (${C("a")}, ${C("b")}, ${C("c")}, ${C("d")}) = ${vec(T[8].assign)}, as in the example above, after ${T[8].stack.length} decisions and no backtrack.`] },
-    { title: "What a backtrack does", st: { assign: BTRACE[failAt].assign, stack: BTRACE[failAt].stack.map((s, i, a) => i === a.length - 1 ? { ...s, fail: true } : s).concat([{ pi: "b", v: 1 - BTRACE[failAt].assign.b, flipped: true }]), result: ["bad", "D-frontier empty: flip the last decision"] },
-      body: [`No decision of this example fails, because every backtrace led to a value that works. In larger circuits, with paths that split and meet again, a decision can turn out wrong only after a later simulation. To show what PODEM does then, this step decides ${dec("b", BTRACE[failAt].assign.b)} instead.`,
-             `The OR output becomes 1, so the NOR output is 0 in both circuits, and the D-frontier is empty: the fault effect cannot reach ${C("y")} any more. PODEM flips the last decision to ${dec("b", 1 - BTRACE[failAt].assign.b)} and goes on as before. Had that failed as well, it would remove ${C("b")} and flip ${C("d")}, the decision before.`] },
+    { title: "Objective: still the OR output", st: { assign: T[6].assign, stack: T[6].stack, obj: T[6].obj, bt: T[6].bt },
+      body: [`The objective has not changed: a ${T[6].obj.v} at the OR output.`,
+             `The backtrace now ends at ${C(T[6].bt.pi)}, the only unassigned input of the OR gate, and asks for ${dec(T[6].bt.pi, T[6].bt.v)}.`] },
+    { title: `Decide ${T[7].pi} = ${T[7].v}: a test`, st: { assign: T[7].assign, stack: T[7].stack, result: ["ok", `test ${vec(T[8].assign)}`] },
+      body: [`With ${dec(T[7].pi, T[7].v)}, the OR output becomes 0, the NOR gate passes the fault effect, and ${C("y")} = ${V("D")}: 1 in the good and 0 in the faulty circuit.`,
+             `The test is (${C("a")}, ${C("b")}, ${C("c")}, ${C("d")}) = ${vec(T[8].assign)}, as in the example above, after ${T[8].stack.length} decisions and no backtrack.`] },
+    { title: "What a backtrack does", st: { assign: FAIL.assign, stack: FAIL.stack.map(s => s === bad ? { ...s, fail: true } : s),
+        result: ["bad", `D-frontier empty, so PODEM flips ${dec(bad.pi, bad.v)} to ${dec(bad.pi, 1 - bad.v)} next`] },
+      body: [`No decision of this example fails, because every backtrace led to a value that works. In larger circuits, with paths that split and meet again, a decision can turn out wrong only after a later simulation. To show what PODEM does then, this step goes back to step 6 and decides ${dec(bad.pi, bad.v)} instead of ${dec(bad.pi, 1 - bad.v)}, so ${C("a")} is X again.`,
+             `The OR output becomes 1, so the NOR output is 0 in both circuits, and the D-frontier is empty: the fault effect cannot reach ${C("y")} any more. The red chip marks the failed decision. PODEM flips it to ${dec(bad.pi, 1 - bad.v)} and goes on as in step 7. Had that failed as well, it would remove ${C(bad.pi)} and flip ${C("d")}, the decision before.`] },
     { title: "Your turn", mine: true,
-      body: [`Set the inputs yourself, in any order. The figure simulates the circuit after each click and tells you what PODEM would do next.`,
-             `Try ${dec("c", 1)} or ${dec("d", 0)} and watch the D-frontier. Only ${C("a")}, ${C("b")}, ${C("c")}, and ${C("d")} are decided, so PODEM's search has at most 2<sup>4</sup> = 16 leaves.`] }
+      body: [`Set the inputs yourself, in any order. The figure simulates the circuit after each click and tells you what PODEM would do next. Changing the last decision from 0 to 1 after its 0 failed is a flip, shown in orange.`,
+             `Set ${dec("c", 0)} first, then try ${dec("d", 0)} or ${dec("a", 1)} and watch the D-frontier. Only ${C("a")}, ${C("b")}, ${C("c")}, and ${C("d")} are decided, so PODEM's search has at most 2<sup>4</sup> = 16 leaves.`] }
   ];
   const N = STEPS.length;
-  if (kinds !== "objective decide objective decide objective decide objective decide test" || failAt < 0)
-    STEPS[0].body.push("<b>The PODEM trace differs from the steps of this figure.</b>");
 
   // ---- your turn ----
-  const mine = { assign: none(), order: [] };
+  const mine = { assign: none(), stack: [] };
   $("ins").innerHTML = PIS.map(p => `<div class="pdm-ctl"><span class="pdm-lbl">${p}</span>` +
     `<button type="button" class="pdm-bit" id="pdm-in-${p}" data-p="${p}" data-v="X" aria-label="input ${p}, X">X</button></div>`).join("");
+  // What PODEM does after a failure: it removes the decisions whose two values have both failed, then flips the one below.
+  function backtrack(stack) {
+    let i = stack.length - 1;
+    const gone = [];
+    while (i >= 0 && stack[i].flipped) gone.push(stack[i--].pi);
+    if (i < 0) return "No decision is left to flip, so the fault would be untestable.";
+    const s = stack[i], flip = `${dec(s.pi, s.v)} to ${dec(s.pi, 1 - s.v)}`;
+    return gone.length ? `Both values of ${gone.map(C).join(" and ")} have failed, so PODEM would remove ${gone.length > 1 ? "them" : "it"} and flip ${flip}.`
+      : `PODEM would flip the last decision, ${flip}.`;
+  }
   function mineState() {
-    const a = mine.assign, val = simulate(a), fs = val[FAULT.net];
-    const stack = mine.order.map(p => ({ pi: p, v: a[p] }));
-    const st = { assign: a, stack };
-    const last = stack.length ? ` the last decision, ${dec(stack[stack.length - 1].pi, stack[stack.length - 1].v)}` : "";
-    if (POS.some(o => isD(val[o]))) st.result = ["ok", `test ${vec(a)}: ${C("y")} = ${V(name(val.y))}` + (PIS.some(p => a[p] === null) ? ", an input at X is not needed" : "")];
-    else if (!isX(fs) && !isD(fs)) st.result = ["bad", `not excited: the fault site is ${name(fs)}, the stuck value. PODEM would flip${last}`];
-    else if (isD(fs) && !dFrontier(val).some(g => xPath(g, val))) st.result = ["bad", `blocked: ${dFrontier(val).length ? `no path of X nets leads from the D-frontier to ${C("y")}` : "the D-frontier is empty"}. PODEM would flip${last}`];
+    const a = mine.assign, val = simulate(a), vd = verdict(val), df = dFrontier(val);
+    const st = { assign: a, stack: mine.stack };
+    if (vd === "test") st.result = ["ok", `test ${vec(a)}: ${C("y")} = ${V(name(val.y))}`];
+    else if (vd === "notexc") st.result = ["bad", `Not excited: the fault site holds the stuck value ${name(val[FAULT.net])}. ${backtrack(mine.stack)}`];
+    else if (vd === "blocked") st.result = ["bad", `Blocked: ${df.length ? `no path of X nets leads from the D-frontier to ${C("y")}` : "the D-frontier is empty"}. ${backtrack(mine.stack)}`];
     else {
       st.obj = objective(val);
       st.bt = backtrace(st.obj, val);
-      st.result = ["ok", `PODEM would decide ${dec(st.bt.pi, st.bt.v)} next`];
+      st.result = ["ok", `PODEM would decide ${dec(st.bt.pi, st.bt.v)} next.` + (isX(val[FAULT.net]) && !isX(val.y)
+        ? ` ${C("y")} is already ${name(val.y)}, whatever ${C("c")} is, but PODEM notices this only after it has excited the fault.` : "")];
     }
     return st;
   }
@@ -387,17 +412,29 @@ body.quarto-dark #pdm-root {
     }
     const st = mineState(), r = draw(st);
     status(st, r.val, r.df);
+    const plain = document.createElement("div");
+    plain.innerHTML = st.result[1];
+    $("live").textContent = `Inputs ${PIS.map(p => `${p} ${mine.assign[p] === null ? "X" : mine.assign[p]}`).join(", ")}. ${plain.textContent}`;
   }
   $("ins").addEventListener("click", ev => {
     const b = ev.target.closest(".pdm-bit");
     if (!b) return;
-    const p = b.dataset.p, v = mine.assign[p];
-    mine.assign[p] = v === null ? 0 : v === 0 ? 1 : null;
-    mine.order = mine.order.filter(q => q !== p);
-    if (mine.assign[p] !== null) mine.order.push(p);
+    const p = b.dataset.p, old = mine.assign[p], nv = old === null ? 0 : old === 0 ? 1 : null;
+    const st = mine.stack, top = st[st.length - 1];
+    if (top && top.pi === p) {
+      // a 1 after a failed 0 of the last decision is PODEM's flip
+      if (nv === 1) { top.flipped = failed(simulate(mine.assign)); top.v = 1; }
+      else st.pop();
+    } else {
+      // changing an earlier decision changes the context of every later one, so their flips no longer count
+      const i = st.findIndex(s => s.pi === p);
+      if (i >= 0) { st.splice(i, 1); for (const s of st.slice(i)) s.flipped = false; }
+      if (nv !== null) st.push({ pi: p, v: nv, flipped: false });
+    }
+    mine.assign[p] = nv;
     showMine();
   });
-  $("clear").addEventListener("click", () => { mine.assign = none(); mine.order = []; showMine(); });
+  $("clear").addEventListener("click", () => { mine.assign = none(); mine.stack = []; showMine(); });
 
   // ---- navigation ----
   let step = 1, playTimer = null;
@@ -409,6 +446,7 @@ body.quarto-dark #pdm-root {
     dots.appendChild(b);
   }
   function go(n) {
+    const hadPrev = document.activeElement === $("prev"), hadNext = document.activeElement === $("next");
     step = Math.max(1, Math.min(N, n));
     const s = STEPS[step - 1];
     $("kicker").textContent = `Step ${step} of ${N}`;
@@ -419,6 +457,9 @@ body.quarto-dark #pdm-root {
     else { const r = draw(s.st); status(s.st, r.val, r.df); }
     $("prev").disabled = step === 1;
     $("next").disabled = step === N;
+    // a disabled button loses the focus, so hand it to the other one and keep the arrow keys working
+    if (hadNext && step === N) $("prev").focus();
+    if (hadPrev && step === 1) $("next").focus();
     [...dots.children].forEach((b, i) => { if (i === step - 1) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
   }
   function stopPlay() {
@@ -436,9 +477,9 @@ body.quarto-dark #pdm-root {
   });
   $("prev").addEventListener("click", () => { stopPlay(); go(step - 1); });
   $("next").addEventListener("click", () => { stopPlay(); go(step + 1); });
-  // arrow keys only while the figure has the focus, so the book page keeps its own keys
+  // arrow keys only on the navigation of the figure, so the book page and the input buttons keep their own keys
   root.addEventListener("keydown", ev => {
-    if (ev.target.closest(".pdm-play")) return;
+    if (!ev.target.closest(".pdm-nav")) return;
     if (ev.key === "ArrowRight") { stopPlay(); go(step + 1); ev.preventDefault(); }
     else if (ev.key === "ArrowLeft") { stopPlay(); go(step - 1); ev.preventDefault(); }
   });
@@ -447,7 +488,7 @@ body.quarto-dark #pdm-root {
 </script>
 ```
 
-Interactive walk through PODEM on the circuit of @fig-dft-sensitize and its stuck-at-0 fault at the inverter output. Step through with the buttons, or with the arrow keys once a button has the focus. Each net shows its value after the forward simulation, with $D$ and $\bar{D}$ in red. In orange, a step shows its objective and the backtrace from the objective to an unassigned input (dashed arrow), and the inputs that PODEM has decided. The gates of the D-frontier are shaded red. PODEM reaches the test (`a`, `b`, `c`, `d`) = (0, 0, 0, 1) of @fig-dft-sensitize with four decisions and no backtrack. Where both inputs of the OR gate need a 0, the backtrace takes the upper input `b` first, while a tool would take the input that is harder to control. Step 9 decides `b` = 1 on purpose to show a backtrack, and in step 10, you decide the inputs yourself. The script computes every value with the five-valued logic of @tbl-dft-dcalc and runs PODEM itself.
+Interactive walk through PODEM on the circuit of @fig-dft-sensitize and its stuck-at-0 fault at the inverter output. Step through with the buttons, or with the arrow keys once a navigation button has the focus. Each net shows its value after the forward simulation, with $D$ and $\bar{D}$ in red. In orange, a step shows its objective and the backtrace from the objective to an unassigned input (dashed arrow), and the inputs that PODEM has decided. The gates of the D-frontier are shaded red. PODEM reaches the test (`a`, `b`, `c`, `d`) = (0, 0, 0, 1) of @fig-dft-sensitize with four decisions and no backtrack. Both inputs of the OR gate need a 0 and are equally hard to control, so the backtrace takes the upper input `b` first. Step 10 goes back to step 6 and decides `b` = 1 on purpose to show a backtrack. In the list of decisions, a red chip with a cross marks a decision that failed, and an orange chip a decision that was flipped after its first value failed. In step 11, you decide the inputs yourself. The script computes every value with the five-valued logic of @tbl-dft-dcalc and runs PODEM itself.
 :::
 :::
 
