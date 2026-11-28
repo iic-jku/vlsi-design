@@ -10,7 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 <style>
 #scn-root {
   --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8; --panel: #ffffff; --cur: #fbf0d2;
-  --ok: #4a7a2c; --bad: #b85450; --focus: #3c5f92;
+  --ok: #3f6b25; --bad: #9e3a36; --focus: #3c5f92;
   --sans: var(--bs-body-font-family, system-ui, sans-serif);
   --mono: var(--bs-font-monospace, ui-monospace, Consolas, monospace);
   text-align: left; container-type: inline-size; color: var(--fg); font-family: var(--sans);
@@ -21,7 +21,7 @@ body.quarto-dark #scn-root {
 }
 #scn-root * { box-sizing: border-box; }
 #scn-root .scn-stage-box { background: #ffffff; border: 1px solid var(--rule); border-radius: 10px; overflow-x: auto; }
-#scn-root .scn-stage { display: block; width: 100%; min-width: 620px; height: auto; }
+#scn-root .scn-stage { display: block; width: 100%; min-width: 700px; height: auto; }
 #scn-root .scn-card { margin-top: 10px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; display: grid; gap: 12px; }
 #scn-root .scn-nav, #scn-root .scn-fault { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 #scn-root .scn-fault > span { color: var(--muted); font-size: 0.9em; }
@@ -46,9 +46,17 @@ body.quarto-dark #scn-root {
 #scn-root th { font: 600 0.75rem var(--sans); color: var(--muted); text-align: left; border-bottom: 1px solid var(--rule); padding: 2px 6px; vertical-align: bottom; white-space: nowrap; }
 #scn-root td { padding: 2px 6px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
 #scn-root tr.scn-cur td { background: var(--cur); }
+#scn-root abbr { text-decoration: none; cursor: help; }
+#scn-root .scn-short { display: none; }
+@container (max-width: 560px) {
+  #scn-root .scn-c-phase { display: none; }
+  #scn-root .scn-long { display: none; }
+  #scn-root .scn-short { display: inline; }
+  #scn-root th, #scn-root td { padding: 2px 4px; }
+}
 #scn-root svg text { font-family: Arial, Helvetica, sans-serif; }
 #scn-root .scn-w { fill: none; stroke: #000000; stroke-width: 1.5; transition: opacity 0.3s; }
-#scn-root .scn-chain, #scn-root .scn-se { stroke: #d79b00; }
+#scn-root .scn-chain, #scn-root .scn-chain-o, #scn-root .scn-se { stroke: #d79b00; }
 #scn-root .scn-clk { stroke: #b85450; }
 #scn-root .scn-se1 .scn-func, #scn-root .scn-se0 .scn-chain { opacity: 0.25; }
 #scn-root .scn-gate { fill: #ffffff; stroke: #000000; stroke-width: 1.5; }
@@ -58,17 +66,16 @@ body.quarto-dark #scn-root {
 #scn-root .scn-ffbox { fill: #dae8fc; stroke: #6c8ebf; stroke-width: 1.5; }
 #scn-root .scn-ffbox.scn-flash { animation: scn-pulse 0.7s ease-out; }
 @keyframes scn-pulse { from { fill: #ffe7a8; stroke: #d79b00; stroke-width: 3; } to { fill: #dae8fc; stroke: #6c8ebf; stroke-width: 1.5; } }
-#scn-root .scn-t { font-size: 12px; fill: #000000; }
-#scn-root .scn-pin { font-size: 10px; fill: #000000; }
-#scn-root .scn-name { font-size: 11px; fill: #555555; }
-#scn-root .scn-port { font-size: 12px; fill: #000000; }
-#scn-root .scn-port-o { font-size: 12px; fill: #8f5f00; }
-#scn-root .scn-gray { font-size: 11px; fill: #555555; }
-#scn-root .scn-v { font-size: 12px; font-weight: 700; fill: #000000; }
-#scn-root .scn-q { font-size: 20px; font-weight: 700; fill: #000000; }
-#scn-root .scn-v.scn-diff, #scn-root .scn-q.scn-diff { fill: #b85450; }
+#scn-root .scn-pin { font-size: 12px; fill: #000000; }
+#scn-root .scn-name { font-size: 12px; fill: #4d4d4d; }
+#scn-root .scn-port { font-size: 13px; fill: #000000; }
+#scn-root .scn-port-o { font-size: 13px; fill: #8f5f00; }
+#scn-root .scn-gray { font-size: 12px; fill: #4d4d4d; }
+#scn-root .scn-v { font-size: 14px; font-weight: 700; fill: #000000; }
+#scn-root .scn-q { font-size: 22px; font-weight: 700; fill: #000000; }
+#scn-root .scn-v.scn-diff, #scn-root .scn-q.scn-diff { fill: #9e3a36; }
 #scn-root .scn-fx line { stroke: #b85450; stroke-width: 2.2; stroke-linecap: round; }
-#scn-root .scn-fx text { font-size: 11px; font-weight: 700; fill: #b85450; }
+#scn-root .scn-fx text { font-size: 12px; font-weight: 700; fill: #9e3a36; }
 @media (prefers-reduced-motion: reduce) {
   #scn-root .scn-ffbox.scn-flash { animation: none; }
   #scn-root .scn-w { transition: none; }
@@ -102,8 +109,15 @@ body.quarto-dark #scn-root {
 </div>
 <div class="scn-tbl-box">
 <p class="scn-tbl-h">Test program with the expected bits at <code>scan_out</code>, and what the tester observes</p>
-<table id="scn-tbl">
-<thead><tr><th>Cycle</th><th>Phase</th><th><code>scan_enable</code></th><th><code>scan_in</code></th><th><code>a_i</code>, <code>b_i</code>, <code>c_i</code>, <code>d_i</code></th><th>Expected</th><th>Observed</th></tr></thead>
+<table id="scn-tbl" data-quarto-disable-processing="true">
+<thead><tr><th><span class="scn-long">Cycle</span><span class="scn-short">Cyc.</span></th><th class="scn-c-phase">Phase</th>
+<th><span class="scn-long"><code>scan_enable</code></span><abbr class="scn-short" title="scan_enable">SE</abbr></th>
+<th><span class="scn-long"><code>scan_in</code></span><abbr class="scn-short" title="scan_in">in</abbr></th>
+<th><span class="scn-long"><code>a_i</code>, <code>b_i</code></span><span class="scn-short">a, b</span></th>
+<th><span class="scn-long"><code>c_i</code>, <code>d_i</code> (fill)</span><span class="scn-short">c, d</span></th>
+<th><span class="scn-long">Captured by</span><span class="scn-short">By</span></th>
+<th><span class="scn-long">Expected</span><span class="scn-short">Exp.</span></th>
+<th><span class="scn-long">Observed</span><span class="scn-short">Obs.</span></th></tr></thead>
 <tbody></tbody>
 </table>
 </div>
@@ -127,11 +141,12 @@ body.quarto-dark #scn-root {
   }
 
   // Test program: per pattern the values of FF1, FF2, FF3 and the primary inputs at the capture.
-  // c_i and d_i matter for neither target fault, so they carry arbitrary fill values.
+  // The bit for FF3 and c_i, d_i matter for neither target fault, so they carry fill values,
+  // chosen so that no serial stream reads the same in both directions.
   const L = 3;
   const PATTERNS = [
-    {chain: [0, 1, 0], pi: {a: 0, b: 0, ci: 1, di: 0}, target: 0},
-    {chain: [1, 1, 0], pi: {a: 0, b: 0, ci: 0, di: 1}, target: 1}
+    {chain: [0, 1, 1], pi: {a: 0, b: 0, ci: 0, di: 0}, target: 0},
+    {chain: [1, 1, 0], pi: {a: 0, b: 0, ci: 1, di: 0}, target: 1}
   ];
   const N = PATTERNS.length;
   const NONE = {a: X, b: X, ci: X, di: X};
@@ -162,8 +177,9 @@ body.quarto-dark #scn-root {
   const sym = v => v === X ? "x" : String(v);
   const pair = (g, f) => g === f ? sym(g) : sym(g) + "/" + sym(f);
   const code = s => `<code>${s}</code>`;
-  const list = a => a.length < 3 ? a.join(" and ") : a.slice(0, -1).join(", ") + ", and " + a[a.length - 1];
+  const list = a => a.slice(0, -1).join(", ") + ", and " + a[a.length - 1];
   const differs = t => t.exp !== X && t.obs !== t.exp;
+  const BY = ["FF3", "FF2", "FF1"];   // the flip-flop whose captured bit is at scan_out in unload shift i
 
   // Static drawing. Coordinates: flip-flop k has its multiplexer at MX[k], its box 40 to 110 right of it.
   const MX = [96, 380, 664];
@@ -176,15 +192,15 @@ body.quarto-dark #scn-root {
     `<path class="scn-gate" d="M${x0},${yc - 26} Q${x0 + 14},${yc} ${x0},${yc + 26} Q${x0 + 34},${yc + 26} ${x0 + 50},${yc} Q${x0 + 34},${yc - 26} ${x0},${yc - 26} Z"/>`;
   function flop(mx, k) {
     return `<polygon class="scn-mux" points="${mx},238 ${mx + 24},250 ${mx + 24},296 ${mx},308"/>` +
-      T(mx + 5, 259, "0", "scn-pin") + T(mx + 5, 295, "1", "scn-pin") +
+      T(mx + 6, 260, "0", "scn-pin") + T(mx + 6, 296, "1", "scn-pin") +
       `<line class="scn-sel0" x1="${mx + 11}" y1="255" x2="${mx + 21}" y2="273"/>` +
       `<line class="scn-sel1" x1="${mx + 11}" y1="291" x2="${mx + 21}" y2="273"/>` +
       W([[mx + 24, 273], [mx + 40, 273]]) +
       `<rect class="scn-ffbox" id="scn-ff${k}" x="${mx + 40}" y="240" width="70" height="80" rx="2"/>` +
-      T(mx + 75, 254, `FF${k}`, "scn-name") + T(mx + 44, 277, "D", "scn-pin", "start") +
-      T(mx + 106, 260, "Q", "scn-pin", "end") +
+      T(mx + 75, 255, `FF${k}`, "scn-name") + T(mx + 44, 278, "D", "scn-pin", "start") +
+      T(mx + 106, 261, "Q", "scn-pin", "end") +
       `<polyline class="scn-w" points="${mx + 40},298 ${mx + 48},304 ${mx + 40},310"/>` +
-      T(mx + 75, 302, "x", "scn-q", "middle", `q${k}`);
+      T(mx + 77, 304, "x", "scn-q", "middle", `q${k}`);
   }
   let s = `<rect x="-30" y="12" width="910" height="376" fill="#ffffff"/>`;
   s += `<rect x="250" y="22" width="376" height="192" rx="6" fill="#eaf3e8" stroke="#82b366" stroke-width="1.2"/>`;
@@ -197,7 +213,7 @@ body.quarto-dark #scn-root {
   s += W([[250, 48], [414, 48]]) + W([[250, 72], [414, 72]]) + W([[330, 140], [414, 140]]);
   s += W([[458, 150], [495, 150], [495, 115], [524, 115]]) + W([[456, 60], [485, 60], [485, 95], [524, 95]]);
   s += W([[576, 105], [640, 105], [640, 214]]) + W([[640, 214], [640, 255], [664, 255]], "scn-func");
-  s += W([[774, 256], [806, 256]], "scn-chain-out");
+  s += W([[774, 256], [806, 256]], "scn-chain-o");
   s += W([[60, 350], [676, 350]], "scn-se");
   for (const mx of MX) s += W([[mx + 12, 350], [mx + 12, 302]], "scn-se") + W([[mx + 30, 372], [mx + 30, 304], [mx + 40, 304]], "scn-clk");
   s += W([[60, 372], [MX[2] + 30, 372]], "scn-clk");
@@ -211,18 +227,18 @@ body.quarto-dark #scn-root {
   s += MX.map((mx, i) => flop(mx, i + 1)).join("");
   // fault marker on n1
   s += `<g class="scn-fx" id="scn-fx" visibility="hidden"><line x1="355" y1="135" x2="365" y2="145"/><line x1="355" y1="145" x2="365" y2="135"/>` +
-       T(360, 160, "s-a-0", "", "middle", "fx-t") + `</g>`;
+       T(360, 162, "s-a-0", "", "middle", "fx-t") + `</g>`;
   // port names
-  s += T(56, 259, "c_i", "scn-port", "end") + T(56, 295, "scan_in", "scn-port-o", "end") + T(336, 259, "d_i", "scn-port", "end");
-  s += T(244, 52, "a_i", "scn-port", "end") + T(244, 76, "b_i", "scn-port", "end");
-  s += T(56, 354, "scan_enable", "scn-port-o", "end") + T(56, 376, "clk", "scn-port", "end");
-  s += T(812, 260, "scan_out", "scn-port-o", "start") + T(812, 276, "= y_o", "scn-gray", "start");
+  s += T(56, 260, "c_i", "scn-port", "end") + T(56, 296, "scan_in", "scn-port-o", "end") + T(336, 260, "d_i", "scn-port", "end");
+  s += T(244, 53, "a_i", "scn-port", "end") + T(244, 77, "b_i", "scn-port", "end");
+  s += T(56, 355, "scan_enable", "scn-port-o", "end") + T(56, 377, "clk", "scn-port", "end");
+  s += T(812, 261, "scan_out", "scn-port-o", "start") + T(812, 278, "= y_o", "scn-gray", "start");
   // values
   s += T(78, 249, "", "scn-v", "middle", "v-ci") + T(78, 285, "", "scn-v", "middle", "v-si") + T(78, 344, "", "scn-v", "middle", "v-se");
   s += T(360, 249, "", "scn-v", "middle", "v-di") + T(300, 42, "", "scn-v", "middle", "v-a") + T(300, 66, "", "scn-v", "middle", "v-b");
-  s += T(232, 133, "", "scn-v", "start", "v-c") + T(390, 133, "", "scn-v", "middle", "v-n1") + T(476, 144, "", "scn-v", "middle", "v-n2");
-  s += T(470, 54, "", "scn-v", "middle", "v-n3") + T(450, 194, "", "scn-v", "middle", "v-d") + T(606, 99, "", "scn-v", "middle", "v-y");
-  s += T(790, 250, "", "scn-v", "middle", "v-so");
+  s += T(230, 133, "", "scn-v", "start", "v-c") + T(390, 133, "", "scn-v", "middle", "v-n1") + T(476, 143, "", "scn-v", "middle", "v-n2");
+  s += T(470, 53, "", "scn-v", "middle", "v-n3") + T(450, 193, "", "scn-v", "middle", "v-d") + T(602, 98, "", "scn-v", "middle", "v-y");
+  s += T(790, 249, "", "scn-v", "middle", "v-so");
   $("g").innerHTML = s;
 
   const svg = $("stage");
@@ -238,25 +254,20 @@ body.quarto-dark #scn-root {
     const t = trace[i], c = t.c, P = [];
     if (!c) {
       const ncmp = trace.filter(u => u.exp !== X).length;
-      const bad = trace.map((u, j) => differs(u) ? j + 1 : 0).filter(j => j);
       P.push(`The test took (<i>N</i> + 1) <i>L</i> + <i>N</i> = (${N} + 1) · ${L} + ${N} = ${CYC.length} clock cycles: ${N + 1} shift phases of <i>L</i> = ${L} cycles, because the last response must come out as well, and <i>N</i> = ${N} captures. The tester compared ${ncmp} bits at ${code("scan_out")}.`);
       if (stuck === null) {
-        P.push(`All of them are equal, so this die passes. Inject a fault with the buttons above and run the test again.`);
+        P.push(`All of them are equal, so this die passes. Inject a fault with the buttons above, and this verdict and the table change at once.`);
         return P;
       }
-      // a response that differs belongs to the pattern whose number the unloading shift carries
-      const det = new Set(bad.map(j => CYC[j - 1].pat));
-      const verdict = PATTERNS.map((p, k) => {
-        const cap = trace.find(u => u.c && !u.c.se && u.c.pat === k);
-        return `Pattern ${k + 1} ` + (det.has(k + 1) ? "detects it." : cap.lg.n1 === cap.lf.n1 ? "does not excite it." : "excites it, but the difference does not reach a flip-flop.");
-      });
-      P.push((bad.length ? `<span class="scn-ne">${bad.length} of them differ</span>, in cycle${bad.length > 1 ? "s" : ""} ${list(bad.map(String))}, so this die fails.`
-                         : `All of them are equal, so the test misses the stuck-at-${stuck}.`) + " " + verdict.join(" "));
+      // with the fixed program, each fault changes exactly one compared bit
+      const j = trace.findIndex(differs);
+      P.push(`<span class="scn-ne">1 of them differs</span>, in cycle ${j + 1}, so this die fails. ` +
+             PATTERNS.map((p, k) => `Pattern ${k + 1} ${CYC[j].pat === k + 1 ? "detects" : "does not excite"} it.`).join(" "));
       return P;
     }
     if (c.se) {
       if (i === 0) {
-        P.push(`Before the test, the flip-flops hold unknown values (x). ${code("scan_enable")} is 1, so every multiplexer passes its scan input ${code("SCD")}, and the three flip-flops form a shift register from ${code("scan_in")} to ${code("scan_out")} (orange). Pattern 1 sets FF1, FF2, and FF3 to ${list(PATTERNS[0].chain.map(String))}, so ${code("scan_in")} carries the bit for FF3 first.`);
+        P.push(`Before the test, the flip-flops hold unknown values (x). ${code("scan_enable")} is 1, so every multiplexer passes its scan input ${code("SCD")}, and the three flip-flops form a shift register from ${code("scan_in")} to ${code("scan_out")} (orange). Pattern 1 sets FF1, FF2, and FF3 to ${list(PATTERNS[0].chain.map(String))}. ${code("scan_in")} carries the bit for FF3 first, because it has to travel farthest. This bit is fill, since the capture overwrites FF3.`);
       } else if (i === 1) {
         P.push(`The logic keeps computing with the values in the chain, but no flip-flop loads its output while ${code("scan_enable")} is 1.`);
       } else if (c.bit === 0 && c.pat < N) {
@@ -265,8 +276,10 @@ body.quarto-dark #scn-root {
         P.push(`${code("scan_enable")} is 1 again. No pattern follows, so ${code("scan_in")} is x, and the chain only unloads response ${N}.`);
       }
       if (c.unload) {
-        const what = [`${code("y")} that FF3 captured`, `${code("d_i")} that FF2 captured`, `${code("c_i")} that FF1 captured`][c.bit];
-        P.push(`Before the edge, the tester compares ${code("scan_out")}, the output of FF3, with the expected bit, here the value of ${what}: expected ${sym(t.exp)}, observed ${sym(t.obs)}, ` +
+        const what = [`FF3 sits at the end of the chain, so its captured ${code("y")} leaves first`,
+                      `FF2 captured ${code("d_i")}, and the last edge moved it into FF3`,
+                      `FF1 captured ${code("c_i")}, and the last two edges moved it into FF3`][c.bit];
+        P.push(`Before the edge, the tester compares ${code("scan_out")}, the output of FF3, with the expected bit. ${what}: expected ${sym(t.exp)}, observed ${sym(t.obs)}, ` +
                (differs(t) ? `<span class="scn-ne">different</span>.` : `<span class="scn-eq">equal</span>.`));
       } else {
         P.push(`The tester ignores ${code("scan_out")}, because the chain holds no response yet.`);
@@ -276,13 +289,12 @@ body.quarto-dark #scn-root {
       P.push(e);
     } else {
       const p = PATTERNS[c.pat], lg = t.lg, lf = t.lf;
-      P.push(`${code("scan_enable")} is 0, so every multiplexer passes its functional input ${code("D")}. The tester applies the primary inputs ${code("a_i")} = ${p.pi.a}, ${code("b_i")} = ${p.pi.b}, ${code("c_i")} = ${p.pi.ci}, and ${code("d_i")} = ${p.pi.di}.`);
+      P.push(`${code("scan_enable")} is 0, so every multiplexer passes its functional input ${code("D")}. The tester applies the primary inputs ${code("a_i")} = ${p.pi.a} and ${code("b_i")} = ${p.pi.b}, and the fill values ${code("c_i")} = ${p.pi.ci} and ${code("d_i")} = ${p.pi.di}.`);
       P.push(`With ${code("c")} = ${pair(lg.c, lf.c)} and ${code("d")} = ${pair(lg.d, lf.d)} from the chain, the logic sees (<i>a</i>, <i>b</i>, <i>c</i>, <i>d</i>) = (${[lg.a, lg.b, lg.c, lg.d].join(", ")}), the test for the inverter output stuck-at-${p.target}. The good circuit gives ${code("y")} = ${lg.y}.`);
       if (stuck === null) {
         P.push(`No fault is injected. Choose one with the buttons above to see whether this pattern detects it.`);
       } else if (lg.n1 !== lf.n1) {
-        P.push(`With the stuck-at-${stuck}, the inverter output is ${pair(lg.n1, lf.n1)}, i.e., ${lg.n1} in the good and ${lf.n1} in the faulty circuit, and ${code("y")} = ${pair(lg.y, lf.y)}. ` +
-               (lg.y !== lf.y ? `FF3 captures <span class="scn-ne">${lf.y} instead of ${lg.y}</span>.` : `The difference does not reach ${code("y")}.`));
+        P.push(`With the stuck-at-${stuck}, the inverter output is ${pair(lg.n1, lf.n1)}, i.e., ${lg.n1} in the good and ${lf.n1} in the faulty circuit, and ${code("y")} = ${pair(lg.y, lf.y)}. FF3 captures <span class="scn-ne">${lf.y} instead of ${lg.y}</span>.`);
       } else {
         P.push(`The inverter output is ${lg.n1} in the good circuit as well, so this pattern does not excite the stuck-at-${stuck}, and ${code("y")} is the same in both.`);
       }
@@ -302,14 +314,14 @@ body.quarto-dark #scn-root {
 
   // The table: planned inputs and expected bits for every cycle, observed bits up to the current one.
   const tb = $("tbl").tBodies[0];
-  tb.innerHTML = CYC.map((c, i) => `<tr><td>${i + 1}</td><td>${c.se ? "shift" : "capture"}</td><td>${c.se}</td><td>${sym(c.si)}</td>` +
-    `<td>${c.se ? "x" : [c.pi.a, c.pi.b, c.pi.ci, c.pi.di].join(", ")}</td><td></td><td></td></tr>`).join("");
+  tb.innerHTML = CYC.map((c, i) => `<tr><td>${i + 1}</td><td class="scn-c-phase">${c.se ? "shift" : "capture"}</td><td>${c.se}</td><td>${sym(c.si)}</td>` +
+    `<td>${c.se ? "x" : `${c.pi.a}, ${c.pi.b}`}</td><td>${c.se ? "x" : `${c.pi.ci}, ${c.pi.di}`}</td><td>${c.unload ? BY[c.bit] : "–"}</td><td></td><td></td></tr>`).join("");
   function table() {
     [...tb.rows].forEach((r, i) => {
       const t = trace[i], seen = i < step;
       r.classList.toggle("scn-cur", i === step - 1);
-      r.cells[5].textContent = t.exp === X ? "–" : sym(t.exp);
-      r.cells[6].innerHTML = !seen ? "" : t.exp === X ? "–" :
+      r.cells[7].textContent = t.exp === X ? "–" : sym(t.exp);
+      r.cells[8].innerHTML = !seen ? "" : t.exp === X ? "–" :
         differs(t) ? `<span class="scn-ne">${sym(t.obs)} ✗</span>` : `<span class="scn-eq">${sym(t.obs)} ✓</span>`;
     });
   }
@@ -334,8 +346,11 @@ body.quarto-dark #scn-root {
     $("body").innerHTML = P.map(p => `<p>${p}</p>`).join("");
     $("live").textContent = `${$("kicker").textContent}. ${title(i)}. ` + P.map(p => p.replace(/<[^>]+>/g, "")).join(" ");
     table();
+    // a button that gets disabled while it has the focus would drop the focus to the page
+    const had = document.activeElement;
     $("prev").disabled = step === 1;
     $("next").disabled = step === STEPS;
+    if (had && had.disabled) (had === $("next") ? $("prev") : $("next")).focus();
     [...$("dots").children].forEach((b, k) => { if (k + 1 === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
   }
 
@@ -377,12 +392,13 @@ body.quarto-dark #scn-root {
     if (step === STEPS) go(1);
     $("play").textContent = "Pause";
     $("play").setAttribute("aria-pressed", "true");
-    playTimer = setInterval(() => { if (step >= STEPS) stopPlay(); else go(step + 1); }, 4000);
+    playTimer = setInterval(() => { go(step + 1); if (step >= STEPS) stopPlay(); }, 9000);
   });
   $("prev").addEventListener("click", () => { stopPlay(); go(step - 1); });
   $("next").addEventListener("click", () => { stopPlay(); go(step + 1); });
-  // arrow keys only while the figure has the focus, so the book page keeps its own keys
+  // arrow keys only while the figure has the focus and without modifiers, so the page and the browser keep their keys
   root.addEventListener("keydown", ev => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
     if (ev.key === "ArrowRight") { stopPlay(); go(step + 1); ev.preventDefault(); }
     else if (ev.key === "ArrowLeft") { stopPlay(); go(step - 1); ev.preventDefault(); }
   });
@@ -391,7 +407,7 @@ body.quarto-dark #scn-root {
 </script>
 ```
 
-Interactive scan test, clock by clock, with the logic of @fig-dft-sensitize between three scan flip-flops as in @fig-dft-scan-chain. FF1 and FF2 drive the inputs `c` and `d` of the logic and load the primary inputs `c_i` and `d_i` in normal operation. The primary inputs `a_i` and `b_i` drive `a` and `b` directly, and FF3 loads `y` and drives the output `y_o`, which is also `scan_out`. Each step shows one clock cycle before its rising edge, and Next gives the edge. Two patterns test the inverter output: pattern 1 is the test (`a`, `b`, `c`, `d`) = (0, 0, 0, 1) for its stuck-at-0 from @fig-dft-sensitize, pattern 2 the test (0, 0, 1, 1) for its stuck-at-1. While `scan_enable` is 1, the multiplexers pass `SCD` and the chain (orange) shifts. While it is 0, they pass `D`. The inputs that the multiplexers do not select are drawn faint. A value such as 1/0 (red) is 1 in the good and 0 in the faulty circuit, and x is unknown. The table lists the test program with the expected bits at `scan_out`, which come from a simulation of the good circuit, and the bits that the tester observes. A dash marks a bit that the tester does not compare. For simplicity, the chain test before the first pattern is left out, and `c_i` and `d_i`, which neither target fault needs, carry arbitrary fill values, as in the patterns of an ATPG tool.
+Interactive scan test, clock by clock, with the logic of @fig-dft-sensitize between three scan flip-flops as in @fig-dft-scan-chain. FF1 and FF2 drive the inputs `c` and `d` of the logic and load the primary inputs `c_i` and `d_i` in normal operation. The primary inputs `a_i` and `b_i` drive `a` and `b` directly, and FF3 loads `y` and drives the output `y_o`, which is also `scan_out`. Each step shows one clock cycle before its rising edge, and Next gives the edge, at which the three flip-flops flash yellow. Two patterns test the inverter output: pattern 1 is the test (`a`, `b`, `c`, `d`) = (0, 0, 0, 1) for its stuck-at-0 from @fig-dft-sensitize, pattern 2 the test (0, 0, 1, 1) for its stuck-at-1. The fault buttons inject one of them, marked by a red cross with its name at the inverter output. While `scan_enable` is 1, the multiplexers pass `SCD` and the chain (orange) shifts. While it is 0, they pass `D`. The inputs that the multiplexers do not select are drawn faint, and the red line is the clock `clk`. A value such as 1/0 (red) is 1 in the good and 0 in the faulty circuit, and x in a flip-flop or on a net is unknown. The table lists the test program, with the current cycle highlighted. An x at `scan_in` or at the primary inputs is a value that the tester may choose freely, which the simulation treats as unknown. The column *captured by* names the flip-flop whose captured bit is at `scan_out`, the expected bits come from a simulation of the good circuit, and a dash marks a bit that the tester does not compare. `y_o` is the output of FF3, so in a capture cycle it still shows a bit of the pattern, and its response to the pattern reaches the tester as the first bit at `scan_out`. For simplicity, the chain test before the first pattern is left out. The bit for FF3 in each pattern, `c_i`, and `d_i` matter for neither target fault and carry fill values, as in the patterns of an ATPG tool.
 :::
 :::
 
