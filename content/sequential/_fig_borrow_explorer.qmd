@@ -6,6 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 ::: {.content-visible when-format="html"}
 ::: {#fig-sequential-borrow-explorer}
 
+::: {html-table-processing="none"}
 ```{=html}
 <style>
 #tbw-root { text-align: left; container-type: inline-size; }
@@ -249,6 +250,7 @@ body.quarto-dark #tbw-root .tbw-borrow { color: #9dbbe8; }
 })();
 </script>
 ```
+:::
 
 Interactive comparison of the path of `borrow/borrow_latch.v` with the latch `dllrq_1` in the middle (top) and of `borrow/borrow_ff.v` with a flip-flop on the falling clock edge in its place (bottom), with an ideal clock of duty cycle 50 %. Each bar is one stage: the delays of the cells in gray (the clock-to-output delay of `ff1` and of the middle flip-flop, the delay of the latch), the logic in front of the middle element in blue, and the logic behind it in green. A bar that runs past the right end of the time axis stays open there. The gray dashed lines mark the clock edges. The latch is transparent while the clock is low (yellow). Data that arrives while the latch is transparent reaches `Q` after the delay $t_\text{DQ}$ of the latch from `D` to `Q`, but no earlier than the delay $t_\text{GQ}$ from the gate to `Q` after the opening edge. The time from the opening edge to the arrival is borrowed (hatched in blue). Data that arrives earlier waits, and `Q` changes $t_\text{GQ}$ after the opening edge. For such data, OpenSTA reports the time to the opening edge as the slack of the first stage. The purple windows mark the setup time before the capturing edge: the closing edge of the latch, the falling edge of the middle flip-flop, and the rising edge of `ff2`. The arrows show the slacks, green when met and red when violated, and the blue arrow the borrowed time, for which OpenSTA reports a slack of 0. Dotted lines lead from the bars to the ends of the arrows. If the data reaches the latch after the start of its setup time, the late part of the bar is hatched in red, and stage 2 is drawn dashed and checked as OpenSTA does, as if the latch had borrowed as much as it can. The figure leaves out the hold checks. The values of the cells are those for a rising `D` and `Q` with slews of 0.1 ns and a load of 5 fF, as in @tbl-sequential-params, and those of `dllrq_1` from `borrow/latch.tcl` are $t_\text{DQ}$ = 0.233 ns, $t_\text{GQ}$ = 0.259 ns, and a setup time of 0.081 ns. By default, the clock runs at 250 MHz, and the logic delays are set so that the data reaches the middle element about as late as in the example above. OpenSTA takes the edge, the slew, and the load at every pin of the path instead of one value per cell, so the borrowed time and the slacks of the figure come close to those above, but do not equal them.
 :::
