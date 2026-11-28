@@ -13,7 +13,7 @@ SPDX-License-Identifier: Apache-2.0
 #afp-root .afp-controls label { margin: 0; }
 #afp-root .afp-edge { display: flex; align-items: center; gap: 0.6em; }
 #afp-root .afp-edge input { flex: 1 1 8em; min-width: 6em; }
-#afp-root .afp-edge output { font-size: 0.9em; white-space: nowrap; }
+#afp-root .afp-edge span { font-size: 0.9em; white-space: nowrap; }
 @container (max-width: 520px) {
   #afp-root .afp-controls { grid-template-columns: 1fr; }
   #afp-root .afp-controls label { margin-top: 0.3em; }
@@ -31,11 +31,11 @@ body.quarto-dark #afp-root .afp-bad { color: #f08a80; }
 <div id="afp-root">
 <div class="afp-controls">
 <label for="afp-step">Push that steps the write pointer</label>
-<select class="form-select form-select-sm" id="afp-step"></select>
+<select class="form-select form-select-sm" id="afp-step" autocomplete="off"></select>
 <label for="afp-order">Order in which the bits reach FF1</label>
-<select class="form-select form-select-sm" id="afp-order"></select>
+<select class="form-select form-select-sm" id="afp-order" autocomplete="off"></select>
 <label for="afp-edge">Read clock edge at which FF1 samples</label>
-<div class="afp-edge"><input type="range" class="form-range" id="afp-edge" min="0" max="8" step="0.5" value="2.5"><output id="afp-edge-text" for="afp-edge"></output></div>
+<div class="afp-edge"><input type="range" class="form-range" id="afp-edge" min="0" max="8" step="0.5" value="2.5" autocomplete="off"><span id="afp-edge-text"></span></div>
 </div>
 <div class="afp-diagram"></div>
 <div class="afp-readout"></div>
@@ -53,8 +53,8 @@ body.quarto-dark #afp-root .afp-bad { color: #f08a80; }
   const fromGray = g => g ^ (g >> 1) ^ (g >> 2);
   const bits = v => v.toString(2).padStart(3, "0");
   const desc = "Timing diagram with the write clock and the read clock on top and two lanes below, one for a binary and one for a Gray write pointer. " +
-               "Each lane shows the pointer register, its three bits as they reach the first flip-flop of the synchronizer, the synchronized pointer, empty_o, and the fill level. " +
-               "A vertical line marks the read clock edge at which the first flip-flop samples, dashed lines the two read clock edges after it.";
+               "Each lane shows the pointer register, its three bits as they reach the first flip-flop of the synchronizer with the sampled value of each bit, the synchronized pointer, empty_o, and the fill level. " +
+               "A dotted line marks the push, a solid line the read clock edge at which the first flip-flop samples, dashed lines the two read clock edges after it.";
 
   // The FIFO is empty before the push: read pointer = old write pointer n.
   function model(n, oi, e0) {
@@ -66,13 +66,13 @@ body.quarto-dark #afp-root .afp-bad { color: #f08a80; }
     }, 0);
     const lane = (old, nw, val) => {
       const cap = sample(old, nw), v = val(cap);
-      return {old, nw, cap, val, v, kind: v === n ? "old" : v === m ? "new" : "mix", fill: (v - n) & 7};
+      return {old, nw, cap, v, kind: v === n ? "old" : v === m ? "new" : "mix", fill: (v - n) & 7};
     };
     return {n, m, arr, e0, bin: lane(n, m, c => c), gray: lane(gray(n), gray(m), fromGray)};
   }
 
   function draw(s) {
-    const A = -4, B = 38, W = 760, X0 = 118, X1 = 748, H = 18;
+    const A = -5, B = 38, W = 760, X0 = 118, X1 = 748, H = 18;
     const xs = t => X0 + (t - A) / (B - A) * (X1 - X0);
     const BLUE = "#3c5f92", RED = "#a8403c", GRAY = "#a6a6a6";   // darker than the palette, for 4.5:1 on the lane bands
     const e1 = s.e0 + TR, e2 = s.e0 + 2 * TR, tSync1 = e1 + TCQ, tSync2 = e2 + TCQ;
@@ -111,6 +111,16 @@ body.quarto-dark #afp-root .afp-bad { color: #f08a80; }
       return wave(p);
     }
 
+    // A label goes to the segment center, or as near to it as it gets clear of the vertical guide lines.
+    let guideX = [];
+    function labelX(xa, xb, str) {
+      const xc = (xa + xb) / 2, gap = 6 + 3.5 * str.length;
+      for (let d = 0; d <= (xb - xa) / 2 - gap; d += 2) {
+        for (const x of [xc - d, xc + d]) if (guideX.every(g => Math.abs(g - x) > gap)) return x;
+      }
+      return null;
+    }
+
     // A bus row from its value at A and its changes [{t, v, col}], equal neighbors merged.
     function bus(yt, v0, changes, halo) {
       const segs = [{t0: A, v: v0.v, col: v0.col}];
@@ -124,22 +134,24 @@ body.quarto-dark #afp-root .afp-bad { color: #f08a80; }
         const top = [openL ? [xa, yt] : [xa, ym], [xa + (openL ? 0 : r), yt], [xb - (openR ? 0 : r), yt], openR ? [xb, yt] : [xb, ym]];
         const bot = [openL ? [xa, yb] : [xa, ym], [xa + (openL ? 0 : r), yb], [xb - (openR ? 0 : r), yb], openR ? [xb, yb] : [xb, ym]];
         out += wave(top) + wave(bot);
-        if (xb - xa > 7 * g.v.length + 10) out += text((xa + xb) / 2, ym + 4, g.v, "middle", g.col || "black", 11.5, "", halo);
+        const xl = labelX(xa, xb, g.v);
+        if (xl !== null) out += text(xl, ym + 4, g.v, "middle", g.col || "black", 11.5, "", halo);
       }
       return out;
     }
 
-    const yW = 8, yR = 34, laneTop = [56, 264], ROW = 26;
-    const yBottom = laneTop[1] + 26 + 7 * ROW + 4;
+    const ROW = 30, LANE = 26 + 7 * ROW, yW = 8, yR = 34, laneTop = [56, 56 + LANE];
+    const yBottom = laneTop[1] + LANE;
     const HT = yBottom + 30;
+    guideX = [xs(0), xs(s.e0), xs(e1), xs(e2)];
     let out = `<rect x="0" y="0" width="${W}" height="${HT}" fill="white"/>`;
     const lanes = [
-      {L: s.bin, title: "Binary write pointer, one synchronizer per bit (not used by async_fifo)", reg: "wbin_q", sync: "wbin_r", band: "#fbf0ef",
+      {L: s.bin, title: "Binary write pointer through sync_2ff (not what async_fifo does)", reg: "wbin_q", sync: "wbin_r", band: "#fbf0ef",
        code: c => `${bits(c)} (${c})`},
-      {L: s.gray, title: "Gray write pointer, as in async_fifo", reg: "wgray_q", sync: "wgray_r", band: "#f1f7ef",
+      {L: s.gray, title: "Gray write pointer through sync_2ff, as in async_fifo", reg: "wgray_q", sync: "wgray_r", band: "#f1f7ef",
        code: c => `${bits(c)} (${fromGray(c)})`}
     ];
-    lanes.forEach((ln, k) => { out += `<rect x="0" y="${laneTop[k]}" width="${W}" height="${26 + 7 * ROW}" fill="${ln.band}"/>`; });
+    lanes.forEach((ln, k) => { out += `<rect x="0" y="${laneTop[k]}" width="${W}" height="${LANE}" fill="${ln.band}"/>`; });
     // edge guides: the push at 0, the sampling edge e0, and the two read clock edges after it
     out += line(xs(0), yW - 4, xs(0), yBottom, GRAY, "2 3");
     out += line(xs(e1), yR - 4, xs(e1), yBottom, GRAY, "4 3") + line(xs(e2), yR - 4, xs(e2), yBottom, GRAY, "4 3");
@@ -157,10 +169,10 @@ body.quarto-dark #afp-root .afp-bad { color: #f08a80; }
         out += bit(yt, ob, [{t: s.arr[i], v: nb}]);
         const v = (L.cap >> i) & 1;
         out += `<circle cx="${xs(s.e0).toFixed(1)}" cy="${v ? yt : yt + H}" r="3.2" fill="${BLUE}"/>`;
-        if (ob !== nb) {   // "old" left of the edge, "new" right of it, clear of this bit's own transition
-          const isNew = s.arr[i] < s.e0;
-          out += text(xs(s.e0) + (isNew ? 6 : -6), yt + H / 2 + 4, isNew ? "new" : "old", isNew ? "start" : "end", BLUE, 11, "", halo);
-        }
+        // the sampled bit, with "old" left of the edge and "new" right of it, clear of this bit's own transition
+        const isOld = ob !== nb && !(s.arr[i] < s.e0);
+        const lab = ob === nb ? String(v) : `${v} ${isOld ? "old" : "new"}`;
+        out += text(xs(s.e0) + (isOld ? -6 : 6), yt + H / 2 + 4, lab, isOld ? "end" : "start", BLUE, 11, "", halo);
         out += text(X0 - 10, yt + H / 2 + 4, `bit ${i} at FF1`, "end", "black", 12);
       }
       out += bus(row(4), {v: ln.code(L.old)}, [{t: tSync1, v: ln.code(L.cap), col: capCol}, {t: tSync2, v: ln.code(L.nw)}], halo);
@@ -178,6 +190,8 @@ body.quarto-dark #afp-root .afp-bad { color: #f08a80; }
     return `<svg viewBox="0 0 ${W} ${HT}" role="img" aria-label="${lbl}" style="width: 100%; height: auto; max-width: ${W}px;"><desc>${desc}</desc>${out}</svg>`;
   }
 
+  const list = a => a.length < 3 ? a.join(" and ") : `${a[0]}, ${a[1]}, and ${a[2]}`;
+
   function readout(s) {
     const B = s.bin, G = s.gray;
     const ok = t => `<span class="afp-ok">${t}</span>`, bad = t => `<span class="afp-bad">${t}</span>`;
@@ -185,13 +199,16 @@ body.quarto-dark #afp-root .afp-bad { color: #f08a80; }
     if (B.kind === "mix") {
       bin += bad(`neither the old ${s.n} nor the new ${s.m}`) + `. For one read clock period, the fill level shows ${B.fill} entries instead of 0 or 1` +
              (B.fill > 4 ? ", more than the 4 entries of the FIFO" : B.fill === 4 ? ", a full FIFO" : "") +
-             ". <code>empty_o</code> happens to be right, because the pointer moves by one entry at a time, but an output with the fill level would be wrong.";
+             ". <code>empty_o</code> is still right, because any value other than the old one means that the push has happened, but an output with the fill level would be wrong.";
+    } else if ((s.n ^ s.m) === 1) {
+      bin += `the ${B.kind} value. This step changes only bit 0 in binary as well, so the binary pointer is safe here. Try the step from 3 to 4.`;
     } else {
-      bin += `the ${B.kind} value. ` + ((s.n ^ s.m) === 1 ? "This step changes only bit 0 in binary as well, so the binary pointer is safe here. Try the step from 3 to 4." :
-             "The changing bits all happen to arrive on the same side of this edge. Move it between two arrivals.");
+      const changing = [2, 1, 0].filter(i => ((s.n ^ s.m) >> i) & 1);
+      bin += `the ${B.kind} value. The bits that change, ${list(changing)}, all arrive ${B.kind === "old" ? "after" : "before"} this edge. ` +
+             "Move it between the arrivals of two bits that change.";
     }
     let gr = `<b>Gray:</b> FF1 samples <code>${bits(G.cap)}</code>, i.e., ${G.v}, the ${G.kind} value. `;
-    gr += G.kind === "old" ? ok("<code>empty_o</code> stays high for one more read clock period: pessimistic, never wrong.")
+    gr += G.kind === "old" ? ok("<code>empty_o</code> stays high for one more read clock period: pessimistic, but never low while the FIFO is empty.")
                            : ok("<code>empty_o</code> falls one read clock period after the sample, and the entry, written at the push, is read after it.");
     return `<p>${bin}</p><p>${gr}</p>`;
   }
@@ -206,22 +223,25 @@ body.quarto-dark #afp-root .afp-bad { color: #f08a80; }
   function update() {
     const e0 = parseFloat(sel("edge").value);
     const s = model(parseInt(sel("step").value, 10), parseInt(sel("order").value, 10), e0);
-    const k = ARR.filter(a => a < e0).length;
-    const pos = k === 0 ? "before any bit arrives" : k === 3 ? "after all bits have arrived" : `after ${k} of 3 bit arrivals`;
+    // name the bits that have arrived, in their order, so the reader sees whether they change
+    const arrived = ORDERS[parseInt(sel("order").value, 10)].filter(i => s.arr[i] < e0);
+    const pos = arrived.length === 0 ? "before any bit arrives" : arrived.length === 3 ? "after all bits have arrived" :
+                `after bit${arrived.length > 1 ? "s" : ""} ${list(arrived)} ${arrived.length > 1 ? "have" : "has"} arrived`;
     sel("edge-text").textContent = pos;
     sel("edge").setAttribute("aria-valuetext", pos);
     root.querySelector(".afp-diagram").innerHTML = draw(s);
     root.querySelector(".afp-readout").innerHTML = readout(s);
-    root.querySelector(".afp-live").textContent = root.querySelector(".afp-readout").textContent;
+    const say = L => `${bits(L.cap)}, i.e., ${L.v}, ${L.kind === "mix" ? "neither old nor new" : `the ${L.kind} value`}`;
+    root.querySelector(".afp-live").textContent = `Binary samples ${say(s.bin)}. Gray samples ${say(s.gray)}.`;
   }
+  // select and range both fire input, so one listener redraws once per change
   root.querySelector(".afp-controls").addEventListener("input", update);
-  root.querySelector(".afp-controls").addEventListener("change", update);
   update();
 })();
 </script>
 ```
 
-Interactive timing diagram of one step of the write pointer of @fig-cdc-async-fifo on its way into the read domain, once as a binary pointer through one synchronizer per bit (top), which `async_fifo` does not do, and once as the Gray pointer `wgray_q`, as `async_fifo` does (bottom). The FIFO is empty before the step: one push at the rising edge of `wclk` at time 0 writes an entry and advances the write pointer, while the read pointer stays at the old value. All bits of the pointer register change at the same moment, but each one reaches its first flip-flop FF1 through its own wire, with the same wire delays for both pointers. FF1 samples each bit at the read clock edge (blue line and dots): a bit that has already arrived with its new value, the others with their old one. FF2 passes the sampled value on at the next read clock edge (`wbin_r`, `wgray_r`), and one edge later, the settled new value. `empty_o` and the fill level, i.e., the synchronized write pointer minus the read pointer, are what the read domain computes from it. A binary step that changes several bits can arrive as a value that is neither the old nor the new one (red), and the fill level jumps for one read clock period. A Gray step changes one bit, so the read domain sees the old or the new value, and `empty_o` falls either one period later than it could, which is pessimistic, or as early as possible. A metastable FF1 resolves each bit to its old or its new value as well, so it leads to the same values. Clock periods and wire delays are not to scale, and the wire delays are exaggerated. Each flip-flop switches a short time after its clock edge, and the flags follow the synchronized pointer without further delay.
+Interactive timing diagram of one step of the write pointer of @fig-cdc-async-fifo on its way into the read domain through `sync_2ff`, once as a binary pointer (top, light red background), which `async_fifo` does not do, and once as the Gray pointer `wgray_q`, as `async_fifo` does (bottom, light green background). Each bus shows its bits and, in parentheses, the pointer value they stand for. The FIFO is empty before the step: one push at the rising edge of `wclk` at time 0 (dotted line) writes an entry and advances the write pointer, while the read pointer stays at the old value. All bits of the pointer register change at the same moment, but each one reaches its first flip-flop FF1 through its own wire, with the same wire delays for both pointers. FF1 samples each bit at the read clock edge (blue line, with a dot and the sampled value on each bit): a bit that has already arrived with its new value, the others with their old one. FF2 passes the sampled value on at the next read clock edge (first dashed line, `wbin_r` and `wgray_r`), and at the edge after it (second dashed line), the settled new value. From the synchronized pointer, the read domain computes `empty_o`. The fill level, i.e., the synchronized write pointer minus the read pointer, is not an output of `async_fifo`, but shows what a FIFO with such an output would report. A binary step that changes several bits can arrive as a value that is neither the old nor the new one (red), and the fill level jumps for one read clock period. A Gray step changes one bit, so the read domain sees the old or the new value, and `empty_o` falls either one period later than it could, which is pessimistic, or as early as possible. A metastable FF1 resolves each bit to its old or its new value as well, so it leads to the same values. Clock periods and wire delays are not to scale, and the wire delays are exaggerated. Each flip-flop switches a short time after its clock edge, and `empty_o` and the fill level follow the synchronized pointer without further delay.
 :::
 :::
 
