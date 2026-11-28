@@ -275,7 +275,7 @@ Delay = 0.2775
 
 The output slew comes from `rise_transition` in the same way, and it becomes the input slew of the next cell. A path delay is therefore computed stage by stage, from the inputs to the outputs: a slow edge makes the next cell slow as well.
 
-@fig-synthesis-lib-nldm-lookup repeats this lookup for any input slew and load, interactively in the HTML version of this book. It highlights the four entries of `cell_rise` and `rise_transition` that the tool uses, writes out the interpolation, and draws the input and output edges with the delay and the output slew that the next cell sees.
+@fig-synthesis-lib-nldm-lookup repeats this lookup for input slews and loads within the table, interactively in the HTML version of this book. It highlights the four entries of `cell_rise` and `rise_transition` that the tool uses, writes out the interpolation, and draws the input and output edges with the delay and the output slew that the next cell sees.
 
 {{< include /content/synthesis_lib/_fig_nldm_lookup.qmd >}}
 
