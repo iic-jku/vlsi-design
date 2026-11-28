@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 ::: {#fig-dft-scan-steps}
 
 ```{=html}
+<!--| quarto-html-table-processing: none -->
 <style>
 #scn-root {
   --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8; --panel: #ffffff; --cur: #fbf0d2;
@@ -29,7 +30,7 @@ body.quarto-dark #scn-root {
 #scn-root button:hover { border-color: var(--muted); }
 #scn-root button.scn-primary, #scn-root .scn-fault button[aria-pressed="true"] { background: var(--fg); color: var(--panel); border-color: var(--fg); }
 #scn-root button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-#scn-root button:disabled { opacity: 0.4; cursor: default; }
+#scn-root button:disabled, #scn-root button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 #scn-root .scn-dots { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 #scn-root .scn-dots button { width: 26px; height: 26px; padding: 0; border-radius: 50%; font: 600 0.72rem var(--mono); }
 #scn-root .scn-dots button[aria-current="step"] { background: var(--fg); color: var(--panel); border-color: var(--fg); }
@@ -109,7 +110,7 @@ body.quarto-dark #scn-root {
 </div>
 <div class="scn-tbl-box">
 <p class="scn-tbl-h">Test program with the expected bits at <code>scan_out</code>, and what the tester observes</p>
-<table id="scn-tbl" data-quarto-disable-processing="true">
+<table id="scn-tbl">
 <thead><tr><th><span class="scn-long">Cycle</span><span class="scn-short">Cyc.</span></th><th class="scn-c-phase">Phase</th>
 <th><span class="scn-long"><code>scan_enable</code></span><abbr class="scn-short" title="scan_enable">SE</abbr></th>
 <th><span class="scn-long"><code>scan_in</code></span><abbr class="scn-short" title="scan_in">in</abbr></th>
@@ -346,11 +347,9 @@ body.quarto-dark #scn-root {
     $("body").innerHTML = P.map(p => `<p>${p}</p>`).join("");
     $("live").textContent = `${$("kicker").textContent}. ${title(i)}. ` + P.map(p => p.replace(/<[^>]+>/g, "")).join(" ");
     table();
-    // a button that gets disabled while it has the focus would drop the focus to the page
-    const had = document.activeElement;
-    $("prev").disabled = step === 1;
-    $("next").disabled = step === STEPS;
-    if (had && had.disabled) (had === $("next") ? $("prev") : $("next")).focus();
+    // aria-disabled instead of disabled, so that a button at the end of the steps keeps the focus
+    $("prev").setAttribute("aria-disabled", step === 1 ? "true" : "false");
+    $("next").setAttribute("aria-disabled", step === STEPS ? "true" : "false");
     [...$("dots").children].forEach((b, k) => { if (k + 1 === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
   }
 
@@ -394,8 +393,9 @@ body.quarto-dark #scn-root {
     $("play").setAttribute("aria-pressed", "true");
     playTimer = setInterval(() => { go(step + 1); if (step >= STEPS) stopPlay(); }, 9000);
   });
-  $("prev").addEventListener("click", () => { stopPlay(); go(step - 1); });
-  $("next").addEventListener("click", () => { stopPlay(); go(step + 1); });
+  const off = b => b.getAttribute("aria-disabled") === "true";
+  $("prev").addEventListener("click", () => { if (off($("prev"))) return; stopPlay(); go(step - 1); });
+  $("next").addEventListener("click", () => { if (off($("next"))) return; stopPlay(); go(step + 1); });
   // arrow keys only while the figure has the focus and without modifiers, so the page and the browser keep their keys
   root.addEventListener("keydown", ev => {
     if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
