@@ -16,10 +16,14 @@ SPDX-License-Identifier: Apache-2.0
 #mtbf-root .mtbf-ffs button { min-width: 2.6em; padding: 0.1em 0.6em; border: 1px solid #6c8ebf; border-radius: 0.3em; background: transparent; color: inherit; font: inherit; }
 #mtbf-root .mtbf-ffs button[aria-pressed="true"] { background: #3c5f92; border-color: #3c5f92; color: #fff; font-weight: 600; }
 #mtbf-root .mtbf-ffs button:focus-visible { outline: 2px solid #6c8ebf; outline-offset: 2px; }
+#mtbf-root .mtbf-table { table-layout: fixed; width: 100%; margin-bottom: 0.4em; }
+#mtbf-root .mtbf-readout p { margin-bottom: 0.4em; }
+#mtbf-root .mtbf-table td:first-child { width: 16em; }
 @container (max-width: 575.98px) {
   #mtbf-root .mtbf-controls { grid-template-columns: 1fr 5.5em; }
   #mtbf-root .mtbf-controls label, #mtbf-root .mtbf-ff-l { grid-column: 1 / -1; margin-top: 0.3em; }
   #mtbf-root .mtbf-ffs { grid-column: 1 / -1; }
+  #mtbf-root .mtbf-table td:first-child { width: 38%; }
 }
 #mtbf-root svg text { font-family: Arial, Helvetica, sans-serif; }
 #mtbf-root .mtbf-diagram { overflow-x: auto; }
@@ -38,7 +42,7 @@ body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
 <script>
 (() => {
   // Typical corner: tau and T0 from the measurement of fig-cdc-meta, t_cq0 and t_su of dfrbpq_1 from the library (tbl-sequential-params)
-  const tau = 0.0859, T0ps = 23.5, tcq = 0.207, tsu = 0.127;   // ns, ps, ns, ns
+  const tau = 85.9, T0 = 23.5, tcq = 207, tsu = 127;           // ps, ps, ps, ps
   const YEAR = 365.25 * 86400, AGE = 13.8e9 * YEAR;             // s
   const LMIN = -6, LMAX = 42;                                    // MTBF axis, log10 of seconds
   const root = document.getElementById("mtbf-root");
@@ -48,18 +52,20 @@ body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
                "split into the clock-to-output delay, the resolution time, and the setup time. Bottom: the MTBF on a logarithmic axis in seconds, with marks at 1 second, 1 day, 1 year, and the age of the universe, " +
                "a blue marker for the selected synchronizer and a gray marker for the same synchronizer with one flip-flop more or less.";
   const controls = [
-    ["fMHz", `Clock frequency <i>f</i><sub>clk</sub> (MHz)`, 100, 2000, 10, 250],
-    ["fdata", `Data change rate <i>f</i><sub>data</sub> (MHz)`, 0.1, 100, 0.1, 10]
+    ["fMHz", `Clock frequency <i>f</i><sub>clk</sub> (MHz)`, 100, 2000, 10, 500],
+    ["fdata", `Data change rate <i>f</i><sub>data</sub> (MHz)`, 0.1, 100, 0.1, 1]
   ];
   let nff = 2;
 
-  // log10 of the MTBF in seconds, with (n - 1) resolution times of one period each (sec-cdc-sync)
+  // log10 of the MTBF in seconds, with (n - 1) resolution times of one period each (sec-cdc-sync).
+  // T is rounded to 1 ps, so t_r is a whole number of ps and every printed equation holds for its printed digits.
   function calc(p, n) {
-    const T = 1000 / p.fMHz, tr = T - tcq - tsu;
-    const Lrate = Math.log10(T0ps * 1e-12 * p.fMHz * 1e6 * p.fdata * 1e6);
+    const T = Math.round(1e6 / p.fMHz), tr = T - tcq - tsu;           // ps
+    const rate = 235 * p.fMHz * Math.round(p.fdata * 10) / 100;          // T0 f_clk f_data per second, exact to 0.1
     const Lgain = (n - 1) * tr / tau / Math.LN10;
-    return {T, tr, Lrate, Lgain, L: Lgain - Lrate};
+    return {T, tr, rate, Lgain, L: Lgain - Math.log10(rate)};
   }
+  const ns = ps => (ps / 1000).toFixed(3);
 
   // Mantissa with 3 significant digits and exponent of 10^L
   function sci(L) {
@@ -67,30 +73,30 @@ body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
     if (m >= 10) { m /= 10; e += 1; }
     return [m.toFixed(2), e];
   }
-  // From 1 to 999, a plain number reads better than a power of ten
-  const plain = (m, e) => e >= 0 && e <= 2 ? String(Number((Number(m) * Math.pow(10, e)).toPrecision(3))) : null;
+  // From 1 to 999, a plain number with 3 significant digits reads better than a power of ten
+  const plain = (m, e) => e >= 0 && e <= 2 ? (Number(m) * Math.pow(10, e)).toPrecision(3) : null;
   const sciHtml = L => { const [m, e] = sci(L); return plain(m, e) || `${m} · 10<sup>${minus(e)}</sup>`; };
   const sciSvg = L => { const [m, e] = sci(L); const p = plain(m, e);
     return p ? `${p} s` : `${m} · 10<tspan dy="-5" font-size="9">${minus(e)}</tspan><tspan dy="5"> s</tspan>`; };
-  const sciSpeech = L => { const [m, e] = sci(L); return plain(m, e) || `${m} times 10 to the power ${e}`; };
+  const sciSpeech = L => { const [m, e] = sci(L); return plain(m, e) || `${m} times 10 to the ${e < 0 ? "minus " + -e : e}`; };
 
-  // The MTBF in the largest unit it fills, e.g. "38.3 min" or "1.85 million years"
+  // The MTBF in the largest unit it fills, e.g. "37.6 min" or "1.85 million years", as HTML and as speech
   const UNITS = [[1e-6, "µs"], [1e-3, "ms"], [1, "s"], [60, "min"], [3600, "hours", "hour"], [86400, "days", "day"],
                  [YEAR, "years", "year"], [1e3 * YEAR, "thousand years"], [1e6 * YEAR, "million years"], [1e9 * YEAR, "billion years"]];
   function human(L) {
-    if (L >= Math.log10(1e12 * YEAR)) return `${sciHtml(L - Math.log10(YEAR))} years`;
-    const s = Math.pow(10, L);
+    const Ly = L - Math.log10(YEAR), s = Math.pow(10, L);
     let i = 0;
     while (i + 1 < UNITS.length && s >= UNITS[i + 1][0]) i++;
-    let r = Number((s / UNITS[i][0]).toPrecision(3));
-    if (i + 1 < UNITS.length && r * UNITS[i][0] >= UNITS[i + 1][0]) { i++; r = Number((s / UNITS[i][0]).toPrecision(3)); }
-    const u = UNITS[i];
-    return `${r} ${r === 1 && u[2] ? u[2] : u[1]}`;
+    if (i + 1 < UNITS.length && Number((s / UNITS[i][0]).toPrecision(3)) * UNITS[i][0] >= UNITS[i + 1][0]) i++;
+    const v = (s / UNITS[i][0]).toPrecision(3);
+    if (L >= Math.log10(1e12 * YEAR) || v.includes("e")) return {html: `${sciHtml(Ly)} years`, speech: `${sciSpeech(Ly)} years`, unit: "years"};
+    const u = UNITS[i], name = v === "1.00" && u[2] ? u[2] : u[1];
+    return {html: `${v} ${name}`, speech: `${v} ${name}`, unit: u[1]};
   }
 
   function draw(c, g, n) {
     const W = 760, X0 = 116, X1 = 744, HT = 268;
-    const xt = t => X0 + t / 10 * (X1 - X0);
+    const xt = t => X0 + t / 10000 * (X1 - X0);   // t in ps
     const xl = L => X0 + (Math.min(Math.max(L, LMIN), LMAX) - LMIN) / (LMAX - LMIN) * (X1 - X0);
     const BLUE = "#6c8ebf", BLUE_L = "#dae8fc", INK = "#3c5f92", GRAY = "#a6a6a6", GRAY_L = "#e6e6e6", DARK = "#595959";
     const line = (xa, ya, xb, yb, col, dash, w) =>
@@ -101,7 +107,7 @@ body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
     const rect = (xa, y, xb, h, fill, stroke) =>
       `<rect x="${xa.toFixed(1)}" y="${y}" width="${Math.max(xb - xa, 0).toFixed(1)}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
     // t with a subscript, then the rest of the text back on the baseline (dy applies only to characters)
-    const tSym = (s, rest) => `<tspan font-style="italic">t</tspan><tspan dy="3" font-size="9">${s}</tspan><tspan dy="-3">${rest || "​"}</tspan>`;
+    const tSym = (s, rest) => `<tspan font-style="italic">t</tspan><tspan dy="3" font-size="9">${s}</tspan><tspan dy="-3">${rest || "\u200b"}</tspan>`;
 
     let s = `<rect x="0" y="0" width="${W}" height="${HT}" fill="white"/>`;
     // One period of clk_b per flip-flop pair: t_cq0 of the first, the resolution time, t_su of the second
@@ -112,7 +118,7 @@ body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
       s += rect(xt(tcq), y, xt(tcq + c.tr), hBar, BLUE_L, BLUE);
       s += rect(xt(c.T - tsu), y, xt(c.T), hBar, GRAY_L, GRAY);
       s += line(xt(0), y - 4, xt(0), y + hBar + 4, "black", "", 1.5) + line(xt(c.T), y - 4, xt(c.T), y + hBar + 4, "black", "", 1.5);
-      const lab = tSym("r", ` = ${c.tr.toFixed(3)} ns`), wTr = xt(tcq + c.tr) - xt(tcq);
+      const lab = tSym("r", ` = ${ns(c.tr)} ns`), wTr = xt(tcq + c.tr) - xt(tcq);
       s += wTr > 110 ? text((xt(tcq) + xt(tcq + c.tr)) / 2, y + 15, lab, "middle", "black", 12)
                      : text(xt(c.T) + 6, y + 15, lab, "start", "black", 12);
       s += text(X0 - 10, y + 15, `FF${i + 1} → FF${i + 2}`, "end", "black", 13);
@@ -125,7 +131,7 @@ body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
     }
     const yT = 84;
     s += line(X0, yT, X1, yT, "black");
-    for (let t = 0; t <= 10; t++) s += line(xt(t), yT, xt(t), yT + 4, "black") + text(xt(t), yT + 16, String(t), "middle", "black", 11);
+    for (let t = 0; t <= 10; t++) s += line(xt(1000 * t), yT, xt(1000 * t), yT + 4, "black") + text(xt(1000 * t), yT + 16, String(t), "middle", "black", 11);
     s += text(X0 - 10, yT + 16, "time (ns)", "end", "black", 12);
     const yLeg = 122;
     s += rect(X0, yLeg - 10, X0 + 14, 12, GRAY_L, GRAY) + text(X0 + 20, yLeg, `clock-to-output delay ${tSym("cq0", " and setup time ")}${tSym("su")}`, "start", "black", 12);
@@ -153,28 +159,33 @@ body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
       if (yLab < yA - 24) m += line(x, yLab + 4, x, yA - 12, col, "", 1);
       return m + text(xLab, yLab, label + off, anchor, ink, 12, true);
     };
-    s += marker(g.L, GRAY, yA - 44, `${3 - (n - 2)} flip-flops: ${sciSvg(g.L)}`, DARK);
+    s += marker(g.L, GRAY, yA - 44, `${5 - n} flip-flops: ${sciSvg(g.L)}`, DARK);
     s += marker(c.L, BLUE, yA - 18, `<tspan font-weight="bold">${n} flip-flops: ${sciSvg(c.L)}</tspan>`, INK);
     const aria = `MTBF of the synchronizer with ${n} flip-flops: ${sciSpeech(c.L)} seconds`;
     return `<svg viewBox="0 0 ${W} ${HT}" role="img" aria-label="${aria}" style="width: 100%; height: auto; max-width: ${W}px;"><desc>${desc}</desc>${s}</svg>`;
   }
 
   function readout(p, c, n) {
-    const gainExp = n === 2 ? `${c.tr.toFixed(3)}/${tau}` : `2 · ${c.tr.toFixed(3)}/${tau}`;
+    const gainExp = n === 2 ? `${c.tr}/${tau}` : `2 · ${c.tr}/${tau}`;   // in ps, as the chapter writes it
     const third = n === 2 ? "A third flip-flop would multiply it by about" : "The third flip-flop multiplies the MTBF of two by about";
-    const level = p.fdata > p.fMHz / 1.5
-      ? `<span class="mtbf-note">The data changes more often than once per 1.5 clock periods, so the synchronizer misses some levels (see the rules of the synchronizer above).</span> ` : "";
-    return `<table class="table table-sm">
+    const fold = n === 2 ? `by <i>e</i>, every ${Math.round(tau * Math.LN10)} ps by 10`
+                         : `by <i>e</i><sup>2</sup>, since both flip-flop pairs gain it, and every ${Math.round(tau * Math.LN10)} ps by 100`;
+    // The note keeps its line while hidden, so the text below does not jump while a slider moves
+    const hit = p.fdata > p.fMHz / 1.5;
+    const note = `<p class="mtbf-note"${hit ? "" : ` style="visibility: hidden" aria-hidden="true"`}>The data changes more often than once per 1.5 clock periods. ` +
+                 `This breaks the level rule of the synchronizer above, so a level can be missed.</p>`;
+    const h = human(c.L);
+    return `<table class="table table-sm mtbf-table" data-quarto-disable-processing="true">
       <tbody>
-        <tr><td>Clock period</td><td><i>T</i> = 1/<i>f</i><sub>clk</sub> = ${c.T.toFixed(3)} ns</td></tr>
-        <tr><td>Resolution time per flip-flop pair</td><td>${sub("r")} = <i>T</i> &minus; ${sub("cq0")} &minus; ${sub("su")} = ${c.T.toFixed(3)} &minus; ${tcq} &minus; ${tsu} = ${c.tr.toFixed(3)} ns</td></tr>
+        <tr><td>Clock period</td><td><i>T</i> = 1/<i>f</i><sub>clk</sub> = ${ns(c.T)} ns</td></tr>
+        <tr><td>Resolution time per flip-flop pair</td><td>${sub("r")} = <i>T</i> &minus; ${sub("cq0")} &minus; ${sub("su")} = ${ns(c.T)} &minus; ${ns(tcq)} &minus; ${ns(tsu)} = ${ns(c.tr)} ns</td></tr>
         <tr><td>Growth through the resolution time</td><td><i>e</i><sup>${gainExp}</sup> = ${sciHtml(c.Lgain)}</td></tr>
-        <tr><td>Denominator</td><td><i>T</i><sub>0</sub> <i>f</i><sub>clk</sub> <i>f</i><sub>data</sub> = ${T0ps} ps · ${p.fMHz} MHz · ${p.fdata.toFixed(1)} MHz = ${sciHtml(c.Lrate)} per second</td></tr>
-        <tr><td>MTBF with ${n} flip-flops</td><td><b>${sciHtml(c.L)} s</b>, about ${human(c.L)}</td></tr>
+        <tr><td>Denominator</td><td><i>T</i><sub>0</sub> <i>f</i><sub>clk</sub> <i>f</i><sub>data</sub> = ${T0} ps · ${p.fMHz} MHz · ${p.fdata.toFixed(1)} MHz = ${c.rate.toLocaleString("en-US", {maximumFractionDigits: 1})} per second</td></tr>
+        <tr><td>MTBF with ${n} flip-flops</td><td><b>${sciHtml(c.L)} s</b>${h.unit === "s" ? "" : `, about ${h.html}`}</td></tr>
       </tbody>
-    </table><p>${level}Every ${(tau * 1000).toFixed(1)} ps more of ${sub("r")} multiplies the MTBF by <i>e</i>, every ${(tau * Math.LN10 * 1000).toFixed(0)} ps by 10. ` +
+    </table>${note}<p>Every ${tau} ps more of ${sub("r")} multiplies the MTBF ${fold}. ` +
       `${third} <i>e</i><sup>${sub("r")}/<i>τ</i></sup> = ${sciHtml(c.tr / tau / Math.LN10)}. ` +
-      `Fixed by the flip-flop in the typical corner: ${sub("cq0")} = ${tcq} ns, ${sub("su")} = ${tsu} ns, <i>τ</i> = ${(tau * 1000).toFixed(1)} ps, <i>T</i><sub>0</sub> = ${T0ps} ps.</p>`;
+      `Fixed by the flip-flop in the typical corner: ${sub("cq0")} = ${ns(tcq)} ns, ${sub("su")} = ${ns(tsu)} ns, <i>τ</i> = ${tau} ps, <i>T</i><sub>0</sub> = ${T0} ps.</p>`;
   }
 
   // The range inputs hold the values, each number input mirrors its range input.
@@ -198,8 +209,9 @@ body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
     const c = calc(p, nff), g = calc(p, 5 - nff);
     root.querySelector(".mtbf-diagram").innerHTML = draw(c, g, nff);
     root.querySelector(".mtbf-readout").innerHTML = readout(p, c, nff);
+    const h = human(c.L);
     root.querySelector(".mtbf-live").textContent =
-      `MTBF with ${nff} flip-flops: ${sciSpeech(c.L)} seconds, about ${human(c.L).replace(/<[^>]+>/g, "")}.`;
+      `MTBF with ${nff} flip-flops: ${sciSpeech(c.L)} seconds${h.unit === "s" ? "" : `, about ${h.speech}`}.`;
   }
   box.addEventListener("input", update);
   box.addEventListener("change", ev => { if (ev.target.type === "number") ev.target.value = range(ev.target.dataset.k).value; });
@@ -215,7 +227,7 @@ body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
 </script>
 ```
 
-Interactive mean time between failures of the two-flip-flop synchronizer of @fig-cdc-sync and of its extension by a third flip-flop, in the typical corner, with $\tau$ = 85.9 ps and $T_0$ = 23.5 ps from the measurement of @fig-cdc-meta and, as STA takes them, the clock-to-output delay $t_\text{cq0}$ = 0.207 ns and the setup time $t_\text{su}$ = 0.127 ns of `dfrbpq_1` from the library (@tbl-sequential-params). Each bar spans one period of `clk_b`, from the edge at which the first flip-flop of a pair samples to the edge at which the second one samples (black lines), and splits it into the clock-to-output delay (gray, left), the resolution time $t_r$ (blue), and the setup time (gray, right). With two flip-flops, a dashed outline stands for the missing third one. The axis below shows the MTBF on a logarithmic scale from 1 µs to $10^{42}$ s, with marks at 1 s, 1 day, 1 year, and the age of the universe (13.8 billion years). The blue marker is the selected synchronizer, the gray marker the same synchronizer with one flip-flop more or less. A marker at the right end of the axis with an arrow stands for a larger value, which its label prints. With three flip-flops, the MTBF is the estimate of @sec-cdc-sync, i.e., the value of two flip-flops multiplied by $e^{t_r/\tau}$. The clock stops at 2000 MHz, below the limit that the minimum `CLK` low pulse of `dfrbpq_1` sets at a duty cycle of 50 %.
+Interactive mean time between failures of the two-flip-flop synchronizer of @fig-cdc-sync and of its extension by a third flip-flop, in the typical corner, with $\tau$ = 85.9 ps and $T_0$ = 23.5 ps from the measurement of @fig-cdc-meta and, as STA takes them, the clock-to-output delay $t_\text{cq0}$ = 0.207 ns and the setup time $t_\text{su}$ = 0.127 ns of `dfrbpq_1` from the library (@tbl-sequential-params). Each bar spans one period of `clk_b`, from the edge at which the first flip-flop of a pair samples to the edge at which the second one samples (black lines), and splits it into the clock-to-output delay (gray, left), the resolution time $t_r$ (blue), and the setup time (gray, right). The period of the second pair follows one period after that of the first, but both bars start at time 0, so that they line up. With two flip-flops, a dashed outline stands for the missing third one. The axis below shows the MTBF on a logarithmic scale from 1 µs to $10^{42}$ s, with marks at 1 s, 1 day, 1 year, and the age of the universe (13.8 billion years). The blue marker is the selected synchronizer, the gray marker the same synchronizer with one flip-flop more or less. A marker at the right end of the axis with an arrow stands for a larger value, which its label prints. With three flip-flops, the MTBF is the estimate of @sec-cdc-sync, i.e., the value of two flip-flops multiplied by $e^{t_r/\tau}$. A red note appears when the data changes more often than once per 1.5 clock periods, which breaks the level rule of @sec-cdc-sync. The clock period is rounded to 1 ps, so every equation of the table holds for the digits it prints. The clock stops at 2000 MHz, below the limit that the minimum `CLK` low pulse of `dfrbpq_1` sets at a duty cycle of 50 %. In the slow corner, $\tau$ is larger, and the MTBF is far smaller at the same settings, so a synchronizer is designed for that corner.
 :::
 :::
 
