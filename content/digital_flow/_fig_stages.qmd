@@ -35,7 +35,7 @@ body.quarto-dark #fls-root {
 #fls-root button:hover { border-color: var(--muted); }
 #fls-root button.primary { background: var(--fg); color: var(--panel); border-color: var(--fg); }
 #fls-root button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-#fls-root button:disabled { opacity: 0.4; cursor: default; }
+#fls-root button:disabled, #fls-root button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 #fls-root .fls-dots { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 #fls-root .fls-dots button { width: 26px; height: 26px; padding: 0; border-radius: 50%; font: 600 0.72rem var(--mono); }
 #fls-root .fls-dots button[aria-current="step"] { background: var(--fg); color: var(--panel); border-color: var(--fg); }
@@ -164,11 +164,9 @@ body.quarto-dark #fls-root {
     $("legend").innerHTML = s.l.map(([c, label, line]) => `<li>${sw(c, line)}${label}</li>`).join("");
     $("legend-h").hidden = s.l.length === 0;
     [...dots.children].forEach((b, i) => { if (i === n - 1) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
-    // a button about to be disabled hands its focus to the other one, so the keyboard keeps its place
-    if (n === 1 && document.activeElement === $("prev")) $("next").focus();
-    if (n === N && document.activeElement === $("next")) $("prev").focus();
-    $("prev").disabled = n === 1;
-    $("next").disabled = n === N;
+    // aria-disabled instead of disabled keeps the focus on the button at both ends
+    $("prev").setAttribute("aria-disabled", String(n === 1));
+    $("next").setAttribute("aria-disabled", String(n === N));
     const im = user ? fetchImg(n) : imgs[n - 1];
     // keep the old picture until the new one is decoded, so the view never flashes empty,
     // and swap on a failed load too, so the alt text of the right picture shows
@@ -203,8 +201,10 @@ body.quarto-dark #fls-root {
     $("live").setAttribute("aria-live", "off");
     playTimer = setInterval(() => { go(step + 1, true); if (step >= N) stopPlay(); }, 9000);
   });
-  $("prev").addEventListener("click", () => { stopPlay(); go(step - 1, true); });
-  $("next").addEventListener("click", () => { stopPlay(); go(step + 1, true); });
+  // a click, Enter, or Space on an aria-disabled button does nothing
+  const off = b => b.getAttribute("aria-disabled") === "true";
+  $("prev").addEventListener("click", () => { if (off($("prev"))) return; stopPlay(); go(step - 1, true); });
+  $("next").addEventListener("click", () => { if (off($("next"))) return; stopPlay(); go(step + 1, true); });
   // arrow keys only while the figure has the focus, so the book page keeps its own keys,
   // and with Alt, Ctrl, or Meta they stay with the browser
   root.addEventListener("keydown", ev => {
