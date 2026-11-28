@@ -27,7 +27,7 @@ body.quarto-dark #nba-root {
 #nba-root button:hover { border-color: var(--muted); }
 #nba-root button[aria-pressed="true"], #nba-root button.nba-primary { background: var(--fg); color: var(--panel); border-color: var(--fg); }
 #nba-root button:focus-visible { outline: 2px solid var(--line-mark); outline-offset: 2px; }
-#nba-root button:disabled { opacity: 0.4; cursor: default; }
+#nba-root button:disabled, #nba-root button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 #nba-root .nba-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 8px; font-size: 0.9em; }
 #nba-root .nba-group { display: inline-flex; align-items: center; gap: 6px; }
 #nba-root .nba-group.nba-off { visibility: hidden; }
@@ -279,18 +279,15 @@ body.quarto-dark #nba-root {
 
   const regionOf = [0, 0, 0, 1, 2];
   function render() {
-    const focused = document.activeElement;
     $("lane-b").innerHTML = lane(true);
     $("lane-n").innerHTML = lane(false);
     [...$("regions").children].forEach((li, i) => {
       if (i === regionOf[step - 1]) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
     });
     setText();
-    $("prev").disabled = step === 1;
-    $("next").disabled = step === N;
-    // a disabled button loses the focus, so hand it to the other one and keep the arrow keys working
-    if (focused === $("next") && step === N) $("prev").focus();
-    if (focused === $("prev") && step === 1) $("next").focus();
+    // aria-disabled instead of disabled: a disabled button would drop the focus and with it the arrow keys
+    $("prev").setAttribute("aria-disabled", step === 1);
+    $("next").setAttribute("aria-disabled", step === N);
     [...$("dots").children].forEach((b, i) => {
       if (i + 1 === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     });
@@ -313,8 +310,9 @@ body.quarto-dark #nba-root {
     b.addEventListener("click", () => { stopPlay(); go(i); });
     $("dots").appendChild(b);
   }
-  $("prev").addEventListener("click", () => { stopPlay(); go(step - 1); });
-  $("next").addEventListener("click", () => { stopPlay(); go(step + 1); });
+  const enabled = b => b.getAttribute("aria-disabled") !== "true";
+  $("prev").addEventListener("click", () => { if (enabled($("prev"))) { stopPlay(); go(step - 1); } });
+  $("next").addEventListener("click", () => { if (enabled($("next"))) { stopPlay(); go(step + 1); } });
   $("play").addEventListener("click", () => {
     if (playTimer) { stopPlay(); return; }
     if (step === N) go(1);
