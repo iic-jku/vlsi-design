@@ -22,7 +22,6 @@ body.quarto-dark #nba-root {
   --good: #93c572; --bad: #f08a80;
 }
 #nba-root * { box-sizing: border-box; }
-#nba-root [hidden] { display: none !important; }
 #nba-root code { font-family: var(--mono); background: transparent; color: inherit; padding: 0; }
 #nba-root button { font: 600 0.9rem var(--sans); color: var(--fg); background: var(--soft); border: 1px solid var(--rule); border-radius: 7px; padding: 4px 12px; cursor: pointer; line-height: 1.4; }
 #nba-root button:hover { border-color: var(--muted); }
@@ -31,9 +30,19 @@ body.quarto-dark #nba-root {
 #nba-root button:disabled { opacity: 0.4; cursor: default; }
 #nba-root .nba-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 8px; font-size: 0.9em; }
 #nba-root .nba-group { display: inline-flex; align-items: center; gap: 6px; }
+#nba-root .nba-group.nba-off { visibility: hidden; }
+#nba-root .nba-card { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; margin-bottom: 8px; }
+#nba-root .nba-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#nba-root .nba-dots { display: flex; gap: 4px; margin-left: auto; }
+#nba-root .nba-dots button { width: 26px; height: 26px; padding: 0; border-radius: 50%; font: 600 0.72rem var(--mono); }
+#nba-root .nba-dots button[aria-current="step"] { background: var(--fg); color: var(--panel); border-color: var(--fg); }
+#nba-root .nba-kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+#nba-root .nba-h { margin: 0; font-size: 1.1rem; font-weight: 700; }
+#nba-root .nba-body p { margin: 0 0 6px; }
+#nba-root .nba-body p:last-child { margin-bottom: 0; }
 #nba-root .nba-regions { display: flex; flex-wrap: wrap; gap: 4px 6px; list-style: none; margin: 0 0 8px; padding: 0; font-size: 0.85em; }
 #nba-root .nba-regions li { border: 1px solid var(--rule); border-radius: 999px; padding: 2px 10px; color: var(--muted); background: var(--panel); }
-#nba-root .nba-regions li.nba-on { border-color: var(--fg); color: var(--fg); font-weight: 700; background: var(--line-hl); }
+#nba-root .nba-regions li[aria-current="step"] { border-color: var(--fg); color: var(--fg); background: var(--line-hl); }
 #nba-root .nba-lanes { display: grid; gap: 10px; }
 @container (min-width: 620px) {
   #nba-root .nba-lanes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -46,12 +55,12 @@ body.quarto-dark #nba-root {
 #nba-root .nba-code span.nba-cmt { color: var(--muted); }
 #nba-root .nba-vars { display: flex; flex-wrap: wrap; gap: 8px; }
 #nba-root .nba-var { border: 1.5px solid var(--rule); border-radius: 7px; padding: 2px 10px; min-width: 84px; display: grid; transition: background 0.4s, border-color 0.4s; }
-#nba-root .nba-var span { font: 400 0.78rem var(--mono); color: var(--muted); }
-#nba-root .nba-var output { font: 600 1.3rem/1.2 var(--mono); }
+#nba-root .nba-var .nba-name { font: 400 0.78rem var(--mono); color: var(--muted); }
+#nba-root .nba-var .nba-val { font: 600 1.3rem/1.2 var(--mono); }
 #nba-root .nba-var.nba-chg { background: var(--chg); border-color: var(--chg-line); }
-#nba-root .nba-sched { font-size: 0.85em; }
+#nba-root .nba-sched { font-size: 0.85em; line-height: 1.5; min-height: 4.6em; }
 #nba-root .nba-sched p { margin: 0; color: var(--muted); }
-#nba-root .nba-sched ul { margin: 2px 0 0; padding-left: 1.2em; }
+#nba-root .nba-sched ul { margin: 0; padding-left: 1.2em; }
 #nba-root .nba-sched li.nba-done { color: var(--muted); }
 #nba-root .nba-hw-h { margin: 0; font-size: 0.85em; color: var(--muted); }
 #nba-root .nba-hw { display: block; width: 100%; max-width: 360px; height: auto; }
@@ -61,20 +70,12 @@ body.quarto-dark #nba-root {
 #nba-root .nba-hw text { font-family: var(--mono); fill: var(--fg); }
 #nba-root .nba-hw .nba-pin { font-size: 10px; fill: var(--muted); }
 #nba-root .nba-hw .nba-dval { font-size: 11px; font-weight: 700; fill: var(--line-mark); }
+#nba-root .nba-hw .nba-dval.nba-old { fill: var(--muted); font-weight: 400; }
 #nba-root .nba-hw .nba-qval { font-size: 17px; font-weight: 700; }
 #nba-root .nba-hw .nba-qval.nba-chg { fill: var(--chg-ink); }
-#nba-root .nba-verdict { margin: 0; font-size: 0.9em; }
+#nba-root .nba-verdict { margin: 0; font-size: 0.9em; line-height: 1.5; min-height: 3em; }
 #nba-root .nba-good { color: var(--good); font-weight: 600; }
 #nba-root .nba-bad { color: var(--bad); font-weight: 600; }
-#nba-root .nba-card { margin-top: 10px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; }
-#nba-root .nba-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-#nba-root .nba-dots { display: flex; gap: 4px; margin-left: auto; }
-#nba-root .nba-dots button { width: 26px; height: 26px; padding: 0; border-radius: 50%; font: 600 0.72rem var(--mono); }
-#nba-root .nba-dots button[aria-current="step"] { background: var(--fg); color: var(--panel); border-color: var(--fg); }
-#nba-root .nba-kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; }
-#nba-root .nba-h { margin: 0; font-size: 1.1rem; font-weight: 700; }
-#nba-root .nba-body p { margin: 0 0 6px; }
-#nba-root .nba-body p:last-child { margin-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   #nba-root .nba-var { transition: none !important; }
 }
@@ -84,16 +85,9 @@ body.quarto-dark #nba-root {
 <span class="nba-group" role="group" aria-label="Example"><span>Example:</span>
 <button type="button" id="nba-m1" aria-pressed="true">One block</button>
 <button type="button" id="nba-m2" aria-pressed="false">Two blocks</button></span>
-<span class="nba-group" id="nba-orders" role="group" aria-label="Order in which the simulator runs the blocks" hidden><span>Simulator runs:</span>
+<span class="nba-group nba-off" id="nba-orders" role="group" aria-label="Order in which the simulator runs the blocks"><span>Simulator runs:</span>
 <button type="button" id="nba-o1" aria-pressed="true">Block 1 first</button>
 <button type="button" id="nba-o2" aria-pressed="false">Block 2 first</button></span>
-</div>
-<ol class="nba-regions" id="nba-regions" aria-label="Phases of the time step">
-<li>Clock edge</li><li>Active region: the blocks run</li><li>NBA region: non-blocking updates</li><li>Time step done</li>
-</ol>
-<div class="nba-lanes">
-<div class="nba-lane" id="nba-lane-b"></div>
-<div class="nba-lane" id="nba-lane-n"></div>
 </div>
 <div class="nba-card">
 <div class="nba-nav">
@@ -102,11 +96,18 @@ body.quarto-dark #nba-root {
 <button type="button" id="nba-play" aria-pressed="false">Play</button>
 <div class="nba-dots" id="nba-dots" role="group" aria-label="Steps"></div>
 </div>
-<div aria-live="polite">
+<div id="nba-text" aria-live="polite">
 <p class="nba-kicker" id="nba-kicker"></p>
 <p class="nba-h" id="nba-title"></p>
 <div class="nba-body" id="nba-body"></div>
 </div>
+</div>
+<ol class="nba-regions" id="nba-regions" aria-label="Phases of the time step">
+<li>Active region: the blocks run</li><li>NBA region: non-blocking updates</li><li>Time step done</li>
+</ol>
+<div class="nba-lanes">
+<div class="nba-lane" id="nba-lane-b"></div>
+<div class="nba-lane" id="nba-lane-n"></div>
 </div>
 <noscript>This figure needs JavaScript.</noscript>
 </div>
@@ -148,8 +149,8 @@ body.quarto-dark #nba-root {
     return { p, trace };
   }
 
-  // What synthesis builds: every block reads the flip-flop outputs, and a blocking write is seen
-  // only by the later statements of the same block, in source order. Returns the source of each D input.
+  // The flip-flops that Yosys proc infers: every block reads the flip-flop outputs, and a blocking write
+  // is seen only by the later statements of the same block, in source order. Returns the source of each D input.
   function netlist(blocking) {
     const p = program(blocking ? "=" : "<=", order), d = {}, env = {};
     for (const s of p.run.slice().sort((x, y) => x.line - y.line)) {
@@ -164,7 +165,7 @@ body.quarto-dark #nba-root {
   const swapped = v => v.a_q === INIT.b_q && v.b_q === INIT.a_q;
   const after = d => ({ a_q: INIT[d.a_q], b_q: INIT[d.b_q] });
 
-  function hw(d, q, changed) {
+  function hw(d, q, last) {
     const X = { a_q: 64, b_q: 196 }, R = {
       "a_q<b_q": [[260, 40], [284, 40], [284, 10], [40, 10], [40, 40], [64, 40]],
       "b_q<a_q": [[128, 40], [196, 40]],
@@ -184,10 +185,10 @@ body.quarto-dark #nba-root {
       s += `<polyline class="nba-w" points="${pts([[x, 64], [x + 8, 70], [x, 76]])}"/>`;
       s += `<text class="nba-pin" x="${x + 5}" y="44">D</text><text class="nba-pin" x="${x + 59}" y="44" text-anchor="end">Q</text>`;
       s += `<text x="${x + 32}" y="44" font-size="12" text-anchor="middle">${k}</text>`;
-      s += `<text class="nba-qval${changed && q[k] !== INIT[k] ? " nba-chg" : ""}" x="${x + 34}" y="75" text-anchor="middle">${q[k]}</text>`;
-      s += `<text class="nba-dval" x="${x - 12}" y="34" text-anchor="middle">${INIT[d[k]]}</text>`;
+      s += `<text class="nba-qval${last && q[k] !== INIT[k] ? " nba-chg" : ""}" x="${x + 34}" y="75" text-anchor="middle">${q[k]}</text>`;
+      s += `<text class="nba-dval${last ? " nba-old" : ""}" x="${x - 12}" y="34" text-anchor="middle">${INIT[d[k]]}</text>`;
     }
-    const label = `Netlist: flip-flop a_q captures ${d.a_q}, flip-flop b_q captures ${d.b_q}. a_q holds ${q.a_q}, b_q holds ${q.b_q}.`;
+    const label = `Flip-flops: a_q captures ${d.a_q}, b_q captures ${d.b_q}. a_q holds ${q.a_q}, b_q holds ${q.b_q}.`;
     return `<svg class="nba-hw" viewBox="0 0 296 112" role="img" aria-label="${label}">${s}</svg>`;
   }
 
@@ -196,20 +197,21 @@ body.quarto-dark #nba-root {
     const d = netlist(blocking), last = step === N;
     const cur = t.ev && step <= 3 ? t.ev.s.line : -1;
     let h = `<p class="nba-lane-h">${blocking ? "Blocking " + c("=") : "Non-blocking " + c("&lt;=")}</p>`;
-    h += `<pre class="nba-code" aria-label="Code">` + p.lines.map((l, i) =>
+    h += `<pre class="nba-code">` + p.lines.map((l, i) =>
       `<span class="${i === cur ? "nba-cur" : ""}${l.startsWith("//") ? " nba-cmt" : ""}">${l.replace(/</g, "&lt;")}</span>`).join("") + `</pre>`;
     h += `<div class="nba-vars">` + ["a_q", "b_q"].map(k =>
-      `<div class="nba-var${step > 1 && t.v[k] !== prev.v[k] ? " nba-chg" : ""}"><span>${k}</span><output>${t.v[k]}</output></div>`).join("") + `</div>`;
+      `<div class="nba-var${step > 1 && t.v[k] !== prev.v[k] ? " nba-chg" : ""}"><span class="nba-name">${k}</span><span class="nba-val">${t.v[k]}</span></div>`).join("") + `</div>`;
     h += `<div class="nba-sched"><p>Scheduled updates:${t.sched.length ? "" : blocking ? " none, " + c("=") + " writes at once" : " none yet"}</p>`;
     if (t.sched.length) h += `<ul>` + t.sched.map(u => `<li class="${u.done ? "nba-done" : ""}">${c(u.lhs)} ← ${u.val}${u.done ? ", applied" : ""}</li>`).join("") + `</ul>`;
-    h += `</div><p class="nba-hw-h">Flip-flops that synthesis builds from this code</p>`;
+    h += `</div><p class="nba-hw-h">Flip-flops that synthesis infers from this code (Yosys ${c("proc")})</p>`;
     h += hw(d, last ? after(d) : INIT, last);
+    let verdict = "";
     if (last) {
       const sim = swapped(t.v), net = swapped(after(d));
       const word = (ok, who) => `<span class="${ok ? "nba-good" : "nba-bad"}">${who}: ${ok ? "swap" : "no swap"}</span>`;
-      h += `<p class="nba-verdict">${word(sim, "Simulation")}, ${word(net, "netlist")}.${sim === net ? "" : ` <span class="nba-bad">Simulation and netlist differ.</span>`}</p>`;
+      verdict = `${word(sim, "Simulation")}, ${word(net, "netlist")}.${sim === net ? "" : ` <span class="nba-bad">Simulation and netlist differ.</span>`}`;
     }
-    return h;
+    return h + `<p class="nba-verdict">${verdict}</p>`;
   }
 
   function said(ev, blocking) {
@@ -227,12 +229,11 @@ body.quarto-dark #nba-root {
     const tb = B.trace[step - 1], tn = NB.trace[step - 1];
     const blocks = mode === 1 ? `the ${c("always_ff")} block` : `both ${c("always_ff")} blocks`;
     if (step === 1) return ["The rising edge of " + c("clk_i"), [
-      `Both versions start with ${c("a_q")} = ${INIT.a_q} and ${c("b_q")} = ${INIT.b_q}. The rising edge of ${c("clk_i")} starts ${blocks}, and the simulator enters the active region of this time step, in which it runs the triggered blocks.`,
+      `Both versions start with ${c("a_q")} = ${INIT.a_q} and ${c("b_q")} = ${INIT.b_q}. The change of ${c("clk_i")} from 0 to 1 is an event in the active region of this time step, and it starts ${blocks}.`,
       mode === 1 ? "The statements of a block run one after the other, from top to bottom."
-                 : `The standard leaves open in which order the simulator runs the two blocks. Here, block ${order} runs first.`]];
+                 : `A simulator such as Icarus Verilog or Verilator runs the two blocks one after the other, in an order that the standard leaves open. The standard would even allow it to interleave them. Here, block ${order} runs first.`]];
     if (step <= 3) {
-      const ev = tb.ev;
-      return [mode === 1 ? (step === 2 ? "The first statement" : "The second statement") : `Block ${ev.s.blk} runs`,
+      return [mode === 1 ? (step === 2 ? "The first statement" : "The second statement") : `Block ${tb.ev.s.blk} runs`,
         [`Blocking: ${said(tb.ev, true)}`, `Non-blocking: ${said(tn.ev, false)}`]];
     }
     if (step === 4) {
@@ -241,39 +242,65 @@ body.quarto-dark #nba-root {
         `All triggered blocks have run, so the active region is over. Now the simulator applies the scheduled non-blocking updates, all together: ${ups}.`,
         `The blocking version has nothing scheduled. Its values were final when its statements ran.`]];
     }
-    const res = (t, d, name) => {
+    const res = (t, d, name, blocking) => {
       const sim = swapped(t.v), net = swapped(after(d));
       let r = `${name}: ${sim ? "the registers swap" : `no swap, both registers hold ${t.v.a_q}`}`;
-      r += sim === net ? `, and the flip-flops of the netlist do the same.`
+      r += sim === net ? `, and the flip-flops that synthesis infers do the same.`
                        : `, but synthesis builds the swap, because each block reads the flip-flop outputs. Simulation and netlist differ.`;
+      if (blocking && mode === 1) r += ` A full ${c("synth")} even removes both flip-flops: the one of ${c("b_q")} only feeds itself, and without it ${c("a_q")} has nothing defined to capture.`;
       return r;
     };
     const tail = mode === 1
       ? `The flip-flops of the netlist all capture their D inputs at the same clock edge. This is what the non-blocking update models.`
-      : `Switch the order of the blocks: the blocking version then ends with both registers at ${simulate(true, 3 - order).trace[N - 1].v.a_q}, and the non-blocking version swaps in both orders.`;
-    return ["The result: simulation against netlist", [res(tb, dB, "Blocking"), res(tn, dN, "Non-blocking"), tail]];
+      : `Let the simulator run the other block first (buttons on top): the blocking version then ends with both registers at ${simulate(true, 3 - order).trace[N - 1].v.a_q}, and the non-blocking version swaps in both orders.`;
+    return ["The result: simulation against netlist", [res(tb, dB, "Blocking", true), res(tn, dN, "Non-blocking", false), tail]];
   }
 
-  const regionOf = [0, 1, 1, 2, 3];
-  function render() {
-    $("lane-b").innerHTML = lane(true);
-    $("lane-n").innerHTML = lane(false);
-    [...$("regions").children].forEach((li, i) => li.classList.toggle("nba-on", i === regionOf[step - 1]));
+  function setText() {
     const [title, paras] = text();
     $("kicker").textContent = `Step ${step} of ${N}`;
     $("title").innerHTML = title;
     $("body").innerHTML = paras.map(x => `<p>${x}</p>`).join("");
+  }
+
+  // Reserve the height of the longest step text, so that the lanes below do not move while stepping.
+  let reservedWidth = -1;
+  function reserve() {
+    const box = $("text"), keep = step;
+    box.setAttribute("aria-live", "off");   // do not announce the measuring
+    box.style.minHeight = "";
+    let h = 0;
+    for (step = 1; step <= N; step++) { setText(); h = Math.max(h, box.offsetHeight); }
+    step = keep;
+    box.style.minHeight = h + "px";
+    reservedWidth = box.offsetWidth;
+    box.setAttribute("aria-live", "polite");
+  }
+
+  const regionOf = [0, 0, 0, 1, 2];
+  function render() {
+    const focused = document.activeElement;
+    $("lane-b").innerHTML = lane(true);
+    $("lane-n").innerHTML = lane(false);
+    [...$("regions").children].forEach((li, i) => {
+      if (i === regionOf[step - 1]) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+    setText();
     $("prev").disabled = step === 1;
     $("next").disabled = step === N;
+    // a disabled button loses the focus, so hand it to the other one and keep the arrow keys working
+    if (focused === $("next") && step === N) $("prev").focus();
+    if (focused === $("prev") && step === 1) $("next").focus();
     [...$("dots").children].forEach((b, i) => {
       if (i + 1 === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     });
     $("m1").setAttribute("aria-pressed", mode === 1); $("m2").setAttribute("aria-pressed", mode === 2);
     $("o1").setAttribute("aria-pressed", order === 1); $("o2").setAttribute("aria-pressed", order === 2);
-    $("orders").hidden = mode !== 2;
+    $("orders").classList.toggle("nba-off", mode !== 2);
   }
 
   function go(n) { step = Math.min(Math.max(n, 1), N); render(); }
+  function setExample(m, o) { stopPlay(); mode = m; order = o; reserve(); render(); }
   function stopPlay() {
     if (playTimer) clearInterval(playTimer);
     playTimer = null;
@@ -293,23 +320,25 @@ body.quarto-dark #nba-root {
     if (step === N) go(1);
     $("play").textContent = "Pause";
     $("play").setAttribute("aria-pressed", "true");
-    playTimer = setInterval(() => { go(step + 1); if (step === N) stopPlay(); }, 5000);
+    playTimer = setInterval(() => { go(step + 1); if (step === N) stopPlay(); }, 9000);
   });
-  $("m1").addEventListener("click", () => { stopPlay(); mode = 1; render(); });
-  $("m2").addEventListener("click", () => { stopPlay(); mode = 2; render(); });
-  $("o1").addEventListener("click", () => { stopPlay(); order = 1; render(); });
-  $("o2").addEventListener("click", () => { stopPlay(); order = 2; render(); });
+  $("m1").addEventListener("click", () => setExample(1, order));
+  $("m2").addEventListener("click", () => setExample(2, order));
+  $("o1").addEventListener("click", () => setExample(mode, 1));
+  $("o2").addEventListener("click", () => setExample(mode, 2));
   // arrow keys only while the figure has the focus, so the book page keeps its own keys
   root.addEventListener("keydown", ev => {
     if (ev.key === "ArrowRight") { stopPlay(); go(step + 1); ev.preventDefault(); }
     else if (ev.key === "ArrowLeft") { stopPlay(); go(step - 1); ev.preventDefault(); }
   });
+  if (window.ResizeObserver) new ResizeObserver(() => { if ($("text").offsetWidth !== reservedWidth) { reserve(); setText(); } }).observe(root);
+  reserve();
   render();
 })();
 </script>
 ```
 
-Interactive step-through of one rising edge of `clk_i` for the swap of the two registers above, with blocking assignments `=` on the left and non-blocking assignments `<=` on the right, both starting from `a_q` = 0 and `b_q` = 1. Choose one `always_ff` block or two blocks with one assignment each, and step with the buttons, or with the arrow keys once a button has the focus. The strip on top marks the phase of the time step: at the clock edge, the simulator first runs every block that the edge triggers (the active region), and only then applies the scheduled non-blocking updates, all together (the NBA region). In each code panel, the statement that runs is highlighted. The boxes below show the values of `a_q` and `b_q`, with a value that has just changed in yellow, and the list holds the updates that a non-blocking assignment has scheduled but not yet applied. Below the list, the flip-flops that Yosys 0.70 builds from the code: a wire runs from the Q output of a flip-flop to each D input it feeds, the small number is the value at the D input at the clock edge, and the number in the box is the value the flip-flop holds, before the edge and, in the last step, after it (in yellow where it changed). With two blocks, the standard leaves open which block runs first, so the blocking version ends with both registers at 1 or both at 0, depending on the order, while the netlist swaps in both cases.
+Interactive step-through of one rising edge of `clk_i` for the swap of the two registers above, with blocking assignments `=` on the left and non-blocking assignments `<=` on the right, both starting from `a_q` = 0 and `b_q` = 1. Choose one `always_ff` block or two blocks with one assignment each, and step with the buttons, or with the arrow keys once a button has the focus. The strip marks the phase of the time step: the change of `clk_i` starts the triggered blocks, which the simulator runs first (the active region), and only then does it apply the scheduled non-blocking updates, all together (the NBA region, NBA for non-blocking assignment). The figure leaves out the other regions of a time step, and in general a non-blocking update can trigger further blocks in the same time step, which then run in a new active region. In each code panel, the statement that runs is highlighted. The boxes below show the values of `a_q` and `b_q`, with a value that has just changed in yellow, and the list holds the updates that a non-blocking assignment has scheduled but not yet applied. Below the list, the flip-flops that Yosys 0.70 infers from the code with `proc`, before any optimization: a wire runs from the Q output of a flip-flop to each D input it feeds, the small number is the value at the D input at the clock edge (gray once the edge has passed), and the number in the box is the value the flip-flop holds, before the edge and, in the last step, after it (in yellow where it changed). A full `synth` of the one-block blocking version removes the flip-flop of `b_q`, which only feeds itself, and then the one of `a_q` as well. With two blocks, a simulator that runs one block after the other, as Icarus Verilog and Verilator do, ends with both registers at 1 or both at 0, depending on which block runs first, while the netlist swaps in both cases. The standard would even allow a simulator to interleave the two blocks. The non-blocking version behaves like the signals of VHDL, which take their new values only after a delta cycle. The two-block blocking version has no counterpart in the VHDL style of this course, because a variable of a VHDL process is visible only inside that process.
 :::
 :::
 
@@ -317,6 +346,6 @@ Interactive step-through of one rising edge of `clk_i` for the swap of the two r
 ::: {#fig-sv-nba}
 The interactive step-through is part of the HTML version of this book: <https://iic-jku.github.io/vlsi-design/vlsi.html#fig-sv-nba>.
 
-Interactive step-through of one clock edge of the swap of two registers with blocking and non-blocking assignments, in one `always_ff` block or in two: the values after each statement, the active and the NBA region of the time step, and the flip-flops that synthesis builds.
+Interactive step-through of one clock edge of the swap of two registers with blocking and non-blocking assignments, in one `always_ff` block or in two: the values after each statement, the active and the NBA region of the time step, and the flip-flops that synthesis infers.
 :::
 :::
