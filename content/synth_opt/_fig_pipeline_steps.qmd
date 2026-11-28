@@ -32,7 +32,7 @@ body.quarto-dark #rtm-root {
 #rtm-root button { font: 600 0.9rem var(--bs-body-font-family, system-ui, sans-serif); color: var(--fg); background: var(--soft); border: 1px solid var(--rule); border-radius: 7px; padding: 5px 12px; cursor: pointer; line-height: 1.4; }
 #rtm-root button.rtm-primary { background: var(--fg); color: var(--soft); border-color: var(--fg); }
 #rtm-root button:focus-visible { outline: 2px solid var(--crit); outline-offset: 2px; }
-#rtm-root button:disabled { opacity: 0.4; cursor: default; }
+#rtm-root button:disabled, #rtm-root button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 #rtm-root .rtm-dots { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 #rtm-root .rtm-dots button { width: 26px; height: 26px; padding: 0; border-radius: 50%; font-size: 0.75rem; }
 #rtm-root .rtm-dots button[aria-current="step"] { background: var(--fg); color: var(--soft); border-color: var(--fg); }
@@ -366,12 +366,9 @@ body.quarto-dark #rtm-root {
     $("verdict").textContent = verdict;
     svg.setAttribute("aria-label", `Pipelining and retiming, step ${n} of ${STEPS.length}. ${describe(st, a)}`);
     $("live").textContent = `Step ${n}: ${st.title}. ${$("body").textContent} Longest path ${T} ns. ${verdict}`;
-    // a disabled button loses the focus to the page, so hand it to the other button first
-    const prevB = $("prev"), nextB = $("next");
-    if (n === 1 && document.activeElement === prevB) nextB.focus();
-    if (n === STEPS.length && document.activeElement === nextB) prevB.focus();
-    prevB.disabled = n === 1;
-    nextB.disabled = n === STEPS.length;
+    // aria-disabled instead of disabled, so a focused button keeps the focus at the first and last step
+    $("prev").setAttribute("aria-disabled", n === 1);
+    $("next").setAttribute("aria-disabled", n === STEPS.length);
     for (const b of dots.children) {
       if (+b.dataset.n === n) b.setAttribute("aria-current", "step");
       else b.removeAttribute("aria-current");
@@ -432,8 +429,9 @@ body.quarto-dark #rtm-root {
     $("play").setAttribute("aria-pressed", "true");
     playTimer = setInterval(() => { go(cur + 1); if (cur >= STEPS.length) stopPlay(); }, 9000);
   });
-  $("prev").addEventListener("click", () => { stopPlay(); go(cur - 1); });
-  $("next").addEventListener("click", () => { stopPlay(); go(cur + 1); });
+  const off = b => b.getAttribute("aria-disabled") === "true";
+  $("prev").addEventListener("click", ev => { if (off(ev.currentTarget)) return; stopPlay(); go(cur - 1); });
+  $("next").addEventListener("click", ev => { if (off(ev.currentTarget)) return; stopPlay(); go(cur + 1); });
   // arrow keys only while the figure has the focus, so the book page keeps its own keys
   root.addEventListener("keydown", ev => {
     if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
