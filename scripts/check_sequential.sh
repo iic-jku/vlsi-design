@@ -296,14 +296,21 @@ check "dllrq_1: hold of D against the closing (rising) edge of GATE_N" \
   'related_pin : "GATE_N" timing_type : hold_rising '
 sta -no_init -exit latch.tcl > latch_params.log 2>&1
 must "latch.tcl: OpenSTA exit status" "$?" "0"
-tgq=$(dc latch_params.log 'Latch En to Q' 1)
-tdq=$(dc latch_params.log 'Latch D to Q' 1)
-tsul=$(dc latch_params.log setup 1)
-check "dllrq_1: GATE_N to Q, D to Q, setup, D and Q rising" "$tgq $tdq $tsul" "0.259 0.233 0.081"
-# The interactive figure computes with copies of the cell values
+# The interactive figure computes with copies of the cell values. On any
+# image, they must equal what the book prints: dfrbpq_1 in
+# tbl-sequential-params, dllrq_1 in the caption of the figure.
 fig=$W/content/sequential/_fig_borrow_explorer.qmd
-check "borrow figure: values of dfrbpq_1 and dllrq_1" \
-  "$(grep -c "const tcq = $(dc "$S/ff/ff.log" 'Reg Clk to Q' 1), tsu = $(dc "$S/ff/ff.log" setup 1);" "$fig") $(grep -c "const tdq = $tdq, tgq = $tgq, tsuL = $tsul;" "$fig")" \
-  "1 1"
+row() {  # row <first cell>: first number in the value column of tbl-sequential-params
+  grep -F "| $1 |" "$W/content/sequential/_sec_sequential.qmd" | awk -F'|' '{print $4}' | grep -oE '[0-9.]+' | head -1
+}
+cap=$(grep -oE 'latch\.tcl` are \$t_.text.DQ.\$ = [0-9.]+ ns, \$t_.text.GQ.\$ = [0-9.]+ ns, and a setup time of [0-9.]+ ns' "$fig" \
+  | grep -oE '[0-9]+\.[0-9]+' | tr '\n' ' ')
+must "borrow figure: t_cq, t_su of dfrbpq_1 as in the table" \
+  "$(sed -n 's/^ *const tcq = \([0-9.]*\), tsu = \([0-9.]*\);.*/\1 \2/p' "$fig")" \
+  "$(row 'clock-to-output delay, `Q` rising') $(row 'setup time, `D` rising / falling')"
+must "borrow figure: t_DQ, t_GQ, setup of dllrq_1 as in its caption" \
+  "$(sed -n 's/^ *const tdq = \([0-9.]*\), tgq = \([0-9.]*\), tsuL = \([0-9.]*\);.*/\1 \2 \3 /p' "$fig")" "$cap"
+check "dllrq_1: D to Q, GATE_N to Q, setup, D and Q rising" \
+  "$(dc latch_params.log 'Latch D to Q' 1) $(dc latch_params.log 'Latch En to Q' 1) $(dc latch_params.log setup 1) " "$cap"
 
 finish
