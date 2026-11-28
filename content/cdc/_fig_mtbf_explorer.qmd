@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 ::: {#fig-cdc-mtbf-explorer}
 
 ```{=html}
+<!--| quarto-html-table-processing: none -->
 <style>
 #mtbf-root { text-align: left; container-type: inline-size; }
 #mtbf-root .mtbf-controls { display: grid; grid-template-columns: max-content minmax(8em, 16em) 5.5em; gap: 0.25em 0.8em; align-items: center; margin-bottom: 0.5em; font-size: 0.9em; }
@@ -175,7 +176,7 @@ body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
     const note = `<p class="mtbf-note"${hit ? "" : ` style="visibility: hidden" aria-hidden="true"`}>The data changes more often than once per 1.5 clock periods. ` +
                  `This breaks the level rule of the synchronizer above, so a level can be missed.</p>`;
     const h = human(c.L);
-    return `<table class="table table-sm mtbf-table" data-quarto-disable-processing="true">
+    return `<table class="table table-sm mtbf-table">
       <tbody>
         <tr><td>Clock period</td><td><i>T</i> = 1/<i>f</i><sub>clk</sub> = ${ns(c.T)} ns</td></tr>
         <tr><td>Resolution time per flip-flop pair</td><td>${sub("r")} = <i>T</i> &minus; ${sub("cq0")} &minus; ${sub("su")} = ${ns(c.T)} &minus; ${ns(tcq)} &minus; ${ns(tsu)} = ${ns(c.tr)} ns</td></tr>
