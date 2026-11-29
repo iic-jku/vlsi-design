@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 ::: {#fig-synthesis-lib-eqy-steps}
 
 ```{=html}
+<!--| quarto-html-table-processing: none -->
 <style>
 #eqy-root {
   --panel: #ffffff; --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8;
@@ -49,7 +50,7 @@ body.quarto-dark #eqy-root {
 #eqy-root button:hover { border-color: var(--node-stroke); }
 #eqy-root button.primary { background: var(--fg); color: var(--panel); border-color: var(--fg); }
 #eqy-root button:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 2px; }
-#eqy-root button:disabled { opacity: 0.4; cursor: default; }
+#eqy-root button:disabled, #eqy-root button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 #eqy-root .eqy-dots { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
 #eqy-root .eqy-dots button { width: 26px; height: 26px; padding: 0; border-radius: 50%; font: 600 0.72rem var(--mono); }
 #eqy-root .eqy-dots button[aria-current="step"] { background: var(--fg); color: var(--panel); border-color: var(--fg); }
@@ -549,8 +550,9 @@ fifo fifo.data_o : data_o[7:0]`, solver: "bound" },
     $("body").innerHTML = s.b;
     $("term").innerHTML = s.term;
     [...dotsBox.children].forEach((b, i) => { if (i === n - 1) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
-    $("prev").disabled = n === 1;
-    $("next").disabled = n === N;
+    // aria-disabled instead of disabled: the button keeps the focus, so the arrow keys keep working at step 1 and N
+    $("prev").setAttribute("aria-disabled", n === 1);
+    $("next").setAttribute("aria-disabled", n === N);
     const cls = svg.classList;
     cls.toggle("s-matched", n >= 2);
     cls.toggle("s-cut", n === 3);
@@ -675,7 +677,7 @@ fifo fifo.data_o : data_o[7:0]`, solver: "bound" },
   $("next").addEventListener("click", () => { stopPlay(); go(step + 1); });
   // arrow keys only while the figure has the focus, so the book page keeps its own keys
   root.addEventListener("keydown", ev => {
-    if (ev.target.closest(".eqy-solver")) return;
+    if (ev.target.closest(".eqy-solver") || ev.altKey || ev.ctrlKey || ev.metaKey) return;   // Alt+Left is the browser's Back
     if (ev.key === "ArrowRight") { stopPlay(); go(step + 1); ev.preventDefault(); }
     else if (ev.key === "ArrowLeft") { stopPlay(); go(step - 1); ev.preventDefault(); }
   });

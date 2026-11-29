@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 ::: {#fig-sequential-slack-explorer}
 
 ```{=html}
+<!--| quarto-html-table-processing: none -->
 <style>
 #slx-root { text-align: left; }
 #slx-root .slx-controls { display: grid; grid-template-columns: max-content minmax(8em, 16em) 5.5em; gap: 0.25em 0.8em; align-items: center; margin-bottom: 0.5em; font-size: 0.9em; }
