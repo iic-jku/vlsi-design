@@ -84,7 +84,7 @@ body.quarto-dark #scn-root {
 </style>
 <div id="scn-root">
 <div class="scn-stage-box">
-<svg class="scn-stage scn-se1" id="scn-stage" viewBox="-30 12 910 376" role="img" aria-label="Scan chain of three flip-flops">
+<svg class="scn-stage scn-se1" id="scn-stage" viewBox="-30 12 920 376" role="img" aria-label="Scan chain of three flip-flops">
 <desc>Three scan flip-flops FF1, FF2 and FF3 in a row, each with a multiplexer in front that selects the functional input D at 0 or the scan input SCD at 1. The scan chain (orange) runs from scan_in through FF1, FF2 and FF3 to scan_out. Above them, the combinational logic: the output c of FF1 drives an inverter, whose output and the output d of FF2 drive a NAND gate. The primary inputs a_i and b_i drive an OR gate. The NAND and OR outputs drive a NOR gate with the output y, which goes to the functional input of FF3. FF1 and FF2 load the primary inputs c_i and d_i. The lines scan_enable and clk run along the bottom to all three flip-flops. Every net carries its current value, and a value such as 1/0 is 1 in the good and 0 in the faulty circuit.</desc>
 <g id="scn-g"></g>
 </svg>
@@ -182,7 +182,7 @@ body.quarto-dark #scn-root {
   const differs = t => t.exp !== X && t.obs !== t.exp;
   const BY = ["FF3", "FF2", "FF1"];   // the flip-flop whose captured bit is at scan_out in unload shift i
 
-  // Static drawing. Coordinates: flip-flop k has its multiplexer at MX[k], its box 40 to 110 right of it.
+  // Static drawing. Coordinates: flip-flop k has its multiplexer at MX[k], its box 50 to 120 right of it.
   const MX = [96, 380, 664];
   const pts = p => p.map(q => q.join(",")).join(" ");
   const W = (p, cls) => `<polyline class="scn-w ${cls || ""}" points="${pts(p)}"/>`;
@@ -196,30 +196,30 @@ body.quarto-dark #scn-root {
       T(mx + 6, 260, "0", "scn-pin") + T(mx + 6, 296, "1", "scn-pin") +
       `<line class="scn-sel0" x1="${mx + 11}" y1="255" x2="${mx + 21}" y2="273"/>` +
       `<line class="scn-sel1" x1="${mx + 11}" y1="291" x2="${mx + 21}" y2="273"/>` +
-      W([[mx + 24, 273], [mx + 40, 273]]) +
-      `<rect class="scn-ffbox" id="scn-ff${k}" x="${mx + 40}" y="240" width="70" height="80" rx="2"/>` +
-      T(mx + 75, 255, `FF${k}`, "scn-name") + T(mx + 44, 278, "D", "scn-pin", "start") +
-      T(mx + 106, 261, "Q", "scn-pin", "end") +
-      `<polyline class="scn-w" points="${mx + 40},298 ${mx + 48},304 ${mx + 40},310"/>` +
-      T(mx + 77, 304, "x", "scn-q", "middle", `q${k}`);
+      W([[mx + 24, 273], [mx + 50, 273]]) +
+      `<rect class="scn-ffbox" id="scn-ff${k}" x="${mx + 50}" y="240" width="70" height="80" rx="2"/>` +
+      T(mx + 85, 255, `FF${k}`, "scn-name") + T(mx + 54, 278, "D", "scn-pin", "start") +
+      T(mx + 116, 261, "Q", "scn-pin", "end") +
+      `<polyline class="scn-w" points="${mx + 50},298 ${mx + 58},304 ${mx + 50},310"/>` +
+      T(mx + 87, 304, "x", "scn-q", "middle", `q${k}`);
   }
-  let s = `<rect x="-30" y="12" width="910" height="376" fill="#ffffff"/>`;
+  let s = `<rect x="-30" y="12" width="920" height="376" fill="#ffffff"/>`;
   s += `<rect x="250" y="22" width="376" height="192" rx="6" fill="#eaf3e8" stroke="#82b366" stroke-width="1.2"/>`;
   s += T(618, 40, "combinational logic", "scn-gray", "end");
   // wires
   s += W([[60, 255], [96, 255]], "scn-func") + W([[60, 291], [96, 291]], "scn-chain");
-  s += W([[206, 256], [226, 256], [226, 140], [296, 140]]) + W([[226, 256], [226, 291], [380, 291]], "scn-chain");
+  s += W([[216, 256], [236, 256], [236, 140], [296, 140]]) + W([[236, 256], [236, 291], [380, 291]], "scn-chain");
   s += W([[340, 255], [380, 255]], "scn-func");
-  s += W([[490, 256], [510, 256], [510, 200], [390, 200], [390, 160], [414, 160]]) + W([[510, 256], [510, 291], [664, 291]], "scn-chain");
+  s += W([[500, 256], [520, 256], [520, 200], [390, 200], [390, 160], [414, 160]]) + W([[520, 256], [520, 291], [664, 291]], "scn-chain");
   s += W([[250, 48], [414, 48]]) + W([[250, 72], [414, 72]]) + W([[330, 140], [414, 140]]);
   s += W([[458, 150], [495, 150], [495, 115], [524, 115]]) + W([[456, 60], [485, 60], [485, 95], [524, 95]]);
   s += W([[576, 105], [640, 105], [640, 214]]) + W([[640, 214], [640, 255], [664, 255]], "scn-func");
-  s += W([[774, 256], [806, 256]], "scn-chain-o");
+  s += W([[784, 256], [816, 256]], "scn-chain-o");
   s += W([[60, 350], [676, 350]], "scn-se");
-  for (const mx of MX) s += W([[mx + 12, 350], [mx + 12, 302]], "scn-se") + W([[mx + 30, 372], [mx + 30, 304], [mx + 40, 304]], "scn-clk");
-  s += W([[60, 372], [MX[2] + 30, 372]], "scn-clk");
-  s += dot(226, 256, "#000000") + dot(510, 256, "#000000") + dot(MX[0] + 12, 350, "#d79b00") + dot(MX[1] + 12, 350, "#d79b00") +
-       dot(MX[0] + 30, 372, "#b85450") + dot(MX[1] + 30, 372, "#b85450");
+  for (const mx of MX) s += W([[mx + 12, 350], [mx + 12, 302]], "scn-se") + W([[mx + 36, 372], [mx + 36, 304], [mx + 50, 304]], "scn-clk");
+  s += W([[60, 372], [MX[2] + 36, 372]], "scn-clk");
+  s += dot(236, 256, "#000000") + dot(520, 256, "#000000") + dot(MX[0] + 12, 350, "#d79b00") + dot(MX[1] + 12, 350, "#d79b00") +
+       dot(MX[0] + 36, 372, "#b85450") + dot(MX[1] + 36, 372, "#b85450");
   // gates, drawn over the ends of their input wires
   s += orGate(406, 60);
   s += `<polygon class="scn-gate" points="296,126 296,154 322,140"/><circle class="scn-gate" cx="326" cy="140" r="4"/>`;
@@ -233,13 +233,13 @@ body.quarto-dark #scn-root {
   s += T(56, 260, "c_i", "scn-port", "end") + T(56, 296, "scan_in", "scn-port-o", "end") + T(336, 260, "d_i", "scn-port", "end");
   s += T(244, 53, "a_i", "scn-port", "end") + T(244, 77, "b_i", "scn-port", "end");
   s += T(56, 355, "scan_enable", "scn-port-o", "end") + T(56, 377, "clk", "scn-port", "end");
-  s += T(812, 261, "scan_out", "scn-port-o", "start") + T(812, 278, "= y_o", "scn-gray", "start");
+  s += T(822, 261, "scan_out", "scn-port-o", "start") + T(822, 278, "= y_o", "scn-gray", "start");
   // values
   s += T(78, 249, "", "scn-v", "middle", "v-ci") + T(78, 285, "", "scn-v", "middle", "v-si") + T(78, 344, "", "scn-v", "middle", "v-se");
   s += T(360, 249, "", "scn-v", "middle", "v-di") + T(300, 42, "", "scn-v", "middle", "v-a") + T(300, 66, "", "scn-v", "middle", "v-b");
-  s += T(230, 133, "", "scn-v", "start", "v-c") + T(390, 133, "", "scn-v", "middle", "v-n1") + T(476, 143, "", "scn-v", "middle", "v-n2");
+  s += T(240, 133, "", "scn-v", "start", "v-c") + T(390, 133, "", "scn-v", "middle", "v-n1") + T(476, 143, "", "scn-v", "middle", "v-n2");
   s += T(470, 53, "", "scn-v", "middle", "v-n3") + T(450, 193, "", "scn-v", "middle", "v-d") + T(602, 98, "", "scn-v", "middle", "v-y");
-  s += T(790, 249, "", "scn-v", "middle", "v-so");
+  s += T(800, 249, "", "scn-v", "middle", "v-so");
   $("g").innerHTML = s;
 
   const svg = $("stage");
