@@ -174,6 +174,8 @@ body.quarto-dark #nba-root {
     const pts = p => p.map(q => q.join(",")).join(" ");
     let s = `<desc>Two D flip-flops a_q and b_q on the clock clk_i. A wire runs from the Q output of a flip-flop to each D input it captures from.</desc>`;
     s += `<polyline class="nba-w" points="${pts([[42, 100], [180, 100]])}"/>`;
+    // junction dots where a wire branches: the clock always, the Q of b_q when it drives both D inputs
+    s += `<circle class="nba-arrow" cx="48" cy="100" r="2.6"/>`;
     if (d.a_q === "b_q" && d.b_q === "b_q") s += `<circle class="nba-arrow" cx="176" cy="10" r="2.6"/>`;
     s += `<text x="4" y="104" font-size="11">clk_i</text>`;
     for (const k of ["a_q", "b_q"]) {
