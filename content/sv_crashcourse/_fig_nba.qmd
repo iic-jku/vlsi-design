@@ -63,7 +63,7 @@ body.quarto-dark #nba-root {
 #nba-root .nba-sched ul { margin: 0; padding-left: 1.2em; }
 #nba-root .nba-sched li.nba-done { color: var(--muted); }
 #nba-root .nba-hw-h { margin: 0; font-size: 0.85em; color: var(--muted); }
-#nba-root .nba-hw { display: block; width: 100%; max-width: 360px; height: auto; }
+#nba-root .nba-hw { display: block; width: 100%; max-width: 375px; height: auto; }
 #nba-root .nba-hw .nba-box { fill: var(--panel); stroke: var(--wire); stroke-width: 1.4; }
 #nba-root .nba-hw .nba-w { fill: none; stroke: var(--wire); stroke-width: 1.4; }
 #nba-root .nba-hw .nba-arrow { fill: var(--wire); }
@@ -173,11 +173,11 @@ body.quarto-dark #nba-root {
     };
     const pts = p => p.map(q => q.join(",")).join(" ");
     let s = `<desc>Two D flip-flops a_q and b_q on the clock clk_i. A wire runs from the Q output of a flip-flop to each D input it captures from.</desc>`;
-    s += `<polyline class="nba-w" points="${pts([[42, 100], [180, 100]])}"/>`;
+    s += `<polyline class="nba-w" points="${pts([[30, 100], [180, 100]])}"/>`;
     // junction dots where a wire branches: the clock always, the Q of b_q when it drives both D inputs
     s += `<circle class="nba-arrow" cx="48" cy="100" r="2.6"/>`;
     if (d.a_q === "b_q" && d.b_q === "b_q") s += `<circle class="nba-arrow" cx="176" cy="10" r="2.6"/>`;
-    s += `<text x="4" y="104" font-size="11">clk_i</text>`;
+    s += `<text x="-8" y="104" font-size="11">clk_i</text>`;
     for (const k of ["a_q", "b_q"]) {
       const x = X[k], route = R[`${k}<${d[k]}`], end = route[route.length - 1];
       s += `<polyline class="nba-w" points="${pts(route.slice(0, -1).concat([[end[0] - 6, end[1]]]))}"/>`;
@@ -191,7 +191,7 @@ body.quarto-dark #nba-root {
       s += `<text class="nba-dval${last ? " nba-old" : ""}" x="${x - 12}" y="34" text-anchor="middle">${INIT[d[k]]}</text>`;
     }
     const label = `Flip-flops: a_q captures ${d.a_q}, b_q captures ${d.b_q}. a_q holds ${q.a_q}, b_q holds ${q.b_q}.`;
-    return `<svg class="nba-hw" viewBox="0 0 296 112" role="img" aria-label="${label}">${s}</svg>`;
+    return `<svg class="nba-hw" viewBox="-12 0 308 112" role="img" aria-label="${label}">${s}</svg>`;
   }
 
   function lane(blocking) {
