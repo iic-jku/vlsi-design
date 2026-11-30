@@ -9,6 +9,10 @@ SPDX-License-Identifier: Apache-2.0
 ```{=html}
 <!--| quarto-html-table-processing: none -->
 <style>
+/* Symbols in the TeX fonts of the book's equations: the files MathJax 3 loads itself, so the browser takes them from its cache.
+   Without a network they fall back to a serif. */
+@font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
+@font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
 #slx-root { text-align: left; }
 #slx-root .slx-controls { display: grid; grid-template-columns: max-content minmax(8em, 16em) 5.5em; gap: 0.25em 0.8em; align-items: center; margin-bottom: 0.5em; font-size: 0.9em; }
 #slx-root .slx-controls label { margin: 0; }
@@ -25,6 +29,9 @@ SPDX-License-Identifier: Apache-2.0
 #slx-root .slx-viol { color: #b85450; }
 body.quarto-dark #slx-root .slx-met { color: #93c572; }
 body.quarto-dark #slx-root .slx-viol { color: #f08a80; }
+/* An italic symbol, scaled by about 1.1 to the x-height of the text as MathJax does, with an upright subscript */
+#slx-root i { font-family: "Fig TeX Math", serif; font-style: italic; font-weight: normal; font-size: 1.1em; line-height: 0; }
+#slx-root i + sub, #slx-root i + sup { font-family: "Fig TeX Main", serif; line-height: 0; }
 </style>
 <div id="slx-root">
 <div class="slx-controls"></div>
