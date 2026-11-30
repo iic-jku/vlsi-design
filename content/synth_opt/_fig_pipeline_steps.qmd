@@ -12,9 +12,11 @@ SPDX-License-Identifier: Apache-2.0
    Without a network they fall back to a serif. */
 @font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
 @font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-synth-opt-pipeline-steps { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #rtm-root {
   --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8;
-  --ok: #4a7a2c; --bad: #b85450; --crit: #a65c00;
+  --ok: #4a7a2c; --bad: #b04a46; --crit: #a65c00;
   text-align: left; container-type: inline-size; color: var(--fg);
 }
 body.quarto-dark #rtm-root {

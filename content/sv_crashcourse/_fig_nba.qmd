@@ -8,10 +8,12 @@ SPDX-License-Identifier: Apache-2.0
 
 ```{=html}
 <style>
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-sv-nba { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #nba-root {
   --panel: #ffffff; --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8;
   --wire: #2a3240; --line-hl: #dae8fc; --line-mark: #3c5f92; --chg: #fbe9c2; --chg-line: #b9790b; --chg-ink: #8a5a00;
-  --good: #4a7a2c; --bad: #b85450;
+  --good: #4a7a2c; --bad: #b04a46;
   --sans: var(--bs-body-font-family, system-ui, sans-serif);
   --mono: var(--bs-font-monospace, ui-monospace, Consolas, monospace);
   text-align: left; container-type: inline-size; color: var(--fg); font-family: var(--sans);
