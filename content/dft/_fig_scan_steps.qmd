@@ -9,6 +9,10 @@ SPDX-License-Identifier: Apache-2.0
 ```{=html}
 <!--| quarto-html-table-processing: none -->
 <style>
+/* Symbols in the TeX fonts of the book's equations: the files MathJax 3 loads itself, so the browser takes them from its cache.
+   Without a network they fall back to a serif. */
+@font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
+@font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
 #scn-root {
   --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8; --panel: #ffffff; --cur: #fbf0d2;
   --ok: #3f6b25; --bad: #9e3a36; --focus: #3c5f92;
@@ -49,6 +53,8 @@ body.quarto-dark #scn-root {
 #scn-root tr.scn-cur td { background: var(--cur); }
 #scn-root abbr { text-decoration: none; cursor: help; }
 #scn-root .scn-short { display: none; }
+/* An italic symbol, scaled by about 1.1 to the x-height of the text as MathJax does */
+#scn-root i { font-family: "Fig TeX Math", serif; font-style: italic; font-weight: normal; font-size: 1.1em; line-height: 0; }
 @container (max-width: 560px) {
   #scn-root .scn-c-phase { display: none; }
   #scn-root .scn-long { display: none; }

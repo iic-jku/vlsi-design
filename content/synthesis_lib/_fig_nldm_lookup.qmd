@@ -9,6 +9,10 @@ SPDX-License-Identifier: Apache-2.0
 ```{=html}
 <!--| quarto-html-table-processing: none -->
 <style>
+/* Symbols in the TeX fonts of the book's equations: the files MathJax 3 loads itself, so the browser takes them from its cache.
+   Without a network they fall back to a serif. */
+@font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
+@font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
 #nldm-root { text-align: left; container-type: inline-size; }
 #nldm-root .nldm-controls { display: grid; grid-template-columns: max-content minmax(8em, 1fr) 6.5em; gap: 0.25em 0.8em; align-items: center; margin-bottom: 0.3em; font-size: 0.9em; }
 #nldm-root .nldm-controls label { margin: 0; }
@@ -29,6 +33,9 @@ body.quarto-dark #nldm-root .nldm-note { color: #f08a80; }
 #nldm-root .nldm-calc table { margin-bottom: 0.4em; }
 #nldm-root .nldm-calc td { font-variant-numeric: tabular-nums; }
 #nldm-root code { background: transparent; color: inherit; padding: 0; }
+/* An italic symbol, scaled by about 1.1 to the x-height of the text as MathJax does, with an upright subscript */
+#nldm-root i { font-family: "Fig TeX Math", serif; font-style: italic; font-weight: normal; font-size: 1.1em; line-height: 0; }
+#nldm-root i + sub, #nldm-root i + sup { font-family: "Fig TeX Main", serif; line-height: 0; }
 </style>
 <div id="nldm-root">
 <div class="nldm-controls"></div>
@@ -107,6 +114,9 @@ body.quarto-dark #nldm-root .nldm-note { color: #f08a80; }
   const halo = s => s.replace("<text ", `<text stroke="white" stroke-width="4" paint-order="stroke" `);
   const pts = p => p.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ");
   const BLUE = "#3c5f92", GREEN = "#4a7a2c", GRAY = "#a6a6a6";
+  // Symbols in the TeX font of the book's equations (the @font-face rules above), 1.17 times the Arial text around them, which
+  // matches the x-heights
+  const mi = s => `<tspan font-family="'Fig TeX Math', serif" font-style="italic" font-size="117%">${s}</tspan>`;
 
   function stage(s, C, tpd, sout) {
     const W = 760, HT = 304, X0 = 70, X1 = 696, yT = 132, yB = 230, yc = 32;
@@ -121,7 +131,7 @@ body.quarto-dark #nldm-root .nldm-note { color: #f08a80; }
     g += line(316, yc + 13, 344, yc + 13, "black", "", 2) + line(316, yc + 19, 344, yc + 19, "black", "", 2);
     g += line(330, yc + 19, 330, yc + 28, "black", "", 1.4) + line(320, yc + 28, 340, yc + 28, "black", "", 1.4);
     g += line(324, yc + 32, 336, yc + 32, "black", "", 1.4) + line(328, yc + 36, 332, yc + 36, "black", "", 1.4);
-    g += text(352, yc + 23, `<tspan font-style="italic">C</tspan> = ${f4(C)} pF`, "start", "black", 13);
+    g += text(352, yc + 23, `${mi("C")} = ${f4(C)} pF`, "start", "black", 13);
     g += `<rect x="560" y="${yc - 16}" width="120" height="32" fill="white" stroke="black" stroke-width="1.2" stroke-dasharray="4 3"/>`;
     g += text(620, yc + 5, "next cell", "middle", "black", 13);
     g += text(105, yc - 7, `slew ${f4(s)} ns`, "middle", BLUE, 13);
@@ -185,7 +195,7 @@ body.quarto-dark #nldm-root .nldm-note { color: #f08a80; }
     // values sit above the cell center, so the dot of the operating point on an index stays below the digits
     const cx = c => X0 + (c + 0.5) * CW, cy = r => Y0 + (r + 0.5) * RH, ty = r => cy(r) - 2.5;
     let g = text(4, 15, `<tspan font-family="Consolas, monospace" font-weight="bold">${tab.name}</tspan>: ${tab.what} (ns)`, "start", "black", 12);
-    g += text(X0 - 4, 37, "<tspan font-style='italic'>s</tspan> \\ <tspan font-style='italic'>C</tspan>", "end", "#444444", 11);
+    g += text(X0 - 4, 37, `${mi("s")} \\ ${mi("C")}`, "end", "#444444", 11);
     loadIdx.forEach((v, c) => { g += text(cx(c), 37, f4(v), "middle", "black", 10.5, "bold"); });
     slewIdx.forEach((v, r) => { g += text(X0 - 4, ty(r), f4(v), "end", "black", 10.5, "bold"); });
     const used = (r, c) => (r === a.i || r === a.i + 1) && (c === b.i || c === b.i + 1);

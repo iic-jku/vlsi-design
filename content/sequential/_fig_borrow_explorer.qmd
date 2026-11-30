@@ -9,6 +9,10 @@ SPDX-License-Identifier: Apache-2.0
 ```{=html}
 <!--| quarto-html-table-processing: none -->
 <style>
+/* Symbols in the TeX fonts of the book's equations: the files MathJax 3 loads itself, so the browser takes them from its cache.
+   Without a network they fall back to a serif. */
+@font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
+@font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
 #tbw-root { text-align: left; container-type: inline-size; }
 #tbw-root .tbw-controls { display: grid; grid-template-columns: max-content minmax(8em, 16em) 5.5em; gap: 0.25em 0.8em; align-items: center; margin-bottom: 0.5em; font-size: 0.9em; }
 #tbw-root .tbw-controls label { margin: 0; }
@@ -30,6 +34,12 @@ SPDX-License-Identifier: Apache-2.0
 body.quarto-dark #tbw-root .tbw-met { color: #93c572; }
 body.quarto-dark #tbw-root .tbw-viol { color: #f08a80; }
 body.quarto-dark #tbw-root .tbw-borrow { color: #9dbbe8; }
+/* An italic symbol, scaled by about 1.1 to the x-height of the text as MathJax does, with an upright subscript. The legend swatches
+   are <i> elements too, but no symbols. */
+#tbw-root i:not(.tbw-sw) { font-family: "Fig TeX Math", serif; font-style: italic; font-weight: normal; font-size: 1.1em; line-height: 0; }
+#tbw-root i:not(.tbw-sw) + sub, #tbw-root i:not(.tbw-sw) + sup, #tbw-root .tbw-tm { font-family: "Fig TeX Main", serif; line-height: 0; }
+#tbw-root .tbw-tm { font-weight: normal; font-size: 1.1em; line-height: 0; }
+#tbw-root th i:not(.tbw-sw) + sub { font-weight: normal; }   /* no bold symbol in the bold row headers either */
 </style>
 <div id="tbw-root">
 <div class="tbw-controls"></div>
@@ -196,7 +206,7 @@ body.quarto-dark #tbw-root .tbw-borrow { color: #9dbbe8; }
 
   function readout(c) {
     const verdict = v => `<span class="${met(v) ? "tbw-met" : "tbw-viol"}"><b>${fmt(v)} ns</b>, ${verdictText(v)}</span>`;
-    const half = `<i>T</i>/2`, suL = sub("su,latch");
+    const half = `<i>T</i><span class="tbw-tm">/2</span>`, suL = sub("su,latch");
     let l1;
     if (c.kind === "wait") l1 = `arrives before the latch opens at ${half} = ${fmt(c.H)} ns, slack ${verdict(c.s1L)}`;
     else if (c.kind === "borrow") l1 = `<span class="tbw-borrow">borrows <b>${fmt(c.borrow)} ns</b></span> of at most ${half} &minus; ${suL} = ${fmt(c.maxB)} ns, slack ${verdict(c.s1L)}`;
@@ -215,7 +225,7 @@ body.quarto-dark #tbw-root .tbw-borrow { color: #9dbbe8; }
         <tr><th scope="row">Stage 2, slack to <i>T</i> &minus; ${sub("su")} = ${fmt(c.req2)} ns</th><td>${verdict(c.s2L)}</td><td>${verdict(c.s2F)}</td></tr>
         <tr><th scope="row">Minimum period</th><td>${fm(c.TminL)}</td><td>${fm(c.TminF)}</td></tr>
       </tbody>
-    </table><p>Clock period <i>T</i> = 1/<i>f</i> = ${fmt(c.T)} ns, rounded to 2 ps so that <i>T</i>/2 is a whole number of picoseconds. ` +
+    </table><p>Clock period <i>T</i> = <span class="tbw-tm">1/</span><i>f</i> = ${fmt(c.T)} ns, rounded to 2 ps so that <i>T</i><span class="tbw-tm">/2</span> is a whole number of picoseconds. ` +
       `The checks use the rounded period, so within 1 ps of a minimum period, they can differ from what <i>f</i><sub>max</sub> suggests. ` +
       (c.kind === "late" ? `The data misses the latch in this period. OpenSTA checks stage 2 anyway, as if the latch had borrowed its maximum of ${fmt(c.maxB)} ns. ` : "") +
       `Fixed by the flip-flop <code>dfrbpq_1</code>: ${sub("cq")} = ${fmt(tcq)} ns, ${sub("su")} = ${fmt(tsu)} ns. ` +
