@@ -105,9 +105,9 @@ div.csl-indent {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-617cf3caa8875cc10634fc9bb1a184ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-8af7fdd94d4b5e2a6faf425b6f4c61d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-617cf3caa8875cc10634fc9bb1a184ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dc3131a69424b0aa4573bcfcba799d52.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-c239fc417f7b4d947bc440f4c5f2808e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-dc3131a69424b0aa4573bcfcba799d52.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -2620,10 +2620,12 @@ Table&nbsp;12: Operators in VHDL and SystemVerilog
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-sv-nba-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <style>
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-sv-nba { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #nba-root {
   --panel: #ffffff; --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8;
   --wire: #2a3240; --line-hl: #dae8fc; --line-mark: #3c5f92; --chg: #fbe9c2; --chg-line: #b9790b; --chg-ink: #8a5a00;
-  --good: #4a7a2c; --bad: #b85450;
+  --good: #4a7a2c; --bad: #b04a46;
   --sans: var(--bs-body-font-family, system-ui, sans-serif);
   --mono: var(--bs-font-monospace, ui-monospace, Consolas, monospace);
   text-align: left; container-type: inline-size; color: var(--fg); font-family: var(--sans);
@@ -8664,6 +8666,8 @@ Delay = 0.2775</code></pre>
    Without a network they fall back to a serif. */
 @font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
 @font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-synthesis-lib-nldm-lookup { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #nldm-root { text-align: left; container-type: inline-size; }
 #nldm-root .nldm-controls { display: grid; grid-template-columns: max-content minmax(8em, 1fr) 6.5em; gap: 0.25em 0.8em; align-items: center; margin-bottom: 0.3em; font-size: 0.9em; }
 #nldm-root .nldm-controls label { margin: 0; }
@@ -8672,7 +8676,7 @@ Delay = 0.2775</code></pre>
   #nldm-root .nldm-controls { grid-template-columns: 1fr 6.5em; }
   #nldm-root .nldm-controls label { grid-column: 1 / -1; margin-top: 0.3em; }
 }
-#nldm-root .nldm-note { min-height: 1.4em; margin: 0 0 0.3em; font-size: 0.85em; color: #b85450; }
+#nldm-root .nldm-note { min-height: 1.4em; margin: 0 0 0.3em; font-size: 0.85em; color: #b04a46; }
 body.quarto-dark #nldm-root .nldm-note { color: #f08a80; }
 #nldm-root svg text { font-family: Arial, Helvetica, sans-serif; }
 #nldm-root .nldm-scroll { overflow-x: auto; }
@@ -9270,12 +9274,14 @@ Figure&nbsp;35: How EQY cuts the FIFO into partitions, shown for the write side,
 <div aria-describedby="fig-synthesis-lib-eqy-steps-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <!--| quarto-html-table-processing: none -->
 <style>
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-synthesis-lib-eqy-steps { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #eqy-root {
   --panel: #ffffff; --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8;
   --wire: #2a3240; --node-stroke: #9aa5b5;
   --gold: #6c8ebf; --gold-ink: #3c5f92; --gold-fill: #dae8fc; --gold-band: #eef3fb;
   --gate: #82b366; --gate-ink: #4b7633; --gate-fill: #d5e8d4; --gate-band: #eef5ec;
-  --cut: #b85450; --match: #b9790b; --match-fill: #fbe9c2; --pass: #2c7a4b; --fail: #b85450;
+  --cut: #b04a46; --match: #b9790b; --match-fill: #fbe9c2; --pass: #2c7a4b; --fail: #b04a46;
   --term-bg: #17202b; --term-fg: #d9e1eb; --term-dim: #8b98aa; --term-ok: #7fd49f; --term-bad: #f08f87;
   --sans: var(--bs-body-font-family, system-ui, sans-serif);
   --mono: var(--bs-font-monospace, ui-monospace, Consolas, monospace);
@@ -10334,6 +10340,8 @@ Figure&nbsp;45: A path between two registers. FF1 launches the data at a clock e
    Without a network they fall back to a serif. */
 @font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
 @font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-sequential-slack-explorer { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #slx-root { text-align: left; }
 #slx-root .slx-controls { display: grid; grid-template-columns: max-content minmax(8em, 16em) 5.5em; gap: 0.25em 0.8em; align-items: center; margin-bottom: 0.5em; font-size: 0.9em; }
 #slx-root .slx-controls label { margin: 0; }
@@ -10347,7 +10355,7 @@ Figure&nbsp;45: A path between two registers. FF1 launches the data at a clock e
 #slx-root .slx-diagram { overflow-x: auto; }
 #slx-root .slx-diagram svg { min-width: 560px; }
 #slx-root .slx-met { color: #4a7a2c; }
-#slx-root .slx-viol { color: #b85450; }
+#slx-root .slx-viol { color: #b04a46; }
 body.quarto-dark #slx-root .slx-met { color: #93c572; }
 body.quarto-dark #slx-root .slx-viol { color: #f08a80; }
 /* An italic symbol, scaled by about 1.1 to the x-height of the text as MathJax does, with an upright subscript */
@@ -10926,6 +10934,8 @@ Fanout    Delay     Time   Description
    Without a network they fall back to a serif. */
 @font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
 @font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-sequential-borrow-explorer { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #tbw-root { text-align: left; container-type: inline-size; }
 #tbw-root .tbw-controls { display: grid; grid-template-columns: max-content minmax(8em, 16em) 5.5em; gap: 0.25em 0.8em; align-items: center; margin-bottom: 0.5em; font-size: 0.9em; }
 #tbw-root .tbw-controls label { margin: 0; }
@@ -10942,7 +10952,7 @@ Fanout    Delay     Time   Description
 #tbw-root .tbw-diagram { overflow-x: auto; }
 #tbw-root .tbw-diagram svg { min-width: 560px; }
 #tbw-root .tbw-met { color: #4a7a2c; }
-#tbw-root .tbw-viol { color: #b85450; }
+#tbw-root .tbw-viol { color: #b04a46; }
 #tbw-root .tbw-borrow { color: #3c5f92; }
 body.quarto-dark #tbw-root .tbw-met { color: #93c572; }
 body.quarto-dark #tbw-root .tbw-viol { color: #f08a80; }
@@ -11523,9 +11533,11 @@ Figure&nbsp;50: (a) Pipelining: a register in the middle of the logic halves the
    Without a network they fall back to a serif. */
 @font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
 @font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-synth-opt-pipeline-steps { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #rtm-root {
   --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8;
-  --ok: #4a7a2c; --bad: #b85450; --crit: #a65c00;
+  --ok: #4a7a2c; --bad: #b04a46; --crit: #a65c00;
   text-align: left; container-type: inline-size; color: var(--fg);
 }
 body.quarto-dark #rtm-root {
@@ -12541,6 +12553,8 @@ Figure&nbsp;55: A two-flip-flop synchronizer. The signal leaves domain A from a 
    Without a network they fall back to a serif. */
 @font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
 @font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-cdc-mtbf-explorer { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #mtbf-root { text-align: left; container-type: inline-size; }
 #mtbf-root .mtbf-controls { display: grid; grid-template-columns: max-content minmax(8em, 16em) 5.5em; gap: 0.25em 0.8em; align-items: center; margin-bottom: 0.5em; font-size: 0.9em; }
 #mtbf-root .mtbf-controls label, #mtbf-root .mtbf-ff-l { margin: 0; }
@@ -12562,7 +12576,7 @@ Figure&nbsp;55: A two-flip-flop synchronizer. The signal leaves domain A from a 
 #mtbf-root .mtbf-diagram { overflow-x: auto; }
 #mtbf-root .mtbf-diagram svg { min-width: 560px; }
 #mtbf-root .mtbf-readout { font-size: 0.9em; margin-top: 0.5em; }
-#mtbf-root .mtbf-note { color: #b85450; }
+#mtbf-root .mtbf-note { color: #b04a46; }
 body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
 /* An italic symbol, scaled by about 1.1 to the x-height of the text as MathJax does, with an upright subscript */
 #mtbf-root i { font-family: "Fig TeX Math", serif; font-style: italic; font-weight: normal; font-size: 1.1em; line-height: 0; }
@@ -13010,6 +13024,8 @@ Figure&nbsp;57: The asynchronous FIFO. The write domain writes the memory at its
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-cdc-pointer-crossing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <style>
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-cdc-pointer-crossing { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #afp-root { text-align: left; container-type: inline-size; }
 #afp-root .afp-controls { display: grid; grid-template-columns: max-content minmax(10em, 24em); gap: 0.35em 0.8em; align-items: center; margin-bottom: 0.5em; font-size: 0.9em; }
 #afp-root .afp-controls label { margin: 0; }
@@ -13026,7 +13042,7 @@ Figure&nbsp;57: The asynchronous FIFO. The write domain writes the memory at its
 #afp-root .afp-readout { font-size: 0.9em; margin-top: 0.5em; }
 #afp-root .afp-readout p { margin: 0 0 0.4em; }
 #afp-root .afp-ok { color: #4a7a2c; }
-#afp-root .afp-bad { color: #b85450; }
+#afp-root .afp-bad { color: #b04a46; }
 body.quarto-dark #afp-root .afp-ok { color: #93c572; }
 body.quarto-dark #afp-root .afp-bad { color: #f08a80; }
 </style>
@@ -13776,9 +13792,11 @@ Table&nbsp;39: Gates with the input <span class="math inline">\(a = D\)</span>. 
    Without a network they fall back to a serif. */
 @font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
 @font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-dft-podem { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #pdm-root {
   --panel: #ffffff; --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8; --wire: #2a3240;
-  --fault: #b85450; --fault-fill: #f8e1df; --obj: #a35200; --obj-fill: #fbe9c2;
+  --fault: #b04a46; --fault-fill: #f8e1df; --obj: #a35200; --obj-fill: #fbe9c2;
   --sans: var(--bs-body-font-family, system-ui, sans-serif);
   --mono: var(--bs-font-monospace, ui-monospace, Consolas, monospace);
   text-align: left; container-type: inline-size; color: var(--fg); font-family: var(--sans);
@@ -14450,6 +14468,8 @@ Figure&nbsp;68: A scan test with a chain of four flip-flops. While <code>scan_en
    Without a network they fall back to a serif. */
 @font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
 @font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-dft-scan-steps { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #scn-root {
   --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8; --panel: #ffffff; --cur: #fbf0d2;
   --ok: #3f6b25; --bad: #9e3a36; --focus: #3c5f92;
@@ -15605,6 +15625,8 @@ Figure&nbsp;84: The routing congestion of <code>util75</code> in the final datab
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-digital-flow-stages-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <style>
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-digital-flow-stages { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #fls-root {
   --panel: #ffffff; --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8; --focus: #3c5f92;
   --sans: var(--bs-body-font-family, system-ui, sans-serif);
