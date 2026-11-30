@@ -9,6 +9,10 @@ SPDX-License-Identifier: Apache-2.0
 ```{=html}
 <!--| quarto-html-table-processing: none -->
 <style>
+/* Symbols in the TeX fonts of the book's equations: the files MathJax 3 loads itself, so the browser takes them from its cache.
+   Without a network they fall back to a serif. */
+@font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
+@font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
 #mtbf-root { text-align: left; container-type: inline-size; }
 #mtbf-root .mtbf-controls { display: grid; grid-template-columns: max-content minmax(8em, 16em) 5.5em; gap: 0.25em 0.8em; align-items: center; margin-bottom: 0.5em; font-size: 0.9em; }
 #mtbf-root .mtbf-controls label, #mtbf-root .mtbf-ff-l { margin: 0; }
@@ -32,6 +36,10 @@ SPDX-License-Identifier: Apache-2.0
 #mtbf-root .mtbf-readout { font-size: 0.9em; margin-top: 0.5em; }
 #mtbf-root .mtbf-note { color: #b85450; }
 body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
+/* An italic symbol, scaled by about 1.1 to the x-height of the text as MathJax does, with an upright subscript */
+#mtbf-root i { font-family: "Fig TeX Math", serif; font-style: italic; font-weight: normal; font-size: 1.1em; line-height: 0; }
+#mtbf-root i + sub, #mtbf-root i + sup, #mtbf-root .mtbf-tm { font-family: "Fig TeX Main", serif; line-height: 0; }
+#mtbf-root .mtbf-tm { font-weight: normal; font-size: 1.1em; line-height: 0; }
 </style>
 <div id="mtbf-root">
 <div class="mtbf-controls"></div>
@@ -47,7 +55,8 @@ body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
   const YEAR = 365.25 * 86400, AGE = 13.8e9 * YEAR;             // s
   const LMIN = -6, LMAX = 42;                                    // MTBF axis, log10 of seconds
   const root = document.getElementById("mtbf-root");
-  const sub = s => `<i>t</i><sub>${s}</sub>`;
+  // The r of t_r stays italic, as in the chapter's equations
+  const sub = s => `<i>t</i><sub>${s === "r" ? "<i>r</i>" : s}</sub>`;
   const minus = s => String(s).replace("-", "−");
   const desc = "Top: one bar per pair of synchronizer flip-flops, spanning one clock period from the edge at which the first flip-flop samples to the edge at which the second one samples, " +
                "split into the clock-to-output delay, the resolution time, and the setup time. Bottom: the MTBF on a logarithmic axis in seconds, with marks at 1 second, 1 day, 1 year, and the age of the universe, " +
@@ -107,8 +116,12 @@ body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
       (halo ? ` stroke="white" stroke-width="4" paint-order="stroke"` : "") + `>${s}</text>`;
     const rect = (xa, y, xb, h, fill, stroke) =>
       `<rect x="${xa.toFixed(1)}" y="${y}" width="${Math.max(xb - xa, 0).toFixed(1)}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
-    // t with a subscript, then the rest of the text back on the baseline (dy applies only to characters)
-    const tSym = (s, rest) => `<tspan font-style="italic">t</tspan><tspan dy="3" font-size="9">${s}</tspan><tspan dy="-3">${rest || "\u200b"}</tspan>`;
+    // Symbols in the TeX fonts of the book's equations (the @font-face rules above), 1.17 times the Arial text around them, which
+    // matches the x-heights. tSym: t with an upright subscript (the r of t_r italic), then the rest of the text back on the baseline
+    // (dy applies only to characters).
+    const TI = `font-family="'Fig TeX Math', serif" font-style="italic"`, TM = `font-family="'Fig TeX Main', serif"`;
+    const mi = s => `<tspan ${TI} font-size="117%">${s}</tspan>`;
+    const tSym = (s, rest) => `${mi("t")}<tspan ${s === "r" ? TI : TM} dy="3" font-size="85%">${s}</tspan><tspan dy="-3">${rest || "\u200b"}</tspan>`;
 
     let s = `<rect x="0" y="0" width="${W}" height="${HT}" fill="white"/>`;
     // One period of clk_b per flip-flop pair: t_cq0 of the first, the resolution time, t_su of the second
@@ -178,7 +191,7 @@ body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
     const h = human(c.L);
     return `<table class="table table-sm mtbf-table">
       <tbody>
-        <tr><td>Clock period</td><td><i>T</i> = 1/<i>f</i><sub>clk</sub> = ${ns(c.T)} ns</td></tr>
+        <tr><td>Clock period</td><td><i>T</i> = <span class="mtbf-tm">1/</span><i>f</i><sub>clk</sub> = ${ns(c.T)} ns</td></tr>
         <tr><td>Resolution time per flip-flop pair</td><td>${sub("r")} = <i>T</i> &minus; ${sub("cq0")} &minus; ${sub("su")} = ${ns(c.T)} &minus; ${ns(tcq)} &minus; ${ns(tsu)} = ${ns(c.tr)} ns</td></tr>
         <tr><td>Growth through the resolution time</td><td><i>e</i><sup>${gainExp}</sup> = ${sciHtml(c.Lgain)}</td></tr>
         <tr><td>Denominator</td><td><i>T</i><sub>0</sub> <i>f</i><sub>clk</sub> <i>f</i><sub>data</sub> = ${T0} ps · ${p.fMHz} MHz · ${p.fdata.toFixed(1)} MHz = ${c.rate.toLocaleString("en-US", {maximumFractionDigits: 1})} per second</td></tr>
