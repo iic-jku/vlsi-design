@@ -8,6 +8,10 @@ SPDX-License-Identifier: Apache-2.0
 
 ```{=html}
 <style>
+/* Symbols in the TeX fonts of the book's equations: the files MathJax 3 loads itself, so the browser takes them from its cache.
+   Without a network they fall back to a serif. */
+@font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
+@font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
 #rtm-root {
   --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8;
   --ok: #4a7a2c; --bad: #b85450; --crit: #a65c00;
@@ -53,6 +57,9 @@ body.quarto-dark #rtm-root {
 #rtm-root .rtm-verdict { margin: 0; font-weight: 600; }
 #rtm-root .rtm-ok { color: var(--ok); }
 #rtm-root .rtm-bad { color: var(--bad); }
+/* An italic symbol, scaled by about 1.1 to the x-height of the text as MathJax does, with an upright subscript */
+#rtm-root i { font-family: "Fig TeX Math", serif; font-style: italic; font-weight: normal; font-size: 1.1em; line-height: 0; }
+#rtm-root i + sub, #rtm-root i + sup { font-family: "Fig TeX Main", serif; line-height: 0; }
 @container (min-width: 700px) {
   #rtm-root .rtm-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 22px; }
   #rtm-root .rtm-nav, #rtm-root .rtm-wide { grid-column: 1 / -1; }
