@@ -9,6 +9,8 @@ SPDX-License-Identifier: Apache-2.0
 ```{=html}
 <!--| quarto-html-table-processing: none -->
 <style>
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-synthesis-lib-eqy-steps { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #eqy-root {
   --panel: #ffffff; --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8;
   --wire: #2a3240; --node-stroke: #9aa5b5;

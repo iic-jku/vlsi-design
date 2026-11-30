@@ -8,6 +8,8 @@ SPDX-License-Identifier: Apache-2.0
 
 ```{=html}
 <style>
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-cdc-pointer-crossing { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #afp-root { text-align: left; container-type: inline-size; }
 #afp-root .afp-controls { display: grid; grid-template-columns: max-content minmax(10em, 24em); gap: 0.35em 0.8em; align-items: center; margin-bottom: 0.5em; font-size: 0.9em; }
 #afp-root .afp-controls label { margin: 0; }
