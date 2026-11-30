@@ -8,6 +8,10 @@ SPDX-License-Identifier: Apache-2.0
 
 ```{=html}
 <style>
+/* Symbols in the TeX fonts of the book's equations: the files MathJax 3 loads itself, so the browser takes them from its cache.
+   Without a network they fall back to a serif. */
+@font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
+@font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
 #pdm-root {
   --panel: #ffffff; --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8; --wire: #2a3240;
   --fault: #b85450; --fault-fill: #f8e1df; --obj: #a35200; --obj-fill: #fbe9c2;
@@ -23,9 +27,13 @@ body.quarto-dark #pdm-root {
 #pdm-root [hidden] { display: none !important; }
 #pdm-root .pdm-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; font-size: 0.85em; color: var(--muted); }
 #pdm-root .pdm-legend b { font-weight: 700; }
-#pdm-root .pdm-d { color: var(--fault); font-weight: 700; font-style: italic; }
+#pdm-root .pdm-d { color: var(--fault); }
 #pdm-root .pdm-o { color: var(--obj); font-weight: 700; }
-#pdm-root .pdm-ov { text-decoration: overline; }
+/* The bar of D-bar is drawn, since the TeX font declares almost no ascent and text-decoration: overline lands on its baseline */
+#pdm-root .pdm-ov { display: inline-block; position: relative; }
+#pdm-root .pdm-ov::after { content: ""; position: absolute; left: 0.2em; right: 0; top: -0.78em; border-top: 0.07em solid currentColor; }
+/* The values X, D and D-bar as symbols, scaled by about 1.1 to the x-height of the text as MathJax does, never bold */
+#pdm-root i { font-family: "Fig TeX Math", serif; font-style: italic; font-weight: normal; font-size: 1.1em; line-height: 0; }
 #pdm-root .pdm-stage-box { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; overflow-x: auto; }
 #pdm-root .pdm-stage { display: block; width: 100%; min-width: 600px; height: auto; }
 #pdm-root .pdm-card { margin-top: 10px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; display: grid; gap: 12px; }
@@ -71,12 +79,14 @@ body.quarto-dark #pdm-root {
 #pdm-root .gate { fill: var(--panel); stroke: var(--wire); stroke-width: 1.6; transition: fill 0.4s, stroke 0.4s; }
 #pdm-root .gate.df { fill: var(--fault-fill); stroke: var(--fault); stroke-width: 2.2; }
 #pdm-root .gate-t { font: 600 11px var(--sans); fill: var(--fg); }
-#pdm-root .pin-t { font: 600 15px var(--sans); font-style: italic; fill: var(--fg); }
+/* Net names and the values X, D and D-bar in the TeX font, 1.17 times the sans-serif size, which matches the x-heights */
+#pdm-root .pin-t { font: italic 400 17.5px "Fig TeX Math", serif; fill: var(--fg); }
 #pdm-root .pin-t.dec { fill: var(--obj); }
 #pdm-root .val { font: 700 13px var(--sans); fill: var(--fg); }
-#pdm-root .val.x { fill: var(--muted); font-weight: 400; }
-#pdm-root .val.d { fill: var(--fault); font-style: italic; }
-#pdm-root .val.ov { text-decoration: overline; }
+#pdm-root .val.x, #pdm-root .val.d { font: italic 400 15.2px "Fig TeX Math", serif; }
+#pdm-root .val.x { fill: var(--muted); }
+#pdm-root .val.d { fill: var(--fault); }
+#pdm-root .val-bar { stroke: var(--fault); stroke-width: 1.2; }
 #pdm-root .fault-x { stroke: var(--fault); stroke-width: 2.4; stroke-linecap: round; }
 #pdm-root .fault-t { font: 600 11px var(--sans); fill: var(--fault); }
 #pdm-root .df-t { font: 600 10.5px var(--sans); fill: var(--fault); }
@@ -93,8 +103,8 @@ body.quarto-dark #pdm-root {
 <div id="pdm-root">
 <div class="pdm-legend">
 <span><b>0</b>, <b>1</b>: same value in the good and the faulty circuit</span>
-<span><span class="pdm-d">D</span> = 1/0, <span class="pdm-d pdm-ov">D</span> = 0/1 (good/faulty)</span>
-<span><b>X</b>: not assigned yet</span>
+<span><i class="pdm-d">D</i> = 1/0, <i class="pdm-d pdm-ov">D</i> = 0/1 (good/faulty)</span>
+<span><i>X</i>: not assigned yet</span>
 <span><span class="pdm-o">orange</span>: objective, backtrace, decided inputs</span>
 </div>
 <div class="pdm-stage-box">
@@ -273,7 +283,12 @@ body.quarto-dark #pdm-root {
   el("path", { d: "M166,104 L178,116 M178,104 L166,116", class: "fault-x" }, gVals);
   txt(gVals, 172, 132, "s-a-0", "fault-t");
   const valEl = {};
-  for (const [n, [x, y]] of Object.entries(VALPOS)) { valEl[n] = txt(gVals, x, y, "X", "val x"); valEl[n].dataset.net = n; }
+  const barEl = {};
+  for (const [n, [x, y]] of Object.entries(VALPOS)) {
+    valEl[n] = txt(gVals, x, y, "X", "val x"); valEl[n].dataset.net = n;
+    // the bar of D-bar over the italic D, shifted right with the slant
+    barEl[n] = el("line", { x1: x - 3.5, y1: y - 12.5, x2: x + 6, y2: y - 12.5, class: "val-bar", "data-bar": n, display: "none" }, gVals);
+  }
 
   function draw(st) {
     const val = simulate(st.assign);
@@ -281,7 +296,8 @@ body.quarto-dark #pdm-root {
     for (const [n, t] of Object.entries(valEl)) {
       const s = name(val[n]);
       t.textContent = s === "D̄" ? "D" : s;
-      t.setAttribute("class", "val" + (s === "X" ? " x" : "") + (s[0] === "D" ? " d" : "") + (s === "D̄" ? " ov" : ""));
+      t.setAttribute("class", "val" + (s === "X" ? " x" : "") + (s[0] === "D" ? " d" : ""));
+      barEl[n].setAttribute("display", s === "D̄" ? "inline" : "none");
       t.dataset.v = s;
     }
     for (const p of PIS) pinEl[p].setAttribute("class", "pin-t" + (st.assign[p] !== null ? " dec" : ""));
@@ -307,7 +323,7 @@ body.quarto-dark #pdm-root {
   // ---- text ----
   const C = s => `<code>${s}</code>`;
   const NETNAME = { inv: "the inverter output", nand: "the NAND output", or: "the OR output", y: C("y") };
-  const V = s => s === "D̄" ? `<i class="pdm-ov">D</i>` : s === "D" ? `<i>D</i>` : s;
+  const V = s => s === "D̄" ? `<i class="pdm-ov">D</i>` : s === "D" || s === "X" ? `<i>${s}</i>` : s;
   const dec = (p, v) => `${C(p)} = ${v}`;
   const chips = stack => stack.length ? `<span class="pdm-chips">${stack.map(s =>
     `<span class="pdm-chip${s.fail ? " fail" : s.flipped ? " flip" : ""}">${s.pi} = ${s.v}` +
@@ -329,7 +345,7 @@ body.quarto-dark #pdm-root {
       : df.length ? df.map(g => g.name).join(", ") : "empty"]);
     if (isD(fs) && vd !== "test") {
       const xp = df.map(g => xPath(g, val)).find(p => p);
-      rows.push(["Path of X nets", xp ? xp.map(n => NETNAME[n]).join(" → ") : "none"]);
+      rows.push([`Path of ${V("X")} nets`, xp ? xp.map(n => NETNAME[n]).join(" → ") : "none"]);
     }
     if (st.result) rows.push(["Result", `<span class="pdm-result ${st.result[0]}">${st.result[1]}</span>`]);
     $("status").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
@@ -342,24 +358,24 @@ body.quarto-dark #pdm-root {
   const STEPS = [
     { title: "The circuit and its fault", st: { assign: none(), stack: [] },
       body: [`This is the circuit of the test example above, with the stuck-at-0 fault at the inverter output. PODEM decides only on the primary inputs ${C("a")}, ${C("b")}, ${C("c")}, and ${C("d")}. Every other net follows from them by simulation.`,
-             `The nets carry the five values 0, 1, X, ${V("D")}, and ${V("D̄")}. At the start, every net is X.`] },
+             `The nets carry the five values 0, 1, ${V("X")}, ${V("D")}, and ${V("D̄")}. At the start, every net is ${V("X")}.`] },
     { title: "Objective: excite the fault", st: { assign: T[0].assign, stack: T[0].stack, obj: T[0].obj, bt: T[0].bt },
       body: [`The fault is not excited yet, so the first objective is the opposite of the stuck value at the fault site: a ${T[0].obj.v} at the inverter output.`,
              `The backtrace follows this objective back to an unassigned input. The inverter inverts the value, so the backtrace ends at ${dec(T[0].bt.pi, T[0].bt.v)}.`] },
     { title: `Decide ${T[1].pi} = ${T[1].v} and simulate`, st: { assign: T[1].assign, stack: T[1].stack },
       body: [`PODEM sets ${dec(T[1].pi, T[1].v)}, its first decision, and simulates the circuit forward. The inverter output is 1 in the good and 0 in the faulty circuit, i.e., ${V("D")}: the fault is excited.`,
-             `The NAND gate has ${V("D")} at an input and X at its output, so it forms the D-frontier. Its output still reaches ${C("y")} through nets that are X, so the search goes on.`] },
+             `The NAND gate has ${V("D")} at an input and ${V("X")} at its output, so it forms the D-frontier. Its output still reaches ${C("y")} through nets that are ${V("X")}, so the search goes on.`] },
     { title: "Objective: pass the NAND gate", st: { assign: T[2].assign, stack: T[2].stack, obj: T[2].obj, bt: T[2].bt },
       body: [`The next objective moves the fault effect through the gate of the D-frontier. Its other input needs the non-controlling value ${T[2].obj.v} of a NAND gate.`,
              `That input is the primary input ${C(T[2].bt.pi)}, so the backtrace ends at once: ${dec(T[2].bt.pi, T[2].bt.v)}.`] },
     { title: `Decide ${T[3].pi} = ${T[3].v} and simulate`, st: { assign: T[3].assign, stack: T[3].stack },
       body: [`With ${dec(T[3].pi, T[3].v)}, the NAND gate inverts ${V("D")} to ${V("D̄")} at its output.`,
-             `Now the NOR gate has ${V("D̄")} at an input and X at its output, so the D-frontier moves on to the NOR gate.`] },
+             `Now the NOR gate has ${V("D̄")} at an input and ${V("X")} at its output, so the D-frontier moves on to the NOR gate.`] },
     { title: "Objective: pass the NOR gate", st: { assign: T[4].assign, stack: T[4].stack, obj: T[4].obj, bt: T[4].bt },
       body: [`The NOR gate needs its non-controlling value ${T[4].obj.v} at the other input, the output of the OR gate.`,
              `A 0 at the output of an OR gate needs a 0 at every input. PODEM then takes the input that is hardest to control, because it has to be set anyway. Here, both inputs are equally hard to control, so the backtrace takes the upper one and asks for ${dec(T[4].bt.pi, T[4].bt.v)}.`] },
     { title: `Decide ${T[5].pi} = ${T[5].v} and simulate`, st: { assign: T[5].assign, stack: T[5].stack },
-      body: [`With ${dec(T[5].pi, T[5].v)} and ${C("a")} still X, the OR output stays X. Nothing new follows from this decision.`,
+      body: [`With ${dec(T[5].pi, T[5].v)} and ${C("a")} still ${V("X")}, the OR output stays ${V("X")}. Nothing new follows from this decision.`,
              `The D-frontier still holds the NOR gate, and the objective, a 0 at the OR output, is still open.`] },
     { title: "Objective: still the OR output", st: { assign: T[6].assign, stack: T[6].stack, obj: T[6].obj, bt: T[6].bt },
       body: [`The objective has not changed: a ${T[6].obj.v} at the OR output.`,
@@ -369,7 +385,7 @@ body.quarto-dark #pdm-root {
              `The test is (${C("a")}, ${C("b")}, ${C("c")}, ${C("d")}) = ${vec(T[8].assign)}, as in the example above, after ${T[8].stack.length} decisions and no backtrack.`] },
     { title: "What a backtrack does", st: { assign: FAIL.assign, stack: FAIL.stack.map(s => s === bad ? { ...s, fail: true } : s),
         result: ["bad", `D-frontier empty, so PODEM flips ${dec(bad.pi, bad.v)} to ${dec(bad.pi, 1 - bad.v)} next`] },
-      body: [`No decision of this example fails, because every backtrace led to a value that works. In larger circuits, with paths that split and meet again, a decision can turn out wrong only after a later simulation. To show what PODEM does then, this step goes back to step 6 and decides ${dec(bad.pi, bad.v)} instead of ${dec(bad.pi, 1 - bad.v)}, so ${C("a")} is X again.`,
+      body: [`No decision of this example fails, because every backtrace led to a value that works. In larger circuits, with paths that split and meet again, a decision can turn out wrong only after a later simulation. To show what PODEM does then, this step goes back to step 6 and decides ${dec(bad.pi, bad.v)} instead of ${dec(bad.pi, 1 - bad.v)}, so ${C("a")} is ${V("X")} again.`,
              `The OR output becomes 1, so the NOR output is 0 in both circuits, and the D-frontier is empty: the fault effect cannot reach ${C("y")} any more. The red chip marks the failed decision. PODEM flips it to ${dec(bad.pi, 1 - bad.v)} and goes on as in step 7. Had that failed as well, it would remove ${C(bad.pi)} and flip ${C("d")}, the decision before.`] },
     { title: "Your turn", mine: true,
       body: [`Set the inputs yourself, in any order. The figure simulates the circuit after each click and tells you what PODEM would do next. Changing the last decision from 0 to 1 after its 0 failed is a flip, shown in orange.`,
@@ -396,7 +412,7 @@ body.quarto-dark #pdm-root {
     const st = { assign: a, stack: mine.stack };
     if (vd === "test") st.result = ["ok", `test ${vec(a)}: ${C("y")} = ${V(name(val.y))}`];
     else if (vd === "notexc") st.result = ["bad", `Not excited: the fault site holds the stuck value ${name(val[FAULT.net])}. ${backtrack(mine.stack)}`];
-    else if (vd === "blocked") st.result = ["bad", `Blocked: ${df.length ? `no path of X nets leads from the D-frontier to ${C("y")}` : "the D-frontier is empty"}. ${backtrack(mine.stack)}`];
+    else if (vd === "blocked") st.result = ["bad", `Blocked: ${df.length ? `no path of ${V("X")} nets leads from the D-frontier to ${C("y")}` : "the D-frontier is empty"}. ${backtrack(mine.stack)}`];
     else {
       st.obj = objective(val);
       st.bt = backtrace(st.obj, val);
