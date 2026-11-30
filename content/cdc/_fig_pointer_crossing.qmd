@@ -26,7 +26,7 @@ SPDX-License-Identifier: Apache-2.0
 #afp-root .afp-readout { font-size: 0.9em; margin-top: 0.5em; }
 #afp-root .afp-readout p { margin: 0 0 0.4em; }
 #afp-root .afp-ok { color: #4a7a2c; }
-#afp-root .afp-bad { color: #b85450; }
+#afp-root .afp-bad { color: #b04a46; }
 body.quarto-dark #afp-root .afp-ok { color: #93c572; }
 body.quarto-dark #afp-root .afp-bad { color: #f08a80; }
 </style>

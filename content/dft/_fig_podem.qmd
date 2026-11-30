@@ -16,7 +16,7 @@ SPDX-License-Identifier: Apache-2.0
 #fig-dft-podem { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
 #pdm-root {
   --panel: #ffffff; --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8; --wire: #2a3240;
-  --fault: #b85450; --fault-fill: #f8e1df; --obj: #a35200; --obj-fill: #fbe9c2;
+  --fault: #b04a46; --fault-fill: #f8e1df; --obj: #a35200; --obj-fill: #fbe9c2;
   --sans: var(--bs-body-font-family, system-ui, sans-serif);
   --mono: var(--bs-font-monospace, ui-monospace, Consolas, monospace);
   text-align: left; container-type: inline-size; color: var(--fg); font-family: var(--sans);

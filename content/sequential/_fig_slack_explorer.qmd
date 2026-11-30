@@ -28,7 +28,7 @@ SPDX-License-Identifier: Apache-2.0
 #slx-root .slx-diagram { overflow-x: auto; }
 #slx-root .slx-diagram svg { min-width: 560px; }
 #slx-root .slx-met { color: #4a7a2c; }
-#slx-root .slx-viol { color: #b85450; }
+#slx-root .slx-viol { color: #b04a46; }
 body.quarto-dark #slx-root .slx-met { color: #93c572; }
 body.quarto-dark #slx-root .slx-viol { color: #f08a80; }
 /* An italic symbol, scaled by about 1.1 to the x-height of the text as MathJax does, with an upright subscript */

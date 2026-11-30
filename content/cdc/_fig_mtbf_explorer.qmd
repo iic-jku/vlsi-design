@@ -36,7 +36,7 @@ SPDX-License-Identifier: Apache-2.0
 #mtbf-root .mtbf-diagram { overflow-x: auto; }
 #mtbf-root .mtbf-diagram svg { min-width: 560px; }
 #mtbf-root .mtbf-readout { font-size: 0.9em; margin-top: 0.5em; }
-#mtbf-root .mtbf-note { color: #b85450; }
+#mtbf-root .mtbf-note { color: #b04a46; }
 body.quarto-dark #mtbf-root .mtbf-note { color: #f08a80; }
 /* An italic symbol, scaled by about 1.1 to the x-height of the text as MathJax does, with an upright subscript */
 #mtbf-root i { font-family: "Fig TeX Math", serif; font-style: italic; font-weight: normal; font-size: 1.1em; line-height: 0; }

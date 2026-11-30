@@ -23,7 +23,7 @@ SPDX-License-Identifier: Apache-2.0
   #nldm-root .nldm-controls { grid-template-columns: 1fr 6.5em; }
   #nldm-root .nldm-controls label { grid-column: 1 / -1; margin-top: 0.3em; }
 }
-#nldm-root .nldm-note { min-height: 1.4em; margin: 0 0 0.3em; font-size: 0.85em; color: #b85450; }
+#nldm-root .nldm-note { min-height: 1.4em; margin: 0 0 0.3em; font-size: 0.85em; color: #b04a46; }
 body.quarto-dark #nldm-root .nldm-note { color: #f08a80; }
 #nldm-root svg text { font-family: Arial, Helvetica, sans-serif; }
 #nldm-root .nldm-scroll { overflow-x: auto; }

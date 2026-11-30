@@ -16,7 +16,7 @@ SPDX-License-Identifier: Apache-2.0
   --wire: #2a3240; --node-stroke: #9aa5b5;
   --gold: #6c8ebf; --gold-ink: #3c5f92; --gold-fill: #dae8fc; --gold-band: #eef3fb;
   --gate: #82b366; --gate-ink: #4b7633; --gate-fill: #d5e8d4; --gate-band: #eef5ec;
-  --cut: #b85450; --match: #b9790b; --match-fill: #fbe9c2; --pass: #2c7a4b; --fail: #b85450;
+  --cut: #b04a46; --match: #b9790b; --match-fill: #fbe9c2; --pass: #2c7a4b; --fail: #b04a46;
   --term-bg: #17202b; --term-fg: #d9e1eb; --term-dim: #8b98aa; --term-ok: #7fd49f; --term-bad: #f08f87;
   --sans: var(--bs-body-font-family, system-ui, sans-serif);
   --mono: var(--bs-font-monospace, ui-monospace, Consolas, monospace);
