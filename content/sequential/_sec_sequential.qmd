@@ -297,7 +297,7 @@ set_multicycle_path 2 -setup \
   -from [all_registers] -to [all_registers]
 ```
 
-The setup slack becomes 0.708 ns, but the hold check now fails with -0.953 ns. By default, the hold check uses the edge one period before the setup capture edge. Moving the setup edge by one period also moves the hold edge, so the new data must not reach FF2 until one period after the launch edge. The second exception moves the hold edge back to the launch edge:
+The setup slack becomes 0.708 ns, but the hold check now fails with -0.953 ns. By default, the hold check uses the edge one period before the setup capture edge. Moving the setup edge by one period also moves the hold edge, so the new data must not reach FF2 until one period after the launch edge (@fig-sequential-multicycle). The second exception moves the hold edge back to the launch edge:
 
 ```
 set_multicycle_path 1 -hold \
@@ -305,6 +305,8 @@ set_multicycle_path 1 -hold \
 ```
 
 The hold slack is back at 0.247 ns. The rule is to set `-hold` to one less than `-setup`. Every exception is a promise that the tool cannot check: if the RTL does not really wait for the second cycle, the chip fails while the timing report is clean. So keep exceptions few, and check with assertions in the RTL simulation that the design really waits (@sec-verification-assertions).
+
+{{< include /content/sequential/_fig_multicycle.qmd >}}
 
 ## Hold Violations {#sec-sequential-hold}
 

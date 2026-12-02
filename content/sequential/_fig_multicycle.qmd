@@ -1,0 +1,109 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-sequential-multicycle
+#| echo: false
+#| fig-cap: "The multicycle path of `bs_reg` at a clock period of 1.2 ns, drawn to scale from the launch edge at 0. With the enable that the text assumes, the input and the output register load only at every second edge, so the edge at 1.2 ns, where the enable is 0, loads nothing new. `result`, the output of the barrel shifter at the `D` pins of `out_q`, starts to change at 0.328 ns over the shortest path and settles at 1.491 ns over the longest path (hatched in between). Each row below marks the clock edge that the setup and the hold check use, and draws the slack to scale as an arrow between the change of `result` and the required time, blue when the check is met and red when it fails. The setup check needs `result` settled $t_\\text{su} + t_\\text{unc}$ = 0.2 ns before its edge, the hold check needs it unchanged until $t_\\text{hold} + t_\\text{unc}$ = 0.081 ns after its edge. Without an exception, the setup check uses the edge at 1.2 ns and fails. `-setup 2` moves it to 2.4 ns, and the hold edge moves along from 0 to 1.2 ns, long after `result` has started to change. `-hold 1` moves the hold edge back to 0."
+#| fig-alt: "Timing diagram drawn to scale over a time axis from -0.3 to 2.7 ns, with dashed lines at the rising clock edges at 0, 1.2, and 2.4 ns, labeled launch, enable 0, and capture. The row result shows old until 0.328 ns, is hatched until 1.491 ns, and shows new afterwards, with dotted lines at both times. Below follow three rows, each with short colored marks at the clock edges of its checks. No exception: the hold check at 0 ns with a blue slack arrow of 0.247 ns, and the setup check at 1.2 ns with a red slack arrow of -0.492 ns from 1.0 to 1.491 ns. -setup 2: the hold check at 1.2 ns with a red slack arrow of -0.953 ns from 0.328 to 1.281 ns, and the setup check at 2.4 ns with a blue slack arrow of 0.708 ns from 1.491 to 2.2 ns. -setup 2, -hold 1: the hold check at 0 ns with 0.247 ns and the setup check at 2.4 ns with 0.708 ns, both blue."
+import schemdraw as sd
+from schemdraw import logic
+from schemdraw import elements as elm
+from schemdraw.util import Point
+from schemdraw.segments import SegmentText
+sd.svgconfig.svg2 = False
+
+BLUE = '#6c8ebf'
+RED = '#b85450'
+GRAY = '#666666'
+DASH = '#A6A6A6'
+
+# bs_reg at a period of 1.2 ns, in ns from the launch edge at 0
+T = 1.2
+A_MIN, A_MAX = 0.328, 1.491   # first and last change of result at out_q
+SU, HO = 0.2, 0.081           # setup time + uncertainty, hold time + uncertainty
+CASES = [   # name, setup edge, hold edge, setup slack, hold slack
+    ('no exception', 1, 0, '−0.492', '0.247'),
+    ('-setup 2', 2, 1, '0.708', '−0.953'),
+    ('-setup 2, -hold 1', 2, 0, '0.708', '0.247'),
+]
+T0, T1 = -0.3, 2.7   # time axis
+K = 4.5              # drawing units per ns
+RISE = 0.1           # drawn width of an edge
+ROW = 1.3            # row pitch of the timing diagram, yheight + ygap
+PITCH = 1.6          # row pitch of the checks
+LY = 0.45            # label baseline below its arrow
+
+
+def x(t):
+    return (t - T0)*K
+
+
+def row(name, wave, times):
+    ''' Async row with its edges centered on the given times '''
+    steps = [(x(t) - RISE/2)/(0.05*K) for t in times]
+    return {'name': name, 'wave': wave, 'async': [0] + steps + [(T1 - T0)/0.05], 'period': 0.5}
+
+
+def value(t, r, text):
+    ''' Value of a data box at t in row r, placed by hand as in the reset figure '''
+    td.segments.append(SegmentText((x(t), -ROW*r + 0.4), text, fontsize=11, align=('center', 'center')))
+
+
+def label(xc, y, text, color):
+    ''' Label centered on xc with its baseline at y, on a white box that breaks the
+    dashed and dotted lines behind it. A free label sits 0.1 right of its anchor '''
+    w = 0.135*len(text) + 0.12
+    box = elm.Rect(corner1=(xc - w/2, y - 0.1), corner2=(xc + w/2, y + 0.27), fill='white', lw=0).color('white')
+    box.at((0, 0)).theta(0)        # not along the last vertical line
+    box.segments[0].zorder = 2.5   # above the lines (2), below the text (3)
+    elm.Label().at((xc - 0.1, y)).label(text, color=color, valign='base')
+
+
+def check(edge, ta, tb, y, name, slack):
+    ''' The clock edge of a check, and its slack from ta to tb '''
+    color = RED if slack.startswith('−') else BLUE
+    tick = elm.Line().at((x(edge), y + 0.2)).to((x(edge), y - 0.2)).color(color).linewidth(3)
+    tick.segments[0].zorder = 2.7   # above the white boxes of the labels
+    label(x(edge), y + 0.5, name, color)
+    elm.Line(arrow='<->').at((x(ta), y)).to((x(tb), y)).color(color).linewidth(1.2)
+    label((x(ta) + x(tb))/2, y - LY, slack + ' ns', color)
+
+
+waves = {'signal': [
+    row('clk', '010101', [0, T/2, T, 3*T/2, 2*T]),
+    row('result', '=x=', [A_MIN, A_MAX]),
+], 'config': {'hscale': 0.05*K/0.8}}   # one async step is 0.05 ns
+
+with sd.Drawing(canvas='svg') as dr:
+    dr.config(fontsize=11, lw=1.5, bgcolor='white', margin=0.15)
+    td = logic.TimingDiagram(waves, ygap=0.5, risetime=RISE, yheight=0.8, fontsize=11, namecolor='black',
+                             grid=False)
+    xname = 0
+    for seg in td.segments:
+        if getattr(seg, 'align', None) == ('right', 'bottom'):   # signal names, onto the wave centers
+            seg.xy = Point((seg.xy[0], seg.xy[1] + 0.2))
+            xname = seg.xy[0]
+    value(-0.15, 1, 'old')
+    value(1.95, 1, 'new')
+    y0 = -ROW - 1.3
+    ybot = y0 - PITCH*(len(CASES) - 1) - 0.4
+    for k, text in enumerate(('launch', 'enable 0', 'capture')):
+        elm.Line().at((x(k*T), 1.0)).to((x(k*T), ybot)).color(DASH).linestyle('--').linewidth(1)
+        label(x(k*T), 1.35, text, GRAY)
+    for t in (A_MIN, A_MAX):
+        elm.Line().at((x(t), -ROW)).to((x(t), ybot)).color(DASH).linestyle(':').linewidth(1)
+    for i, (name, es, eh, ss, hs) in enumerate(CASES):
+        y = y0 - PITCH*i
+        elm.Label().at((xname, y)).label(name, halign='right')
+        check(es*T, A_MAX, es*T - SU, y, 'setup', ss)
+        check(eh*T, eh*T + HO, A_MIN, y, 'hold', hs)
+    ya = ybot - 0.3   # time axis
+    elm.Line().at((x(T0), ya)).to((x(T1), ya)).color(GRAY).linewidth(1)
+    for i in range(5):
+        elm.Line().at((x(i*0.6), ya)).to((x(i*0.6), ya - 0.1)).color(GRAY).linewidth(1)
+        label(x(i*0.6), ya - LY, f'{i*0.6:g}', GRAY)
+    elm.Label().at((xname - 0.6, ya - LY)).label('time (ns)', halign='right', color=GRAY)
+```
