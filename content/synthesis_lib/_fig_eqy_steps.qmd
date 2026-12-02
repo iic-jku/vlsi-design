@@ -262,6 +262,7 @@ body.quarto-dark #eqy-root {
   }
 
   // The blocks of the FIFO, at the same places in both lanes. Each block computes one matched signal.
+  // The flags leave as outputs of the FIFO in both lanes, full_o over the top of the storage.
   const NODES = {
     wr: { box: [110, 24, 220, 92], title: [122, 40, "wr_ptr_q"], logic: [122, 50, 96, 48],
           text: { gold: ["push, +1"], gate: ["full again,", "push, +1"] }, reg: [246, 58, 40, 32],
@@ -272,10 +273,10 @@ body.quarto-dark #eqy-root {
           inner: ["M218,234 H246", "M286,234 H330|n", "M300,234 V197 H170 V210"], loopDot: [300, 234],
           pins: [["pop_i", "M72,246 H122", 66, 246]], explode: [-12, 8], badge: [318, 194] },
     full: { box: [420, 30, 140, 64], title: [432, 41, "full_o"], logic: [432, 50, 80, 34],
-          text: { gold: ["full?"], gate: ["full?"] }, inner: ["M512,67 H560|n"], pins: [],
-          explode: [0, -10], badge: [550, 40] },
+          text: { gold: ["full?"], gate: ["full?"] }, inner: ["M512,67 H590 V10 H620"], pins: [],
+          explode: [0, -4], badge: [550, 40] },
     empty: { box: [420, 206, 140, 64], title: [432, 217, "empty_o"], logic: [432, 226, 80, 34],
-          text: { gold: ["empty?"], gate: ["empty?"] }, inner: ["M512,243 H560|n"], pins: [],
+          text: { gold: ["empty?"], gate: ["empty?"] }, inner: ["M512,243 H620"], pins: [],
           explode: [0, 10], badge: [550, 216] },
     mem: { box: [630, 24, 170, 162], title: [642, 37, "mem_q[0..3]"], logic: [642, 48, 64, 128],
           text: { gold: ["write", "enable"], gate: ["write", "enable"] }, inner: [], mem: true,
@@ -295,14 +296,14 @@ body.quarto-dark #eqy-root {
     { id: "rd-empty", to: "empty", sig: "rd_ptr_q", d: "M330,234 H432", bound: "int" },
     { id: "rd-full", to: "full", sig: "rd_ptr_q", d: "M330,234 H370 V56 H432", bound: "cut" },
     { id: "rd-mux", to: "mux", sig: "rd_ptr_q", d: "M330,234 H370 V199 H860 V166 H882", bound: "cut" },
-    { id: "full-mem", to: "mem", sig: "full_o", d: "M560,67 H642", bound: "int" },
+    { id: "full-mem", to: "mem", sig: "full_o", d: "M590,67 H642", bound: "int" },
     { id: "mem-mux", to: "mux", sig: "mem_q", d: "M800,112 H848 V140 H882", bound: "cut" },
   ];
   const EDGES = {
     // the RTL reads its flags
     gold: COMMON.concat([
-      { id: "full-wr", to: "wr", sig: "full_o", d: "M560,67 H590 V10 H205 V50", bound: "int" },
-      { id: "empty-rd", to: "rd", sig: "empty_o", d: "M560,243 H590 V292 H205 V258", bound: "int" },
+      { id: "full-wr", to: "wr", sig: "full_o", d: "M590,10 H205 V50", bound: "int" },
+      { id: "empty-rd", to: "rd", sig: "empty_o", d: "M590,243 V292 H205 V258", bound: "int" },
     ]),
     // the netlist computes full and empty again from the pointers
     gate: COMMON.concat([
@@ -312,15 +313,19 @@ body.quarto-dark #eqy-root {
     ]),
   };
   // A junction dot shows where one visible edge passes straight on and another branches off.
+  // "port" stands for the output wire of a flag, which is always visible.
   const DOTS = {
     gold: [
       { p: [350, 74], through: ["wr-full"], branch: ["wr-empty", "wr-mem"] },
       { p: [350, 110], through: ["wr-empty"], branch: ["wr-mem"] },
       { p: [370, 234], through: ["rd-empty"], branch: ["rd-full", "rd-mux"] },
       { p: [370, 199], through: ["rd-full"], branch: ["rd-mux"] },
-      { p: [590, 67], through: ["full-mem"], branch: ["full-wr"] },
+      { p: [590, 67], through: ["port"], branch: ["full-mem"] },
+      { p: [590, 10], through: ["port"], branch: ["full-wr"] },
+      { p: [590, 243], through: ["port"], branch: ["empty-rd"] },
     ],
     gate: [
+      { p: [590, 67], through: ["port"], branch: ["full-mem"] },
       { p: [350, 74], through: ["wr-full"], branch: ["wr-empty", "wr-mem", "wr-rd"] },
       { p: [350, 110], through: ["wr-empty", "wr-rd"], branch: ["wr-mem"] },
       { p: [350, 252], through: ["wr-rd"], branch: ["wr-empty"] },
@@ -573,7 +578,7 @@ fifo fifo.data_o : data_o[7:0]`, solver: "bound" },
       // staggered entrances when the step is reached from the one before
       lane.g.querySelectorAll(".badge.dflt").forEach((b, i) => { b.style.transitionDelay = n === 5 && prevStep === 4 ? `${0.25 + i * 0.22}s` : "0s"; });
       Object.values(lane.edges).forEach((e, i) => { e.stub.style.transitionDelay = n === 3 && prevStep === 2 ? `${0.2 + i * 0.12}s` : "0s"; });
-      const visible = id => n <= 2 || (n >= 8 && lane.edges[id] && lane.edges[id].bound === "int");
+      const visible = id => id === "port" || n <= 2 || (n >= 8 && lane.edges[id] && lane.edges[id].bound === "int");
       for (const d of lane.dots) d.c.classList.toggle("off", !(d.through.some(visible) && d.branch.some(visible)));
       lane.vals.flag.style.visibility = n === 7 ? "visible" : "hidden";
       lane.vals.push.style.visibility = n === 7 ? "visible" : "hidden";
