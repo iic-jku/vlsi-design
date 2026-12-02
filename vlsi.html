@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Simon Dorrer">
-<meta name="dcterms.date" content="2026-11-30">
+<meta name="dcterms.date" content="2026-12-02">
 
 <title>VLSI Design</title>
 <style>
@@ -105,9 +105,9 @@ div.csl-indent {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-dc3131a69424b0aa4573bcfcba799d52.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-c239fc417f7b4d947bc440f4c5f2808e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-dc3131a69424b0aa4573bcfcba799d52.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-617cf3caa8875cc10634fc9bb1a184ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-8af7fdd94d4b5e2a6faf425b6f4c61d6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-617cf3caa8875cc10634fc9bb1a184ba.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -684,7 +684,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 30, 2026</p>
+      <p class="date">December 2, 2026</p>
     </div>
   </div>
   
@@ -9527,6 +9527,7 @@ body.quarto-dark #eqy-root {
   }
 
   // The blocks of the FIFO, at the same places in both lanes. Each block computes one matched signal.
+  // The flags leave as outputs of the FIFO in both lanes, full_o over the top of the storage.
   const NODES = {
     wr: { box: [110, 24, 220, 92], title: [122, 40, "wr_ptr_q"], logic: [122, 50, 96, 48],
           text: { gold: ["push, +1"], gate: ["full again,", "push, +1"] }, reg: [246, 58, 40, 32],
@@ -9537,10 +9538,10 @@ body.quarto-dark #eqy-root {
           inner: ["M218,234 H246", "M286,234 H330|n", "M300,234 V197 H170 V210"], loopDot: [300, 234],
           pins: [["pop_i", "M72,246 H122", 66, 246]], explode: [-12, 8], badge: [318, 194] },
     full: { box: [420, 30, 140, 64], title: [432, 41, "full_o"], logic: [432, 50, 80, 34],
-          text: { gold: ["full?"], gate: ["full?"] }, inner: ["M512,67 H560|n"], pins: [],
-          explode: [0, -10], badge: [550, 40] },
+          text: { gold: ["full?"], gate: ["full?"] }, inner: ["M512,67 H590 V10 H620"], pins: [],
+          explode: [0, -4], badge: [550, 40] },
     empty: { box: [420, 206, 140, 64], title: [432, 217, "empty_o"], logic: [432, 226, 80, 34],
-          text: { gold: ["empty?"], gate: ["empty?"] }, inner: ["M512,243 H560|n"], pins: [],
+          text: { gold: ["empty?"], gate: ["empty?"] }, inner: ["M512,243 H620"], pins: [],
           explode: [0, 10], badge: [550, 216] },
     mem: { box: [630, 24, 170, 162], title: [642, 37, "mem_q[0..3]"], logic: [642, 48, 64, 128],
           text: { gold: ["write", "enable"], gate: ["write", "enable"] }, inner: [], mem: true,
@@ -9560,14 +9561,14 @@ body.quarto-dark #eqy-root {
     { id: "rd-empty", to: "empty", sig: "rd_ptr_q", d: "M330,234 H432", bound: "int" },
     { id: "rd-full", to: "full", sig: "rd_ptr_q", d: "M330,234 H370 V56 H432", bound: "cut" },
     { id: "rd-mux", to: "mux", sig: "rd_ptr_q", d: "M330,234 H370 V199 H860 V166 H882", bound: "cut" },
-    { id: "full-mem", to: "mem", sig: "full_o", d: "M560,67 H642", bound: "int" },
+    { id: "full-mem", to: "mem", sig: "full_o", d: "M590,67 H642", bound: "int" },
     { id: "mem-mux", to: "mux", sig: "mem_q", d: "M800,112 H848 V140 H882", bound: "cut" },
   ];
   const EDGES = {
     // the RTL reads its flags
     gold: COMMON.concat([
-      { id: "full-wr", to: "wr", sig: "full_o", d: "M560,67 H590 V10 H205 V50", bound: "int" },
-      { id: "empty-rd", to: "rd", sig: "empty_o", d: "M560,243 H590 V292 H205 V258", bound: "int" },
+      { id: "full-wr", to: "wr", sig: "full_o", d: "M590,10 H205 V50", bound: "int" },
+      { id: "empty-rd", to: "rd", sig: "empty_o", d: "M590,243 V292 H205 V258", bound: "int" },
     ]),
     // the netlist computes full and empty again from the pointers
     gate: COMMON.concat([
@@ -9577,15 +9578,19 @@ body.quarto-dark #eqy-root {
     ]),
   };
   // A junction dot shows where one visible edge passes straight on and another branches off.
+  // "port" stands for the output wire of a flag, which is always visible.
   const DOTS = {
     gold: [
       { p: [350, 74], through: ["wr-full"], branch: ["wr-empty", "wr-mem"] },
       { p: [350, 110], through: ["wr-empty"], branch: ["wr-mem"] },
       { p: [370, 234], through: ["rd-empty"], branch: ["rd-full", "rd-mux"] },
       { p: [370, 199], through: ["rd-full"], branch: ["rd-mux"] },
-      { p: [590, 67], through: ["full-mem"], branch: ["full-wr"] },
+      { p: [590, 67], through: ["port"], branch: ["full-mem"] },
+      { p: [590, 10], through: ["port"], branch: ["full-wr"] },
+      { p: [590, 243], through: ["port"], branch: ["empty-rd"] },
     ],
     gate: [
+      { p: [590, 67], through: ["port"], branch: ["full-mem"] },
       { p: [350, 74], through: ["wr-full"], branch: ["wr-empty", "wr-mem", "wr-rd"] },
       { p: [350, 110], through: ["wr-empty", "wr-rd"], branch: ["wr-mem"] },
       { p: [350, 252], through: ["wr-rd"], branch: ["wr-empty"] },
@@ -9838,7 +9843,7 @@ fifo fifo.data_o : data_o[7:0]`, solver: "bound" },
       // staggered entrances when the step is reached from the one before
       lane.g.querySelectorAll(".badge.dflt").forEach((b, i) => { b.style.transitionDelay = n === 5 && prevStep === 4 ? `${0.25 + i * 0.22}s` : "0s"; });
       Object.values(lane.edges).forEach((e, i) => { e.stub.style.transitionDelay = n === 3 && prevStep === 2 ? `${0.2 + i * 0.12}s` : "0s"; });
-      const visible = id => n <= 2 || (n >= 8 && lane.edges[id] && lane.edges[id].bound === "int");
+      const visible = id => id === "port" || n <= 2 || (n >= 8 && lane.edges[id] && lane.edges[id].bound === "int");
       for (const d of lane.dots) d.c.classList.toggle("off", !(d.through.some(visible) && d.branch.some(visible)));
       lane.vals.flag.style.visibility = n === 7 ? "visible" : "hidden";
       lane.vals.push.style.visibility = n === 7 ? "visible" : "hidden";
@@ -16747,12 +16752,12 @@ YosysHQ. 2026b. <em><span>MCY</span>: Mutation Cover with <span>Yosys</span></em
 </div></section><section class="quarto-appendix-contents" id="quarto-reuse"><h2 class="anchored quarto-appendix-heading">Reuse</h2><div class="quarto-appendix-contents"><div>Apache-2.0 license</div></div></section><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{dorrer2026,
   author = {Dorrer, Simon},
   title = {VLSI {Design}},
-  date = {2026-11-30},
+  date = {2026-12-02},
   url = {https://iic-jku.github.io/vlsi-design},
   langid = {en-US}
 }
 </code></pre><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-dorrer2026" class="csl-entry quarto-appendix-citeas" role="listitem">
-Dorrer, Simon. 2026. <span>“VLSI Design.”</span> November 30. <a href="https://iic-jku.github.io/vlsi-design">https://iic-jku.github.io/vlsi-design</a>.
+Dorrer, Simon. 2026. <span>“VLSI Design.”</span> December 2. <a href="https://iic-jku.github.io/vlsi-design">https://iic-jku.github.io/vlsi-design</a>.
 </div></div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
