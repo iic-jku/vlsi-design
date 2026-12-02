@@ -343,13 +343,15 @@ Before continuing, please finish the previous exercise. Once you are done, compa
 
 ## Latches and Time Borrowing {#sec-sequential-borrow}
 
-A latch in a path does not cut it at a fixed time, as a flip-flop does. The netlist `borrow/borrow_latch.v` has a latch `dllrq_1` in the middle of a path from `ff1` to `ff2`, transparent while the clock is low. Six delay cells stand for the logic in front of it, two for the logic behind it. The latch opens at the falling edge, in the middle of the period of 4 ns, and closes at the next rising edge. Data that arrives while the latch is open passes through at once. The time that the first stage uses after the opening edge is **borrowed** from the second stage. In `borrow/borrow_ff.v`, a flip-flop on the falling edge of the clock takes the place of the latch:
+A latch in a path does not cut it at a fixed time, as a flip-flop does. The netlist `borrow/borrow_latch.v` has a latch `dllrq_1` in the middle of a path from `ff1` to `ff2`, transparent while the clock is low. Six delay cells stand for the logic in front of it, two for the logic behind it. The latch opens at the falling edge, in the middle of the period of 4 ns, and closes at the next rising edge. Data that arrives while the latch is open passes through at once. The time that the first stage uses after the opening edge is **borrowed** from the second stage. In `borrow/borrow_ff.v`, a flip-flop on the falling edge of the clock takes the place of the latch (@fig-sequential-borrow-path):
 
 ```bash
 cd /foss/designs/vlsi-design/content/sequential/code/borrow
 TOP=borrow_ff sta -no_init -exit borrow.tcl
 TOP=borrow_latch sta -no_init -exit borrow.tcl
 ```
+
+{{< include /content/sequential/_fig_borrow_path.qmd >}}
 
 With the flip-flop, the first stage has half a period and fails with a slack of -0.474 ns, while the second stage has 1.001 ns to spare. With the latch, OpenSTA reports that the first stage borrows 0.354 ns, and it reports a slack of 0 for the borrowing stage. The second stage starts 0.354 ns later, and the latch passes the data from `D` to `Q` a little more slowly than the flip-flop from its clock to `Q`, so the second stage keeps 0.620 ns of slack. The most a stage can borrow is the transparent phase minus the setup time of the latch.
 

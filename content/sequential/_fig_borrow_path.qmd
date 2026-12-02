@@ -1,0 +1,114 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-sequential-borrow-path
+#| echo: false
+#| fig-cap: "The two paths of the time-borrowing example. (a) `borrow/borrow_ff.v`: the middle element `mid` is the flip-flop `dfrbpq_1`, and the inverter `ci` in front of its clock pin makes it sample at the falling edge of `clk_i`. (b) `borrow/borrow_latch.v`: `mid` is the latch `dllrq_1`, transparent while `clk_i` is low (bubble on its gate `G`). In both, logic 1 is a chain of six delay cells `dlygate4sd3_1` and logic 2 a chain of two, and `ff1` and `ff2` sample at the rising edge. Stage 1 runs from `ff1` to the middle element, stage 2 from the middle element to `ff2`. The reset pins, tied to 1, are left out."
+#| fig-alt: "Two circuit diagrams, one above the other, each a path from left to right. The input d_i drives D of the flip-flop ff1, its Q drives a green block logic 1 of six delay cells, which drives D of the middle element mid. Q of mid drives a green block logic 2 of two delay cells, which drives D of the flip-flop ff2, whose Q is the output q_o. The clock clk_i runs along the bottom to the clock pins of ff1 and ff2 and to the middle element. Gray span arrows above mark stage 1 from ff1 to mid and stage 2 from mid to ff2. (a) mid is a blue flip-flop, and its clock comes through an inverter ci, with the note falling edge below it. (b) mid is an orange latch with the pins D, G, and Q, an inversion bubble on G, and the note transparent while clk_i = 0 below it."
+import schemdraw as sd
+from schemdraw import flow, logic
+from schemdraw import elements as elm
+sd.svgconfig.svg2 = False
+
+BLUE, BLUE_L = '#6c8ebf', '#dae8fc'
+ORANGE, ORANGE_L = '#d79b00', '#ffe6cc'
+GREEN, GREEN_L = '#82b366', '#d5e8d4'
+RED, GREY = '#b85450', '#666666'
+W, H = 1.4, 2.0              # register and latch box
+WL, HL = 2.2, 1.4             # logic boxes
+A = 0.7                      # arrow between blocks
+AM = 1.1                     # arrow into the middle element, room for the clock inverter
+LANE = 0.7                   # from a clock riser to its pin
+XF1 = 1.6                    # left edge of ff1, its clock riser clear of the label clk_i
+XL1 = XF1 + W + A            # left edges of the blocks that follow
+XM = XL1 + WL + AM
+XL2 = XM + W + A
+XF2 = XL2 + WL + A
+XQ = XF2 + W + 0.8           # end of the output wire
+PITCH = 6.4                  # from panel (b) up to panel (a)
+XP = 0.0                     # panel labels
+
+
+def text(p, s, halign='center', color='black'):
+    ''' Text aligned to p in x, with its capitals centered on p in y '''
+    # A free Label sits 0.1 to the right of its anchor with its baseline on it, so shift it back.
+    # theta(0): a label inherits the direction of the last wire, and its alignment turns with it.
+    elm.Label().theta(0).at((p[0] - 0.1, p[1] - 0.1)).label(s, color=color, halign=halign)
+
+
+def element(xl, y0, name, latch):
+    ''' Flip-flop or latch with active-low gate, left edge at xl, returns (D, Q, clock pin) '''
+    fill, color = (ORANGE_L, ORANGE) if latch else (BLUE_L, BLUE)
+    flow.Box(w=W, h=H).at((xl + W/2, y0)).anchor('center').fill(fill).color(color)
+    yd, yc = y0 + 0.45, y0 - 0.55
+    text((xl + 0.25, yd), 'D')
+    text((xl + W - 0.25, yd), 'Q')
+    text((xl + W/2, y0 + H/2 + 0.35), name)
+    pin = (xl, yc)
+    if latch:
+        text((xl + 0.25, yc), 'G')
+        elm.Dot(radius=0.09, open=True).at((xl - 0.09, yc)).color('black')
+        pin = (xl - 0.18, yc)
+    else:   # clock triangle
+        flow.Line().at((xl, yc + 0.2)).to((xl + 0.3, yc)).color('black')
+        flow.Line().at((xl + 0.3, yc)).to((xl, yc - 0.2)).color('black')
+    return (xl, yd), (xl + W, yd), pin
+
+
+def span(xa, xb, y, s):
+    ''' Gray span arrow from xa to xb, labeled above '''
+    elm.Line(arrow='<->').at((xa, y)).to((xb, y)).color(GREY).linewidth(1)
+    text(((xa + xb)/2, y + 0.3), s, color=GREY)
+
+
+def panel(y0, label, latch):
+    ''' The path ff1, logic 1, mid, logic 2, ff2 with its centers at y0 '''
+    yd, yk = y0 + 0.45, y0 - 2.4   # data and clock lines
+    text((XP, y0 + 2.9), label, halign='left')
+    d1, q1, c1 = element(XF1, y0, 'ff1', False)
+    dm, qm, cm = element(XM, y0, 'mid', latch)
+    d2, q2, c2 = element(XF2, y0, 'ff2', False)
+    text((0.0, yd + 0.3), 'd_i', halign='left')
+    flow.Arrow().at((0.0, yd)).to(d1)
+    for xl, name, cells, src, dst in ((XL1, 'logic 1', 6, q1, dm), (XL2, 'logic 2', 2, qm, d2)):
+        flow.Box(w=WL, h=HL).at((xl + WL/2, yd)).anchor('center').fill(GREEN_L).color(GREEN) \
+            .label(f'{name}\n({cells} delay cells)', color='black')
+        flow.Arrow().at(src).to((xl, yd))
+        flow.Arrow().at((xl + WL, yd)).to(dst)
+    flow.Line().at(q2).to((XQ, yd))
+    text((XQ + 0.1, yd), 'q_o', halign='left')
+
+    # clock: one lane along the bottom, a riser LANE left of each pin
+    x1, xm, x2 = c1[0] - LANE, XM - LANE, c2[0] - LANE
+    text((0.0, yk + 0.3), 'clk_i', halign='left', color=RED)
+    flow.Line().at((0.0, yk)).to((x2, yk)).color(RED)
+    for x, pin in ((x1, c1), (x2, c2)):
+        flow.Line().at((x, yk)).to((x, pin[1])).color(RED)
+        flow.Arrow().at((x, pin[1])).to(pin).color(RED)
+    elm.Dot(radius=0.06).at((x1, yk)).color(RED)
+    elm.Dot(radius=0.06).at((xm, yk)).color(RED)
+    if latch:
+        flow.Line().at((xm, yk)).to((xm, cm[1])).color(RED)
+        text((XM + W/2, y0 - H/2 - 0.35), 'transparent', color=GREY)
+        text((XM + W/2, y0 - H/2 - 0.75), 'while clk_i = 0', color=GREY)
+    else:   # the inverter ci on the riser
+        inv = logic.Not().up().scale(0.7).at((xm, yk + 0.25)).color(RED)
+        flow.Line().at(inv.end).to((xm, cm[1])).color(RED)
+        flow.Line().at((xm, yk)).to((xm, yk + 0.25)).color(RED)
+        text((xm - 0.45, (yk + 0.25 + inv.end[1])/2), 'ci', halign='right', color=RED)
+        text((XM + W/2, y0 - H/2 - 0.35), 'falling edge', color=GREY)
+    flow.Arrow().at((xm, cm[1])).to(cm).color(RED)
+
+    ys = y0 + H/2 + 0.95   # stages, between the centers of the elements
+    span(XF1 + W/2, XM + W/2, ys, 'stage 1')
+    span(XM + W/2, XF2 + W/2, ys, 'stage 2')
+
+
+with sd.Drawing(canvas='svg') as dr:
+    dr.config(unit=1, fontsize=11, lw=1.5, bgcolor='white', margin=0.2)
+    panel(PITCH, '(a)', latch=False)
+    panel(0.0, '(b)', latch=True)
+```
