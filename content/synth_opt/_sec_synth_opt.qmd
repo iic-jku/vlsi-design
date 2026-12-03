@@ -240,9 +240,9 @@ A CMOS circuit consumes power in three ways:
 Switching and internal power together form the **dynamic power**, the leakage is the **static power**. The levers follow from the formula:
 
 - **The supply voltage** enters squared, but at a lower voltage, the cells are slower.
-- **The clock frequency** enters linearly. The energy per operation stays the same, though: a slower clock lowers the power, but not the energy of a computation. It saves energy only together with a lower supply voltage, which the longer period allows.
+- **The clock frequency** enters linearly. The **dynamic** energy per operation stays the same, though: a slower clock lowers the power, but not the energy of a computation, and the leakage energy even grows because the computation takes longer. A slower clock saves energy only together with a lower supply voltage, which the longer period allows.
 - **The activity** drops when the clock of idle registers is switched off (**clock gating**, @sec-synth-opt-cg), when the operands of an unused operator are held constant (**operand isolation**), and when there are fewer **glitches**, the short pulses that unequal path delays produce at the output of a gate before it settles.
-- **The capacitance** drops with smaller cells, shorter wires, and fewer buffers, so area and power go together.
+- **The capacitance** drops with smaller cells, shorter wires, and fewer buffers, so area and power go together. Speed works against both: a stronger cell charges the same load faster, but with the same energy, and its larger area comes with a larger input capacitance, which loads the cell before it (`inv_4` against `inv_1` in @sec-synthesis-lib-delay). Too weak a cell costs power as well, though: its slow edges keep the pull-up and the pull-down network of each driven cell conducting at the same time for longer, which raises their internal power. The synthesis and the layout flow therefore use strong cells mainly on the critical paths and on large loads.
 - **The leakage** of an idle block disappears when switches cut off its supply (**power gating**). This needs isolation cells at the outputs of the block, a way to keep or restore its state, and a power-aware flow, which goes beyond this course. Libraries of advanced technologies also offer each cell with several threshold voltages, so that a path with slack can use slower cells that leak less.
 
 ### Power Analysis with OpenSTA {#sec-synth-opt-sta-power}
@@ -272,11 +272,11 @@ TOP=bs_reg sta -no_init -exit ../../../synth_opt/code/syn/power.tcl
 
 The block consumes 1.72 mW, and 67 % of it in the flip-flops, 16.3 µW in each of them, although its inputs change in only one of ten cycles: the clock reaches every flip-flop in every cycle. Internal power dominates, and leakage is negligible at 25 °C. The group `Clock` is empty, because the netlist has no clock buffers before the layout, so a power analysis before clock tree synthesis misses the power of the clock tree.
 
-The library of SG13CMOS5L is also characterized at 1.5 V. With `CORNER=typ_1p50V_25C`, the same netlist consumes 2.78 mW, 1.62 times as much, close to $(1.5/1.2)^2 = 1.56$, and the leakage rises from 0.19 to 0.56 µW. In return, the timing script of @sec-sequential-opensta reports a minimum period of 1.17 ns instead of 1.69 ns with `CORNER=typ_1p50V_25C sta -no_init -exit syn/sta.tcl`. The supply voltage trades speed against power.
+The library of SG13CMOS5L is also characterized at 1.5 V. With `CORNER=typ_1p50V_25C`, the same netlist consumes 2.78 mW, 1.62 times as much, close to $(1.5/1.2)^2 = 1.56$, and the leakage rises from 0.19 to 0.56 µW. In return, the timing script of @sec-sequential-opensta reports a minimum period of 1.17 ns instead of 1.69 ns with `CORNER=typ_1p50V_25C sta -no_init -exit syn/sta.tcl`. **The supply voltage trades speed against power.**
 
 ## Clock Gating {#sec-synth-opt-cg}
 
-A register that keeps its value most of the time still consumes clock power in every cycle. SG13CMOS5L has no flip-flop with an enable (@sec-modeling-memory), so synthesis builds a register with an enable from a multiplexer in front of each flip-flop, which feeds back `Q` while the enable is low (@fig-synth-opt-cg-circuit (a)). **Clock gating** switches off the clock of the whole register instead, with one gate for all its flip-flops and without multiplexers (@fig-synth-opt-cg-circuit (b)).
+A register that keeps its value most of the time still consumes power at every clock edge: the internal power of its flip-flops, whose clock inverters and latches switch in every cycle, and the switching power of the clock net, which charges their `CLK` pins. SG13CMOS5L has no flip-flop with an enable (@sec-modeling-memory), so synthesis builds a register with an enable from a multiplexer in front of each flip-flop, which feeds back `Q` while the enable is low (@fig-synth-opt-cg-circuit (a)). **Clock gating** switches off the clock of the whole register instead, with one gate for all its flip-flops and without multiplexers (@fig-synth-opt-cg-circuit (b)).
 
 {{< include /content/synth_opt/_fig_cg_circuit.qmd >}}
 
