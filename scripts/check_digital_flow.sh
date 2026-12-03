@@ -960,6 +960,120 @@ print(*sorted(n.lstrip('\\\\') for t, n, b in re.findall(r'\n\s*(\w+)\s+(\S+)\s*
     "2 verification/reports verification "
 fi
 
+echo "== LibreLane and the commands of the course"
+LLP=$(python3 -c "import librelane, os; print(os.path.dirname(librelane.__file__))")
+OR=$LLP/scripts/openroad
+SY=$LLP/scripts/pyosys/synthesize.py
+lldef() {  # lldef <variable>...: defaults of LibreLane, from its steps and the Classic flow
+  python3 - "$@" << 'EOF'
+import sys
+import librelane.config.flow as cf
+from librelane.flows import Flow
+from librelane.steps import Step
+v = {}
+for obj in vars(cf).values():
+    if isinstance(obj, list) and obj and hasattr(obj[0], "pdk"):
+        v.update({x.name: x for x in obj})
+for cls in Step.factory._StepFactory__registry.values():
+    v.update({x.name: x for x in cls.config_vars})
+v.update({x.name: x for x in Flow.factory.get("Classic").config_vars})
+print(*[v[n].default for n in sys.argv[1:]])
+EOF
+}
+cfg() {  # cfg <step> <variable>...: values that a step of the run base used
+  python3 - "$R" "$@" << 'EOF'
+import glob, json, sys
+c = json.load(open(glob.glob(f"{sys.argv[1]}/[0-9]*-{sys.argv[2]}/config.json")[0], encoding="utf-8"))
+num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
+print(*["%g" % c[n] if num(c[n]) else c[n] for n in sys.argv[3:]])
+EOF
+}
+abcs() {  # abcs <buffering> <sizing> <word>: strategies whose ABC script contains the word
+  python3 - "$R" "$LLP" "$@" << 'EOF'
+import glob, importlib.util, json, sys, tempfile
+r, llp, buf, size, word = sys.argv[1:6]
+c = json.load(open(glob.glob(f"{r}/[0-9]*-yosys-synthesis/config.json")[0], encoding="utf-8"))
+c["SYNTH_ABC_BUFFERING"], c["SYNTH_SIZING"] = buf == "1", size == "1"
+spec = importlib.util.spec_from_file_location("abc", f"{llp}/scripts/pyosys/construct_abc_script.py")
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+d = tempfile.mkdtemp()
+s = [f"{k} {i}" for k, n in (("AREA", 4), ("DELAY", 5)) for i in range(n)]
+print(*[x.replace(" ", "") for x in s
+        if word in open(m.ABCScriptCreator(c).generate_abc_script(d, x), encoding="utf-8").read()])
+EOF
+}
+check "LibreLane defaults: lint" "$(lldef ERROR_ON_LINTER_WARNINGS ERROR_ON_LINTER_ERRORS LINTER_ERROR_ON_LATCH)" "False True True"
+check "LibreLane defaults: synthesis and EQY" \
+  "$(lldef SYNTH_PARAMETERS SYNTH_MUL_BOOTH SYNTH_ARITH_TREE SYNTH_CORNER SYNTH_STRATEGY SYNTH_ABC_BUFFERING SYNTH_SIZING SYNTH_ABC_DFF SYNTH_CLOCKGATE_POSEDGE_ICG SYNTH_CLOCKGATE_MIN_WIDTH RUN_EQY SYNTH_HIERARCHY_MODE)" \
+  "None True True None AREA 0 False False False None None False flatten"
+check "LibreLane defaults: SDC files, clock, hold corners, fallback SDC" \
+  "$(lldef PNR_SDC_FILE SIGNOFF_SDC_FILE CLOCK_PORT CLOCK_PERIOD HOLD_VIOLATION_CORNERS) $(basename "$(lldef FALLBACK_SDC)")" \
+  "None None None 10.0 ['*'] base.sdc"
+check "LibreLane defaults: floorplan, placement, repair, routing, IR drop" \
+  "$(lldef FP_SIZING FP_CORE_UTIL DIE_AREA PL_TARGET_DENSITY_PCT DESIGN_REPAIR_BUFFER_INPUT_PORTS DESIGN_REPAIR_BUFFER_OUTPUT_PORTS PL_RESIZER_SETUP_SLACK_MARGIN PL_RESIZER_HOLD_SLACK_MARGIN RUN_POST_GRT_RESIZER_TIMING GRT_ADJUSTMENT VSRC_LOC_FILES)" \
+  "relative 50 None None True True 0.05 0.1 False 0.3 None"
+check "PDK values in the run base: corners, default corner" "$(cfg openroad-stapostpnr STA_CORNERS DEFAULT_CORNER)" \
+  "['nom_fast_1p32V_m40C', 'nom_slow_1p08V_125C', 'nom_typ_1p20V_25C'] nom_typ_1p20V_25C"
+check "PDK values in the run base: variables of base.sdc, derate" \
+  "$(cfg openroad-stapostpnr IO_DELAY_CONSTRAINT SYNTH_DRIVING_CELL OUTPUT_CAP_LOAD CLOCK_UNCERTAINTY_CONSTRAINT CLOCK_TRANSITION_CONSTRAINT MAX_FANOUT_CONSTRAINT TIME_DERATING_CONSTRAINT)" \
+  "20 sg13cmos5l_buf_4/X 6 0.25 0.15 10 5"
+check "PDK values in the run base: tap cells, straps, CTS buffers, cell padding" \
+  "$(cfg openroad-tapendcapinsertion FP_TAPCELL_DIST) $(cfg openroad-generatepdn PDN_VWIDTH PDN_VPITCH PDN_HWIDTH PDN_HPITCH) $(cfg openroad-cts CTS_ROOT_BUFFER CTS_CLK_BUFFERS) $(cfg openroad-globalplacement GPL_CELL_PADDING)" \
+  "0 1 50 2 50 sg13cmos5l_buf_8 ['sg13cmos5l_buf_8', 'sg13cmos5l_buf_4', 'sg13cmos5l_buf_2', 'sg13cmos5l_buf_1'] 0"
+check "setup checker corners of the PDK" "$(pdk TIMING_VIOLATION_CORNERS)" "*typ*"
+check "cells excluded from synthesis" \
+  "$(sed 's/sg13cmos5l_//' "$(cfg yosys-synthesis SYNTH_EXCLUDED_CELL_FILE)" | tr -d '\r' | sort | tr '\n' ' ')" \
+  "dfrbp_2 lgcp_1 sdfbbp_1 sighold slgcp_1 "
+check "cells of the final netlist of base, of them excluded" \
+  "$(grep -cE '^ *sg13cmos5l_[a-z0-9_]+ ' $R/final/nl/bs_reg.nl.v | awk '{print ($1 > 0) ? "some" : "none"}') $(grep -cE '^ *sg13cmos5l_(lgcp_1|slgcp_1|sdfbbp_1|dfrbp_2|sighold) ' $R/final/nl/bs_reg.nl.v)" \
+  "some 0"
+check "SYNTH_CORNER falls back to DEFAULT_CORNER" \
+  "$(grep -cF 'If unspecified, the value for `DEFAULT_CORNER` from the PDK will be used.' $LLP/steps/pyosys.py)" "1"
+check "lint options of LibreLane: --Wall, --Wno-fatal, --Werror-LATCH" \
+  "$(grep -c -e '"--Wall",' -e '"--Wno-fatal"' -e '"--Werror-LATCH"' $LLP/steps/verilator.py)" "3"
+printf 'module lat (input logic en_i, d_i, output logic q_o);\n  always_comb if (en_i) q_o = d_i;\nendmodule\n' > "$W/lat.sv"
+check "latch in always_comb: exit status with and without --Werror-LATCH, error message" \
+  "$(verilator --lint-only -Wall --Wno-fatal --Werror-LATCH "$W/lat.sv" > /dev/null 2>&1; echo $?) $(verilator --lint-only -Wall --Wno-fatal "$W/lat.sv" > /dev/null 2>&1; echo $?) $(verilator --lint-only -Wall --Wno-fatal --Werror-LATCH "$W/lat.sv" 2>&1 | grep -c '%Error-LATCH')" \
+  "1 0 1"
+check "synthesis script: synth called, own synth, share, -constr, SYNTH_SHARE_RESOURCES read, declared" \
+  "$(grep -c 'run_pass("synth"' $SY) $(grep -c 'def librelane_synth' $SY) $(grep -c 'run_pass("share")' $SY) $(grep -c '"-constr",' $SY) $(grep -c SHARE_RESOURCES $SY) $(grep -c '"SYNTH_SHARE_RESOURCES",' $LLP/steps/pyosys.py)" \
+  "0 1 1 1 0 1"
+check "ABC constraints of the run base: driving cell, ABC cannot find it" \
+  "$(grep set_driving_cell $R/[0-9]*-yosys-synthesis/synthesis.abc.sdc) $([ "$(grep -c 'Cannot find the default PI driving cell (sg13cmos5l_buf_4/X)' $R/[0-9]*-yosys-synthesis/yosys-synthesis.log)" -gt 0 ] && echo reported)" \
+  "set_driving_cell sg13cmos5l_buf_4/X reported"
+check "AREA 0 of the run base: delay target, buffering and sizing commands" \
+  "$(grep -o 'retime -D [0-9.]*' $R/[0-9]*-yosys-synthesis/AREA_0.abc | sort -u | tr '\n' ' ')$(grep -cE 'buffer|upsize|dnsize' $R/[0-9]*-yosys-synthesis/AREA_0.abc)" \
+  "retime -D 4000 0"
+check "ABC scripts that buffer: by default, with SYNTH_SIZING, with SYNTH_ABC_BUFFERING" \
+  "$(abcs 0 0 buffer) / $(abcs 0 1 buffer) / $(abcs 1 0 buffer)" \
+  "AREA3 DELAY4 / AREA3 DELAY4 / AREA0 AREA1 AREA2 AREA3 DELAY0 DELAY1 DELAY2 DELAY3 DELAY4"
+check "ABC scripts that size: by default, with SYNTH_SIZING" "$(abcs 0 0 upsize) / $(abcs 0 1 upsize)" \
+  "AREA3 DELAY4 / AREA0 AREA1 AREA2 AREA3 DELAY0 DELAY1 DELAY2 DELAY3 DELAY4"
+check "base.sdc: commands found, variables read, late and early derate" \
+  "$(n=0; for c in create_clock set_input_delay set_output_delay set_driving_cell set_load set_clock_uncertainty set_clock_transition set_max_fanout set_timing_derate; do grep -qE "^\s*$c\b" "$(lldef FALLBACK_SDC)" && n=$((n + 1)); done; echo $n) $(n=0; for v in CLOCK_PERIOD IO_DELAY_CONSTRAINT SYNTH_DRIVING_CELL OUTPUT_CAP_LOAD CLOCK_UNCERTAINTY_CONSTRAINT CLOCK_TRANSITION_CONSTRAINT MAX_FANOUT_CONSTRAINT TIME_DERATING_CONSTRAINT; do grep -qF "::env($v)" "$(lldef FALLBACK_SDC)" && n=$((n + 1)); done; echo $n) $(grep -cF 'set_timing_derate -late [expr 1+' "$(lldef FALLBACK_SDC)") $(grep -cF 'set_timing_derate -early [expr 1-' "$(lldef FALLBACK_SDC)")" \
+  "9 8 1 1"
+check "STA commands in corner.tcl, SDF writes in io.tcl, VCD, SAIF, or scan commands in LibreLane" \
+  "$(for c in report_checks report_check_types check_setup report_power; do grep -qE "^\s*$c\b" $OR/sta/corner.tcl && printf '%s ' $c; done)$(grep -cF 'write_sdf -include_typ' $OR/common/io.tcl) $(grep -rlE 'scan_replace|execute_dft_plan|insert_dft|read_vcd|read_saif' $LLP | wc -l)" \
+  "report_checks report_check_types check_setup report_power 2 0"
+check "OpenROAD commands behind the variables" \
+  "$(grep -cF 'lappend arg_list -utilization $::env(FP_CORE_UTIL)' $OR/floorplan.tcl) $(grep -cF 'lappend arg_list -die_area $::env(DIE_AREA)' $OR/floorplan.tcl) $(grep -cF 'append_if_exists_argument tapcell_args FP_TAPCELL_DIST -distance' $OR/tapcell.tcl) $(grep -cF -- '-pitch $::env(PDN_VPITCH)' $OR/common/pdn_cfg.tcl) $(grep -cF 'lappend arg_list -density [expr $::env(PL_TARGET_DENSITY_PCT) / 100.0]' $OR/gpl.tcl) $(grep -cF 'if { $::env(DESIGN_REPAIR_BUFFER_INPUT_PORTS) }' $OR/repair_design.tcl) $(grep -cF 'lappend arg_list -root_buf $::env(CTS_ROOT_BUFFER)' $OR/cts.tcl) $(grep -cF 'set_propagated_clock [all_clocks]' $OR/cts.tcl) $(grep -cF -- '-hold_margin $::env(PL_RESIZER_HOLD_SLACK_MARGIN)' $OR/rsz_timing_postcts.tcl) $(grep -cF 'set_global_routing_layer_adjustment * $::env(GRT_ADJUSTMENT)' $OR/common/set_layer_adjustments.tcl) $(grep -cF -- '-vsrc $vsrc_file' $OR/irdrop.tcl)" \
+  "1 1 1 2 1 1 1 1 1 1 1"
+check "steps behind RUN_POST_GRT_RESIZER_TIMING and RUN_EQY, density default" \
+  "$(grep -cF '"OpenROAD.ResizerTimingPostGRT": ["RUN_POST_GRT_RESIZER_TIMING"],' $LLP/flows/classic.py) $(grep -cF '"Yosys.EQY": ["RUN_EQY"],' $LLP/flows/classic.py) $(grep -cF 'expr = util + (5 * self.config["GPL_CELL_PADDING"]) + 10' $LLP/steps/openroad.py)" \
+  "1 1 1"
+LLDIR=$(python3 -c "import librelane as l, os; \
+  print(os.path.dirname(l.__file__))")
+check "search for PL_TARGET_DENSITY_PCT in the scripts of LibreLane" \
+  "$(grep -rn PL_TARGET_DENSITY_PCT $LLDIR/scripts | sed "s|^$LLDIR/scripts/||; s|:.*||")" "openroad/gpl.tcl"
+if [ ! -f "$TPL/macros/counter/flow/librelane/config.yaml" ]; then
+  echo "  skip  no clone of the template at $TPL"
+else
+  check "template counter: strategy, sizing, die area, SDC files" \
+    "$(grep -E '^(SYNTH_STRATEGY|FP_SIZING|DIE_AREA|PNR_SDC_FILE|SIGNOFF_SDC_FILE):' $TPL/macros/counter/flow/librelane/config.yaml | tr -d '\r' | sed 's/ *#.*//' | sort | tr '\n' ' ')" \
+    "DIE_AREA: [0, 0, 200, 100] FP_SIZING: absolute PNR_SDC_FILE: dir::impl.sdc SIGNOFF_SDC_FILE: dir::signoff.sdc SYNTH_STRATEGY: DELAY 4 "
+fi
+
 echo "== Code listings"
 check "longest line of the code files" \
   "$(cd "$REPO/content/digital_flow/code" && cat bs_reg/config.yaml bs_reg/lec.eqy bs_reg/tb/tb_bs_reg.sv cg_mix/config.yaml cg_mix/rtl/cg_mix.sv div_mix/config.yaml div_mix/div_mix.sdc div_mix/rtl/div_mix.sv | awk '{ if (length > m) m = length } END { print (m <= 70) ? "<= 70" : m }')" "<= 70"

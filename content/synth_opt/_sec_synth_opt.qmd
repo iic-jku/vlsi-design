@@ -47,7 +47,7 @@ An optimization can act on three levels:
 - **The operators.** Yosys works on the operators of the RTL first. It folds constants and removes unused logic (`opt`, `opt_clean`), extracts state machines and may re-encode them (`fsm`), shrinks operators to the widths that are really used (`wreduce`), merges identical cells (`opt_merge`), collects additions and multiplications into arithmetic cells (`alumacc`), shares operators (`share`, `opt_share`), and finally builds every operator from gates with one of the templates of its library (`techmap`).
 - **The gates.** ABC restructures the gates of each combinational block between the registers, maps them onto the cells of the library, and sizes and buffers them (@sec-synthesis-lib-yosys). It runs twice in the commands of this course: `synth` ends with an `abc` pass that maps onto generic gates, and the command `abc -liberty` maps onto the library. Only the Boolean function of the block counts, so in principle ABC may rebuild a block completely. Its algorithms work on small windows of the logic, though, and they start from the structure that Yosys hands over.
 
-Several of these steps have switches, both in Yosys and in LibreLane, the RTL-to-GDSII flow of @sec-digital-flow (@tbl-synth-opt-switches).
+Several of these steps have switches, both in Yosys and in LibreLane, the RTL-to-GDSII flow of @sec-digital-flow (@tbl-synth-opt-switches). @sec-digital-flow-commands lists the switches of the whole flow.
 
 | Optimization | Yosys | LibreLane variable |
 |:----------------------------|:--------------------------------|:----------------------------|
