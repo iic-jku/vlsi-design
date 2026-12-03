@@ -1,0 +1,521 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+::: {.content-visible when-format="html"}
+::: {#fig-synth-opt-prefix-steps}
+
+```{=html}
+<!--| quarto-html-table-processing: none -->
+<style>
+/* Symbols in the TeX fonts of the book's equations: the files MathJax 3 loads itself, so the browser takes them from its cache.
+   Without a network they fall back to a serif. */
+@font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
+@font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-synth-opt-prefix-steps { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
+#pfx-root {
+  --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8;
+  --ok: #4a7a2c; --bad: #b04a46; --hi: #a65c00; --lo: #6a3fb5;
+  text-align: left; container-type: inline-size; color: var(--fg);
+}
+body.quarto-dark #pfx-root {
+  --fg: #e3e8ef; --muted: #9ba6b6; --rule: #3a4656; --soft: #10141a;
+  --ok: #93c572; --bad: #f08a80; --hi: #f0b445; --lo: #c3a6ff;
+}
+#pfx-root * { box-sizing: border-box; }
+#pfx-root .pfx-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 10px; }
+#pfx-root .pfx-seg { display: inline-flex; }
+#pfx-root .pfx-seg button { border-radius: 0; margin-left: -1px; }
+#pfx-root .pfx-seg button:first-child { border-radius: 7px 0 0 7px; margin-left: 0; }
+#pfx-root .pfx-seg button:last-child { border-radius: 0 7px 7px 0; }
+#pfx-root .pfx-seg button[aria-pressed="true"] { background: var(--fg); color: var(--soft); border-color: var(--fg); position: relative; }
+#pfx-root .pfx-nums { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+#pfx-root .pfx-nums label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+#pfx-root input[type="number"] { width: 4.6em; font: inherit; font-variant-numeric: tabular-nums; color: var(--fg); background: var(--soft); border: 1px solid var(--rule); border-radius: 7px; padding: 3px 6px; }
+#pfx-root input[type="number"]:focus-visible { outline: 2px solid var(--hi); outline-offset: 1px; }
+#pfx-root .pfx-stage-box { background: #ffffff; border: 1px solid var(--rule); border-radius: 10px; overflow-x: auto; }
+#pfx-root .pfx-stage { display: block; width: 100%; min-width: 560px; height: auto; }
+#pfx-root .pfx-stage text { font-family: Arial, Helvetica, sans-serif; }
+#pfx-root .pfx-col, #pfx-root .pfx-hit { cursor: pointer; }
+#pfx-root .pfx-grow { animation: pfx-grow 0.6s ease-out both; }
+#pfx-root .pfx-pop { animation: pfx-pop 0.3s 0.5s ease-out both; transform-box: fill-box; transform-origin: center; }
+#pfx-root .pfx-fade { animation: pfx-fade 0.4s 0.7s ease-out both; }
+@keyframes pfx-grow { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+@keyframes pfx-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes pfx-fade { from { opacity: 0; } to { opacity: 1; } }
+#pfx-root .pfx-card { margin-top: 10px; border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+#pfx-root .pfx-card > * { min-width: 0; }
+#pfx-root .pfx-nav, #pfx-root .pfx-dnav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#pfx-root button { font: 600 0.9rem var(--bs-body-font-family, system-ui, sans-serif); color: var(--fg); background: var(--soft); border: 1px solid var(--rule); border-radius: 7px; padding: 5px 12px; cursor: pointer; line-height: 1.4; }
+#pfx-root button.pfx-primary { background: var(--fg); color: var(--soft); border-color: var(--fg); }
+#pfx-root button:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+#pfx-root button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+#pfx-root .pfx-dots { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+#pfx-root .pfx-dots button { width: 26px; height: 26px; padding: 0; border-radius: 50%; font-size: 0.75rem; }
+#pfx-root .pfx-dots button[aria-current="step"] { background: var(--fg); color: var(--soft); border-color: var(--fg); }
+#pfx-root .pfx-kicker { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#pfx-root .pfx-h { margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
+#pfx-root .pfx-body p, #pfx-root .pfx-detail p { margin: 0 0 0.35em; }
+#pfx-root .pfx-side { display: grid; gap: 10px; align-content: start; }
+#pfx-root .pfx-dbox { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; }
+#pfx-root .pfx-dnav { margin-bottom: 6px; }
+#pfx-root .pfx-dnav button { padding: 1px 10px; }
+#pfx-root .pfx-dhint { font-size: 0.8rem; color: var(--muted); }
+#pfx-root .pfx-dh { font-weight: 700; }
+#pfx-root .pfx-eq { font-variant-numeric: tabular-nums; }
+#pfx-root .pfx-nw { white-space: nowrap; }
+#pfx-root .pfx-hi { color: var(--hi); }
+#pfx-root .pfx-lo { color: var(--lo); }
+#pfx-root .pfx-metrics { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+#pfx-root .pfx-metrics div { display: grid; }
+#pfx-root .pfx-metrics span { font-size: 0.78rem; color: var(--muted); }
+#pfx-root .pfx-metrics b { font-variant-numeric: tabular-nums; }
+#pfx-root .pfx-verdict { margin: 0; font-weight: 600; }
+#pfx-root .pfx-verdict:empty { display: none; }
+#pfx-root .pfx-ok { color: var(--ok); }
+#pfx-root .pfx-bad { color: var(--bad); }
+/* An italic symbol, scaled by about 1.1 to the x-height of the text as MathJax does, with an upright subscript */
+#pfx-root i { font-family: "Fig TeX Math", serif; font-style: italic; font-weight: normal; font-size: 1.1em; line-height: 0; }
+#pfx-root i + sub, #pfx-root i + sup, #pfx-root .pfx-tm { font-family: "Fig TeX Main", serif; line-height: 0; }
+#pfx-root .pfx-tm { font-weight: normal; font-size: 1.1em; }
+@container (min-width: 700px) {
+  #pfx-root .pfx-card { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 22px; }
+  #pfx-root .pfx-nav { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #pfx-root .pfx-grow, #pfx-root .pfx-pop, #pfx-root .pfx-fade { animation: none !important; }
+}
+</style>
+<div id="pfx-root">
+<div class="pfx-controls">
+<div class="pfx-seg" role="group" aria-label="Adder">
+<button type="button" data-k="0">Ripple-carry</button><button type="button" data-k="1">Brent-Kung</button><button type="button" data-k="2">Kogge-Stone</button>
+</div>
+<div class="pfx-nums">
+<label><i>a</i> = <input type="number" class="pfx-a" min="0" max="255" step="1" value="91" aria-label="a, 0 to 255"></label>
+<label><i>b</i> = <input type="number" class="pfx-b" min="0" max="255" step="1" value="54" aria-label="b, 0 to 255"></label>
+<button type="button" class="pfx-rand">Random</button>
+</div>
+</div>
+<div class="pfx-stage-box">
+<svg class="pfx-stage" viewBox="0 0 660 452" role="img" aria-label="Prefix adder, step 1">
+<desc>Carry network of an 8-bit adder, with the columns 8 to 0 from left to right. The rows at the top give the bits of a and b and the generate g and propagate p of each bit. Below them, the prefix operators sit as dots on their levels from top to bottom, black once computed and gray and hollow while still to come. The rows at the bottom give the group of bits that each column holds after the current level, with its group generate G and group propagate P, then the carry c into each bit and the sum bit s, or a question mark while it is not known.</desc>
+<g class="pfx-draw"></g>
+</svg>
+</div>
+<div class="pfx-card">
+<div class="pfx-nav">
+<button type="button" class="pfx-prev" aria-label="Back, previous step">← Back</button>
+<button type="button" class="pfx-next pfx-primary" aria-label="Next step">Next →</button>
+<button type="button" class="pfx-play" aria-pressed="false">Play</button>
+<div class="pfx-dots" role="group" aria-label="Steps"></div>
+</div>
+<div>
+<p class="pfx-kicker"></p>
+<p class="pfx-h"></p>
+<div class="pfx-body"></div>
+</div>
+<div class="pfx-side">
+<div class="pfx-dbox">
+<div class="pfx-dnav">
+<button type="button" class="pfx-dprev">‹</button>
+<button type="button" class="pfx-dnext">›</button>
+<span class="pfx-dhint">or click a dot or a column</span>
+</div>
+<div class="pfx-detail"></div>
+</div>
+<div class="pfx-metrics"></div>
+<p class="pfx-verdict"></p>
+</div>
+</div>
+<p class="pfx-live visually-hidden" aria-live="polite"></p>
+<noscript>This figure needs JavaScript.</noscript>
+</div>
+<script>
+(() => {
+  const root = document.getElementById("pfx-root");
+  const $ = c => root.querySelector(".pfx-" + c);
+  const svg = $("stage"), draw = $("draw");
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const N = 8;
+
+  // The networks of fig-synth-opt-prefix: per level, the pairs [column of the dot, column the diagonal comes from].
+  const KS = [1, 2, 4].map(d => [...Array(N - d).keys()].map(k => [k + d, k]));
+  const BK_T = ["Level 1: pairs", "Level 2: groups of four", "Level 3: all eight bits", "Level 4: back down", "Level 5: the bits in between"];
+  const BK_B = [
+    "Bits 1, 3, 5, and 7 combine their own bit with that of their right neighbor, all at the same time. Each of them now holds a group of two bits.",
+    "Bits 3 and 7 combine their pair with the pair two columns to their right, i.e., 3:2 with 1:0 and 7:6 with 5:4. Each of them now holds a group of four bits.",
+    "Bit 7 combines 7:4 with 3:0 and holds all eight bits. The tree has reached the top bit with 7 dots, and the bits in between follow on the way back down.",
+    "Bit 5 combines its pair 5:4 with the group 3:0, which column 3 finished on level 2.",
+    "Bits 2, 4, and 6 combine their own bit with the finished group of their right neighbor, all at the same time."
+  ];
+  const pl = n => n === 1 ? "" : "s";
+  const ADDERS = [
+    {name: "Ripple-carry", levels: [...Array(N - 1).keys()].map(k => [[k + 1, k]]),
+     title: l => `Level ${l}: bit ${l} joins the chain`,
+     body: l => `The dot in column ${l} combines bit ${l} with the group ${l - 1}:0 of column ${l - 1}, which ${l === 1 ? "was done from the start" : "became done on the level before"}. Each dot waits for the dot to its right, so the ripple-carry adder needs one level per bit.`},
+    {name: "Brent-Kung", levels: [[[1, 0], [3, 2], [5, 4], [7, 6]], [[3, 1], [7, 5]], [[7, 3]], [[5, 3]], [[2, 1], [4, 3], [6, 5]]],
+     title: l => BK_T[l - 1], body: l => BK_B[l - 1]},
+    {name: "Kogge-Stone", levels: KS,
+     title: l => `Level ${l}: combine with the column ${2 ** (l - 1)} to the right`,
+     body: l => { const d = 2 ** (l - 1); return `All bits from ${d} to 7 combine, at the same time, the group they hold with the group of the column ${d} place${pl(d)} to their right. Each group grows from ${d} to ${2 * d} bits, or stops at bit 0.`; }}
+  ];
+
+  // Generate and propagate of every bit, then level by level the group [hi:lo] that each column holds with its G and P.
+  function run(ad, a, b) {
+    const bit = (v, i) => (v >> i) & 1;
+    const g = [], p = [];
+    for (let i = 0; i < N; i++) { g.push(bit(a, i) & bit(b, i)); p.push(bit(a, i) ^ bit(b, i)); }
+    let st = g.map((gi, i) => ({hi: i, lo: i, G: gi, P: p[i]}));
+    const states = [st], ops = [];
+    for (const lv of ad.levels) {
+      const next = st.slice(), done = [];
+      for (const [i, j] of lv) {
+        const h = st[i], l = st[j];
+        if (h.lo !== l.hi + 1) throw new Error(`pfx: the groups of columns ${i} and ${j} are not adjacent`);
+        next[i] = {hi: h.hi, lo: l.lo, G: h.G | (h.P & l.G), P: h.P & l.P};
+        done.push({i, j, h, l, r: next[i]});
+      }
+      st = next;
+      states.push(st);
+      ops.push(done);
+    }
+    if (st.some(o => o.lo !== 0)) throw new Error("pfx: a column does not reach bit 0");
+    return {a, b, g, p, states, ops};
+  }
+  // c[i] is the carry into bit i, null while column i - 1 does not reach bit 0. c[8] is the carry out.
+  function carries(R, k) {
+    const c = [0];
+    for (let i = 0; i < N; i++) c.push(R.states[k][i].lo === 0 ? R.states[k][i].G : null);
+    return c;
+  }
+
+  let ai = 0, a = 91, b = 54, R = run(ADDERS[0], a, b), cur = 0, sel = null, userSel = false;
+  const ad = () => ADDERS[ai];
+  const L = () => ad().levels.length;
+  const S = () => L() + 2;
+  const level = () => cur === 1 ? 0 : Math.min(cur - 1, L());
+  const isLevelStep = () => cur > 1 && cur < S();
+  const opsTotal = () => ad().levels.reduce((s, lv) => s + lv.length, 0);
+  const opsDone = k => ad().levels.slice(0, k).reduce((s, lv) => s + lv.length, 0);
+
+  // ---- text helpers ----
+  const hs = (s, sub) => `<i>${s}</i><sub>${sub}</sub>`;
+  const ox = `<span class="pfx-tm">⊕</span>`;
+  const nw = s => `<span class="pfx-nw">${s}</span>`;
+  const rng = o => `${o.hi}:${o.lo}`;
+  const listAnd = xs => xs.length < 3 ? xs.join(" and ") : xs.slice(0, -1).join(", ") + ", and " + xs[xs.length - 1];
+  const bitsPhrase = xs => xs.length === 0 ? "none" : `bit${pl(xs.length)} ${listAnd(xs)}`;
+  const bin9 = v => { const s = v.toString(2).padStart(9, "0"); return `${s[0]} ${s.slice(1, 5)} ${s.slice(5)}`; };
+
+  function words(h, l, r) {
+    const H = rng(h), Lo = rng(l), Rg = rng(r);
+    let s;
+    if (h.G) s = `The group ${Rg} makes a carry, because its upper part ${H} makes one.`;
+    else if (h.P && l.G) s = `The group ${Rg} makes a carry, because its lower part ${Lo} makes one and its upper part ${H} passes it on.`;
+    else if (h.P) s = `The group ${Rg} makes no carry: its upper part ${H} would pass one on, but its lower part ${Lo} makes none.`;
+    else s = `The group ${Rg} makes no carry: its upper part ${H} neither makes one nor passes one on.`;
+    s += r.P ? " It passes an incoming carry on (<i>P</i> = 1), since both parts do." : ` It does not pass an incoming carry on (<i>P</i> = 0), since its ${h.P ? "lower" : "upper"} part does not.`;
+    return s;
+  }
+  function dotDetail(l, i) {
+    const o = R.ops[l - 1].find(q => q.i === i);
+    const Hs = x => `<span class="pfx-hi">${x}</span>`, Ls = x => `<span class="pfx-lo">${x}</span>`;
+    const Gh = Hs(hs("G", rng(o.h))), Ph = Hs(hs("P", rng(o.h))), Gl = Ls(hs("G", rng(o.l))), Pl = Ls(hs("P", rng(o.l)));
+    return `<p class="pfx-dh">Dot in column ${i} on level ${l}</p>` +
+      `<p class="pfx-eq">${nw(`${hs("G", rng(o.r))} = ${Gh} + ${Ph} ${Gl}`)} ${nw(`= ${Hs(o.h.G)} + ${Hs(o.h.P)} · ${Ls(o.l.G)} = <b>${o.r.G}</b>`)}</p>` +
+      `<p class="pfx-eq">${nw(`${hs("P", rng(o.r))} = ${Ph} ${Pl}`)} ${nw(`= ${Hs(o.h.P)} · ${Ls(o.l.P)} = <b>${o.r.P}</b>`)}</p>` +
+      `<p>${words(o.h, o.l, o.r)}</p>`;
+  }
+  function colDetail(i) {
+    const k = level(), st = R.states[k][i], c = carries(R, k);
+    const ab = [(a >> i) & 1, (b >> i) & 1];
+    let s = `<p class="pfx-dh">Bit ${i}</p>`;
+    s += `<p class="pfx-eq">${nw(`${hs("g", i)} = ${hs("a", i)} ${hs("b", i)} = ${ab[0]} · ${ab[1]} = <b>${R.g[i]}</b>`)}, ` +
+         `${nw(`${hs("p", i)} = ${hs("a", i)} ${ox} ${hs("b", i)} = ${ab[0]} ${ox} ${ab[1]} = <b>${R.p[i]}</b>`)}</p>`;
+    s += `<p>Column ${i} holds the group ${rng(st)}, with ${hs("G", rng(st))} = ${st.G} and ${hs("P", rng(st))} = ${st.P}.` +
+         (st.lo === 0 ? ` It is done, so the carry into bit ${i + 1} is ${hs("c", i + 1)} = ${st.G}.` : "") + `</p>`;
+    if (c[i] === null) s += `<p>${hs("c", i)} is not known yet: column ${i - 1} holds only the group ${rng(R.states[k][i - 1])}.</p>`;
+    else s += `<p class="pfx-eq">${i === 0 ? `${hs("c", 0)} = 0, since the adder has no carry input` : `${hs("c", i)} = ${hs("G", `${i - 1}:0`)} = ${c[i]}, from column ${i - 1}`}, ` +
+              `so ${nw(`${hs("s", i)} = ${hs("p", i)} ${ox} ${hs("c", i)} = ${R.p[i]} ${ox} ${c[i]} = <b>${R.p[i] ^ c[i]}</b>`)}.</p>`;
+    return s;
+  }
+
+  // ---- selection: a dot {l, i} or a column {i} ----
+  function defaultSel() {
+    if (isLevelStep()) return {l: level(), i: Math.max(...ad().levels[level() - 1].map(q => q[0]))};
+    if (cur === 1) { const gi = [...Array(N).keys()].reverse().find(i => R.g[i]); return {i: gi === undefined ? N - 1 : gi}; }
+    return {i: N - 1};
+  }
+  // the choices of the small arrows: the dots of the current level, or the columns, from left to right
+  function selList() {
+    if (isLevelStep()) return ad().levels[level() - 1].map(q => ({l: level(), i: q[0]})).sort((u, v) => v.i - u.i);
+    return [...Array(N).keys()].reverse().map(i => ({i}));
+  }
+  const sameSel = (u, v) => u.i === v.i && u.l === v.l;
+
+  // ---- drawing ----
+  const W = 660, H = 452, X8 = 118, PX = 66;
+  const xc = i => X8 + (N - i) * PX;
+  const Y = {bit: 20, a: 42, b: 62, g: 86, p: 106, top: 124, bot: 312, hold: 340, G: 360, P: 380, c: 410, s: 434};
+  const yl = l => Y.top + l * (Y.bot - Y.top) / L();
+  const BLUE = "#1f5f9e", GREY = "#9e9e9e", FUT = "#d0d0d0", HI = "#a65c00", LO = "#6a3fb5", OK = "#4a7a2c";
+  const TI = `font-family="'Fig TeX Math', serif" font-style="italic"`, TM = `font-family="'Fig TeX Main', serif"`;
+  // Symbols in the SVG, 1.17 times the Arial text around them, with an upright subscript; dy applies only to characters.
+  const mi = s => `<tspan ${TI} font-size="117%">${s}</tspan>`, mr = s => `<tspan ${TM} font-size="117%">${s}</tspan>`;
+  const sym = (s, sub) => `${mi(s)}<tspan ${TM} dy="3" font-size="85%">${sub}</tspan><tspan dy="-3">​</tspan>`;
+  const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || "middle"}" font-size="${o.size || 12}" fill="${o.fill || "black"}"${o.bold ? ` font-weight="bold"` : ""}>${s}</text>`;
+  const lastBefore = (i, m) => { let r = 0; ad().levels.forEach((lv, k) => { if (k + 1 < m && lv.some(q => q[0] === i)) r = k + 1; }); return r; };
+
+  function render(anim) {
+    const k = level(), Lv = L(), c = carries(R, k), fin = cur === S();
+    const st = R.states[k];
+    const curLv = isLevelStep() ? k : 0;
+    const grow = anim && curLv > 0 && !reduced;
+    const doneCol = i => st[i].lo === 0;
+    let s = `<defs><marker id="pfx-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker></defs>`;
+    s += `<rect x="0" y="0" width="${W}" height="${H}" fill="white"/>`;
+    // columns to click, below everything else
+    for (let i = 0; i < N; i++) s += `<rect class="pfx-col" data-i="${i}" x="${xc(i) - PX / 2}" y="0" width="${PX}" height="${H}" fill="#ffffff" fill-opacity="0" pointer-events="all"/>`;
+    let g = "";
+    if (sel.l === undefined) g += `<rect x="${xc(sel.i) - 30}" y="5" width="60" height="${H - 10}" rx="6" fill="#e8f0fa"/>`;
+    if (curLv) g += `<rect x="4" y="${yl(curLv) - 12}" width="${W - 8}" height="24" rx="4" fill="#fff1d6"/>`;
+    if (curLv) for (const [i] of ad().levels[curLv - 1])
+      g += `<rect${grow ? ` class="pfx-fade"` : ""} x="${xc(i) - 24}" y="${Y.hold - 15}" width="48" height="${Y.P - Y.hold + 21}" rx="4" fill="#fde3b3"/>`;
+    if (fin) g += `<rect x="4" y="${Y.c - 16}" width="${W - 8}" height="${Y.s - Y.c + 23}" rx="4" fill="#e3f0d9"/>`;
+    // column lines and the network
+    for (let i = 0; i < N; i++) g += `<line x1="${xc(i)}" y1="${Y.top - 10}" x2="${xc(i)}" y2="${Y.bot + 12}" stroke="${GREY}" stroke-width="1"/>`;
+    const lines = [], dots = [];
+    ad().levels.forEach((lv, n) => {
+      const l = n + 1, state = l > k ? "fut" : l === curLv ? "cur" : "done";
+      for (const [i, j] of lv) {
+        const x1 = xc(j), y1 = yl(l - 1), x2 = xc(i), y2 = yl(l), len = Math.hypot(x2 - x1, y2 - y1).toFixed(1);
+        const anim1 = state === "cur" && grow;
+        lines.push(`<line${anim1 ? ` class="pfx-grow" style="--len: ${len}; stroke-dasharray: ${len}"` : ""} x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${state === "fut" ? FUT : BLUE}" stroke-width="${state === "fut" ? 1.2 : 1.6}"/>`);
+        dots.push(state === "fut"
+          ? `<circle cx="${x2}" cy="${y2}" r="5" fill="white" stroke="#c4c4c4" stroke-width="1.3"/>`
+          : `<circle${anim1 ? ` class="pfx-pop"` : ""} cx="${x2}" cy="${y2}" r="5.5" fill="black"/>`);
+      }
+    });
+    g += lines.join("");
+    // the two inputs of the selected dot: the group of its own column (orange) and the group on the diagonal (purple)
+    if (sel.l !== undefined) {
+      const l = sel.l, i = sel.i, j = ad().levels[l - 1].find(q => q[0] === i)[1];
+      const top = m => m === 0 ? Y.top - 10 : yl(m);
+      g += `<polyline points="${xc(i)},${top(lastBefore(i, l))} ${xc(i)},${yl(l)}" fill="none" stroke="${HI}" stroke-width="3.4" stroke-linecap="round"/>`;
+      g += `<polyline points="${xc(j)},${top(lastBefore(j, l))} ${xc(j)},${yl(l - 1)} ${xc(i)},${yl(l)}" fill="none" stroke="${LO}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+    g += dots.join("");
+    if (sel.l !== undefined) g += `<circle cx="${xc(sel.i)}" cy="${yl(sel.l)}" r="9.5" fill="none" stroke="${HI}" stroke-width="2"/>`;
+    // labels on the left
+    g += T(6, Y.bit, "bit", {a: "start"});
+    g += T(6, Y.a, `${mi("a")} = ${a}`, {a: "start"}) + T(6, Y.b, `${mi("b")} = ${b}`, {a: "start"});
+    g += T(6, Y.g, `${sym("g", "i")} = ${sym("a", "i")} ${sym("b", "i")}`, {a: "start"});
+    g += T(6, Y.p, `${sym("p", "i")} = ${sym("a", "i")} ${mr("⊕")} ${sym("b", "i")}`, {a: "start"});
+    for (let l = 1; l <= Lv; l++) g += T(6, yl(l) + 4, `level ${l}`, {a: "start", size: 11, fill: l <= k ? "#444444" : "#888888"});
+    g += T(6, Y.hold, "group", {a: "start"}) + T(6, Y.G, mi("G"), {a: "start"}) + T(6, Y.P, mi("P"), {a: "start"});
+    g += T(6, Y.c, sym("c", "i"), {a: "start"});
+    g += T(6, Y.s, `${sym("s", "i")} = ${sym("p", "i")} ${mr("⊕")} ${sym("c", "i")}`, {a: "start"});
+    // values
+    g += T(xc(N), Y.bit, "8", {bold: true, fill: "#888888"});
+    for (let i = 0; i < N; i++) {
+      const x = xc(i), dn = doneCol(i);
+      g += T(x, Y.bit, i, {bold: true});
+      g += T(x, Y.a, (a >> i) & 1, {size: 13}) + T(x, Y.b, (b >> i) & 1, {size: 13});
+      g += T(x, Y.g, R.g[i]) + T(x, Y.p, R.p[i]);
+      g += T(x, Y.hold, rng(st[i]), {bold: dn, fill: dn ? OK : "black"});
+      g += T(x, Y.G, st[i].G, {bold: dn, fill: dn ? OK : "black"}) + T(x, Y.P, st[i].P);
+    }
+    for (let i = 0; i <= N; i++) {
+      const x = xc(i), known = c[i] !== null;
+      g += T(x, Y.c, known ? c[i] : "?", {bold: known, fill: known ? "black" : "#aaaaaa"});
+      g += T(x, Y.s, known ? (i < N ? R.p[i] ^ c[i] : c[i]) : "?", {bold: known, fill: known ? "black" : "#aaaaaa", size: 13});
+      // the carry out of column i - 1 is the carry into bit i
+      if (i > 0 && known) g += `<line x1="${xc(i - 1) - 9}" y1="${Y.G + 4}" x2="${x + 9}" y2="${Y.c - 12}" stroke="#777777" stroke-width="1" marker-end="url(#pfx-arr)"/>`;
+    }
+    s += `<g pointer-events="none">${g}</g>`;
+    // dots to click once computed, on top
+    ad().levels.forEach((lv, n) => {
+      if (n + 1 > k) return;
+      for (const [i] of lv) s += `<circle class="pfx-hit" data-l="${n + 1}" data-i="${i}" cx="${xc(i)}" cy="${yl(n + 1)}" r="11" fill="#ffffff" fill-opacity="0" pointer-events="all"/>`;
+    });
+    draw.innerHTML = s;
+    texts();
+  }
+
+  function texts() {
+    const k = level(), Lv = L(), n = cur, fin = n === S(), st = R.states[k], c = carries(R, k);
+    let title, body;
+    if (n === 1) {
+      const gs = [...Array(N).keys()].filter(i => R.g[i]), ps = [...Array(N).keys()].filter(i => R.p[i]);
+      title = "Each bit on its own";
+      body = `Each bit computes its generate ${hs("g", "<i>i</i>")} = ${hs("a", "<i>i</i>")} ${hs("b", "<i>i</i>")}, which is 1 if the bit makes a carry by itself (here ${bitsPhrase(gs)}), ` +
+             `and its propagate ${hs("p", "<i>i</i>")} = ${hs("a", "<i>i</i>")} ${ox} ${hs("b", "<i>i</i>")}, which is 1 if the bit passes an incoming carry on (here ${bitsPhrase(ps)}). ` +
+             `Each column now holds the group <i>i</i>:<i>i</i> of its own bit, i.e., ${hs("G", "<i>i</i>:<i>i</i>")} = ${hs("g", "<i>i</i>")} and ${hs("P", "<i>i</i>:<i>i</i>")} = ${hs("p", "<i>i</i>")}. ` +
+             `Column 0 is done already: the carry into bit 0 is ${hs("c", 0)} = 0, and ${hs("G", "0:0")} is the carry ${hs("c", 1)} into bit 1.`;
+    } else if (!fin) {
+      title = ad().title(k);
+      body = ad().body(k);
+      const nd = [...Array(N).keys()].filter(i => st[i].lo === 0 && R.states[k - 1][i].lo !== 0);
+      if (nd.length) body += ` Now column${pl(nd.length)} ${listAnd(nd)} ${nd.length === 1 ? "is" : "are"} done, so ${listAnd(nd.map(i => hs("c", i + 1)))} ${nd.length === 1 ? "is" : "are"} known.`;
+    } else {
+      title = "The carries and the sum";
+      body = `Every column <i>i</i> now holds the group <i>i</i>:0, and its ${hs("G", "<i>i</i>:0")} is the carry ${hs("c", "<i>i</i>+1")} into the next bit. ` +
+             `Each bit takes its carry ${hs("c", "<i>i</i>")} from the column to its right and computes ${hs("s", "<i>i</i>")} = ${hs("p", "<i>i</i>")} ${ox} ${hs("c", "<i>i</i>")}, and the carry out ${hs("c", 8)} becomes the ninth bit of the sum. ` +
+             `The ${ad().name.toLowerCase()} adder needed ${opsTotal()} dots on ${Lv} rows. Count the dots to get the area and the rows of dots to get the delay. ` +
+             `The other two adders compute the same carries and the same sum with other counts.`;
+    }
+    $("kicker").textContent = `${ad().name} adder · step ${n} of ${S()}`;
+    $("h").textContent = title;
+    $("body").innerHTML = `<p>${body}</p>`;
+    const done = st.filter(o => o.lo === 0).length;
+    const m = [["Dots so far (area)", `${opsDone(k)} of ${opsTotal()}`], ["Rows so far (delay)", `${k} of ${Lv}`], ["Columns done", `${done} of ${N}`]];
+    $("metrics").innerHTML = m.map(([u, v]) => `<div><span>${u}</span><b>${v}</b></div>`).join("");
+    $("detail").innerHTML = sel.l !== undefined ? dotDetail(sel.l, sel.i) : colDetail(sel.i);
+    const dotsNow = isLevelStep();
+    $("dprev").setAttribute("aria-label", dotsNow ? "Previous dot of this level" : "Previous bit, to the left");
+    $("dnext").setAttribute("aria-label", dotsNow ? "Next dot of this level" : "Next bit, to the right");
+    const v = c.slice(0, N).reduce((t, ci, i) => t + ((R.p[i] ^ ci) << i), 0) + (c[N] << N);
+    if (fin) {
+      const ok = v === a + b;
+      $("verdict").className = "pfx-verdict " + (ok ? "pfx-ok" : "pfx-bad");
+      $("verdict").innerHTML = `${a} + ${b} = ${a + b}, and ${hs("s", 8)} … ${hs("s", 0)} = ${bin9(v)} is ${v}${ok ? "." : ", which is wrong."}`;
+    } else $("verdict").innerHTML = "";
+    svg.setAttribute("aria-label", `Carry network of the ${ad().name.toLowerCase()} adder for a = ${a} and b = ${b}, step ${n} of ${S()}: ${title}. ` +
+      `${opsDone(k)} of ${opsTotal()} dots computed, columns done: ${listAnd([...Array(N).keys()].filter(i => st[i].lo === 0))}.`);
+    const tmp = document.createElement("div");
+    tmp.innerHTML = body;
+    $("live").textContent = `${title}. ${tmp.textContent}`;
+    // aria-disabled instead of disabled, so a focused button keeps the focus at the first and last step
+    $("prev").setAttribute("aria-disabled", n === 1);
+    $("next").setAttribute("aria-disabled", n === S());
+    for (const d of $("dots").children) {
+      if (+d.dataset.n === n) d.setAttribute("aria-current", "step");
+      else d.removeAttribute("aria-current");
+    }
+    for (const bt of root.querySelectorAll(".pfx-seg button")) bt.setAttribute("aria-pressed", +bt.dataset.k === ai);
+  }
+
+  function buildDots() {
+    const dots = $("dots");
+    dots.replaceChildren();
+    for (let n = 1; n <= S(); n++) {
+      const bt = document.createElement("button");
+      bt.type = "button";
+      bt.textContent = n;
+      bt.dataset.n = n;
+      const t = n === 1 ? "Each bit on its own" : n === S() ? "The carries and the sum" : ad().title(n - 1);
+      bt.setAttribute("aria-label", `Step ${n}: ${t}`);
+      bt.addEventListener("click", () => { stopPlay(); go(n, true); });
+      dots.appendChild(bt);
+    }
+  }
+
+  function go(n, anim) {
+    n = Math.max(1, Math.min(S(), n));
+    if (n === cur) return;
+    const fwd = n > cur;
+    cur = n;
+    sel = defaultSel();
+    userSel = false;
+    render(anim && fwd);
+  }
+
+  let playTimer = null;
+  function stopPlay() {
+    if (playTimer) clearInterval(playTimer);
+    playTimer = null;
+    $("play").textContent = "Play";
+    $("play").setAttribute("aria-pressed", "false");
+  }
+  $("play").addEventListener("click", () => {
+    if (playTimer) { stopPlay(); return; }
+    if (cur === S()) go(1, false);
+    $("play").textContent = "Pause";
+    $("play").setAttribute("aria-pressed", "true");
+    playTimer = setInterval(() => { go(cur + 1, true); if (cur >= S()) stopPlay(); }, 6000);
+  });
+  const off = bt => bt.getAttribute("aria-disabled") === "true";
+  $("prev").addEventListener("click", ev => { if (off(ev.currentTarget)) return; stopPlay(); go(cur - 1, true); });
+  $("next").addEventListener("click", ev => { if (off(ev.currentTarget)) return; stopPlay(); go(cur + 1, true); });
+
+  function select(s) { sel = s; userSel = true; render(false); }
+  function stepSel(d) {
+    const list = selList(), k = list.findIndex(u => sameSel(u, sel));
+    select(k < 0 ? list[d > 0 ? 0 : list.length - 1] : list[(k + d + list.length) % list.length]);
+  }
+  $("dprev").addEventListener("click", () => stepSel(-1));
+  $("dnext").addEventListener("click", () => stepSel(1));
+  svg.addEventListener("click", ev => {
+    const hit = ev.target.closest(".pfx-hit"), col = ev.target.closest(".pfx-col");
+    if (hit) select({l: +hit.dataset.l, i: +hit.dataset.i});
+    else if (col) select({i: +col.dataset.i});
+  });
+
+  for (const bt of root.querySelectorAll(".pfx-seg button")) bt.addEventListener("click", () => {
+    const k = +bt.dataset.k;
+    if (k === ai) return;
+    stopPlay();
+    const atEnd = cur === S(), was = cur;
+    ai = k;
+    R = run(ad(), a, b);
+    buildDots();
+    cur = 0;
+    go(atEnd ? S() : Math.min(was, S() - 1), false);
+  });
+
+  // a value takes effect while it is typed, but the box itself is only rewritten when it loses the focus
+  function setValue(which, v) {
+    if (which === "a") a = v; else b = v;
+    R = run(ad(), a, b);
+    if (!userSel) sel = defaultSel();
+    render(false);
+  }
+  for (const which of ["a", "b"]) {
+    const inp = $(which);
+    inp.addEventListener("input", () => {
+      const v = Number(inp.value);
+      if (inp.value !== "" && Number.isInteger(v) && v >= 0 && v <= 255) setValue(which, v);
+    });
+    inp.addEventListener("change", () => {
+      let v = Math.round(Number(inp.value));
+      if (inp.value === "" || !Number.isFinite(v)) v = which === "a" ? a : b;
+      v = Math.max(0, Math.min(255, v));
+      inp.value = v;
+      setValue(which, v);
+    });
+  }
+  $("rand").addEventListener("click", () => {
+    const r = () => Math.floor(Math.random() * 256);
+    $("a").value = r();
+    $("b").value = r();
+    a = +$("a").value;
+    setValue("b", +$("b").value);
+  });
+
+  // arrow keys only while the figure has the focus and not in a number box, so the book page keeps its own keys
+  root.addEventListener("keydown", ev => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.target.tagName === "INPUT") return;
+    if (ev.key === "ArrowRight") { stopPlay(); go(cur + 1, true); ev.preventDefault(); }
+    else if (ev.key === "ArrowLeft") { stopPlay(); go(cur - 1, true); ev.preventDefault(); }
+  });
+
+  buildDots();
+  go(1, false);
+})();
+</script>
+```
+
+Interactive walk through the carry networks of @fig-synth-opt-prefix, which adds two 8-bit numbers $a$ and $b$. Choose the adder and the numbers at the top, and step through it with the buttons, or with the arrow keys once a button has the focus. Step 1 computes the generate $g_i$ and the propagate $p_i$ of every bit, each further step one level of prefix operators, and the last step the sum. Below the network, every column shows the group $i{:}j$ of bits $i$ down to $j$ that it holds after the current level, with its group generate $G_{i:j}$ and group propagate $P_{i:j}$. A column whose group reaches bit 0 is done (green): its $G_{i:0}$ is the carry $c_{i+1}$ into the next bit, an arrow brings it there, and the sum bit $s_{i+1} = p_{i+1} \oplus c_{i+1}$ follows. A question mark stands for a carry or a sum bit that is not known yet. The small arrows in the box below the figure, or a click on a dot, show how that dot combines the group of its own column (orange) with the group on the diagonal (purple), and a click on a column shows the equations of its bit. Count the dots to get the area and the rows of dots to get the delay: all three adders compute the same carries and the same sum, with 7, 11, and 17 dots on 7, 5, and 3 rows.
+:::
+:::
+
+::: {.content-visible unless-format="html"}
+::: {#fig-synth-opt-prefix-steps}
+The interactive walk through the carry networks is part of the HTML version of this book: <https://iic-jku.github.io/vlsi-design/vlsi.html#fig-synth-opt-prefix-steps>.
+
+Interactive walk through the carry networks of @fig-synth-opt-prefix, which adds two 8-bit numbers level by level: the group generate and propagate that every column holds after each level, and the carries and the sum bits as soon as they are known.
+:::
+:::

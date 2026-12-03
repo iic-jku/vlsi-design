@@ -85,6 +85,10 @@ The carry out of bit $i$ is the generate of the group of bits 0 to $i$. Since th
 
 {{< include /content/synth_opt/_fig_prefix.qmd >}}
 
+@fig-synth-opt-prefix-steps adds two 8-bit numbers with each of the three networks, one level at a time, interactively in the HTML version of this book. It shows the group that every column holds after each level, how a dot computes the group generate and propagate, and when each carry and sum bit becomes known.
+
+{{< include /content/synth_opt/_fig_prefix_steps.qmd >}}
+
 The prefix trees trade the number of operators, the wiring, and the fanout against the number of levels:
 
 - **Kogge-Stone**: $\log_2 n$ levels with $n \log_2 n - n + 1$ operators. Every operator drives at most two others, but the network has many long wires.
