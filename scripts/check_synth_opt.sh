@@ -273,6 +273,14 @@ check "mul_sel after alumacc: \$macc_v2, \$mul" "$(ctype coarse.log '$macc_v2') 
 yosys -p "read_verilog -sv rtl/mul_sel.sv; synth -top mul_sel -noalumacc -run :fine; stat" > coarse_noalu.log 2>&1
 check "mul_sel without alumacc: \$mul, \$mux" "$(ctype coarse_noalu.log '$mul') $(ctype coarse_noalu.log '$mux')" "1 2"
 check "share finds nothing after alumacc" "$(grep -c 'Analyzing resource sharing' coarse.log)" "0"
+# The cells that the figure draws, as the RTL describes them
+for t in mul_sel mul_sel_shared; do
+  yosys -p "read_verilog -sv rtl/$t.sv; proc; opt; stat -width" > "rtl_$t.log" 2>&1
+done
+check "figure (a): \$mul_32, \$mux_32, \$adff_16, \$adff_32, \$adff_1" \
+  "$(for c in mul_32 mux_32 adff_16 adff_32 adff_1; do ctype rtl_mul_sel.log "\$$c"; done | tr '\n' ' ')" "2 1 4 1 1 "
+check "figure (b): \$mul_32, \$mux_16, \$adff_16, \$adff_32, \$adff_1" \
+  "$(for c in mul_32 mux_16 adff_16 adff_32 adff_1; do ctype rtl_mul_sel_shared.log "\$$c"; done | tr '\n' ' ')" "1 2 4 1 1 "
 synths() {  # synths <top> <synth options> <log>
   yosys -p "read_verilog -sv rtl/$1.sv; synth -top $1 $2; \
     dfflibmap -liberty $LIB; abc -constr $CONSTR -liberty $LIB; \

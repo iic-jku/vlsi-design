@@ -1,0 +1,149 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-synth-opt-share
+#| echo: false
+#| fig-cap: "The two modules of the resource-sharing example, with the registers in blue and the combinational logic in green. A slash marks a bus with its width. (a) `mul_sel` as written: two multipliers compute both products in every cycle, and a 32-bit multiplexer selects one of them. (b) `mul_sel_shared`: two 16-bit multiplexers select the operands `x` and `y`, and one multiplier computes the selected product. Yosys builds exactly these cells after `proc; opt`. The clock and the reset of the registers are left out."
+#| fig-alt: "Two block diagrams, one above the other. In both, the 16-bit inputs a_i, b_i, c_i, and d_i and the 1-bit input sel_i enter registers on the left, whose outputs are a_q, b_q, c_q, d_q, and sel_q, and a 32-bit register on the right drives the output p_o. (a) a_q and b_q enter one multiplier, c_q and d_q a second one. The two 32-bit products enter the inputs 1 and 0 of a multiplexer, whose select input is sel_q and whose output drives the register of p_o. (b) a_q and c_q enter the inputs 1 and 0 of a first multiplexer, whose output is x, and b_q and d_q the inputs 1 and 0 of a second multiplexer, whose output is y. sel_q runs between the two multiplexers and drives the select inputs of both. x and y enter a single multiplier, whose 32-bit product drives the register of p_o."
+import schemdraw as sd
+from schemdraw import flow
+from schemdraw import elements as elm
+from schemdraw.elements import Element
+from schemdraw.segments import SegmentPoly, SegmentText
+sd.svgconfig.svg2 = False
+
+BLUE, BLUE_L = '#6c8ebf', '#dae8fc'
+GREEN, GREEN_L = '#82b366', '#d5e8d4'
+RW, RT, RB = 0.45, 0.2, 0.6   # register box: width, top and bottom edge from its data wire
+MW, MH = 1.2, 1.8             # multiplier box
+XW, XH, XS = 0.8, 2.0, 0.4    # multiplexer: width, height of the input edge, slant
+P = 1.1                       # pitch of the register rows and of the operator inputs
+FS, FD, FX = 11, 9, 18        # font size of the labels, of the multiplexer inputs, and of the multiplier sign
+OFF, SOFF, TY = 0.3, 0.33, 0.1  # net name to its wire, width to its slash, half the height of a capital
+XR = 1.2                      # left edge of the registers, the input arrows start at 0
+XO = XR + RW + 1.5            # left edge of the first operator column
+XBA = XO + MW + 0.9           # bend of the products into the multiplexer, panel (a)
+XBB = XO + XW + 0.9           # bend of x and y into the multiplier, panel (b)
+XP = XO + MW + XW + 2.8       # left edge of the output register, aligned in both panels
+PITCH = 7*P                   # from panel (b) up to panel (a)
+XL = -0.9                     # panel labels
+
+
+class Mux2(Element):
+    ''' 2:1 multiplexer, input 1 above input 0, select at the bottom or with top=True at the top '''
+    def __init__(self, top: bool = False, **kwargs):
+        super().__init__(**kwargs)
+        h = XH/2
+        self.segments.append(SegmentPoly([(0, -h), (0, h), (XW, h - XS), (XW, -h + XS)],
+                                         color=GREEN, fill=GREEN_L))
+        for k, name in ((1, '1'), (-1, '0')):
+            self.segments.append(SegmentText((0.17, k*P/2), name, fontsize=FD, color='black'))
+        self.anchors['in1'] = (0, P/2)
+        self.anchors['in0'] = (0, -P/2)
+        self.anchors['out'] = (XW, 0)
+        self.anchors['sel'] = (XW/2, (h - XS/2) if top else (-h + XS/2))
+        self.params['theta'] = 0
+
+
+def text(p, s, halign='center', color='black'):
+    ''' Text aligned to p in x, with its capitals centered on p in y '''
+    # A free Label sits 0.1 to the right of its anchor with its baseline on it, so shift it back.
+    # theta(0): a label inherits the direction of the last wire, and its alignment turns with it.
+    elm.Label().theta(0).at((p[0] - 0.1, p[1] - TY)).label(s, color=color, halign=halign)
+
+
+def slash(p, s):
+    ''' Bus mark across a wire at p, with its width s above it '''
+    flow.Line().at((p[0] - 0.12, p[1] - 0.18)).to((p[0] + 0.12, p[1] + 0.18)).color('black')
+    text((p[0], p[1] + SOFF), s)
+
+
+def wire(*pts):
+    ''' Lines through all points, with an arrow on the last segment '''
+    for a, b in zip(pts[:-2], pts[1:-1]):
+        flow.Line().at(a).to(b)
+    flow.Arrow().at(pts[-2]).to(pts[-1])
+
+
+def reg(x, y):
+    ''' Register with its left edge at x and its data wire at y, returns (input, output) '''
+    # The data wire runs above the center, clear of the clock triangle at the bottom.
+    flow.Box(w=RW, h=RT + RB).at((x + RW/2, y + (RT - RB)/2)).anchor('center').fill(BLUE_L).color(BLUE)
+    flow.Line().at((x, y - RB + 0.35)).to((x + 0.15, y - RB + 0.25)).color('black')
+    flow.Line().at((x + 0.15, y - RB + 0.25)).to((x, y - RB + 0.15)).color('black')
+    return (x, y), (x + RW, y)
+
+
+def operand(y, name, width=16):
+    ''' Input port, its register, and the register output up to the first operator column '''
+    i, o = reg(XR, y)
+    text((-0.1, y), f'{name}_i', halign='right')
+    flow.Arrow().at((0, y)).to(i)
+    if width > 1:
+        slash((0.5, y), str(width))
+    text(((o[0] + XO)/2, y + OFF), f'{name}_q')
+    return o
+
+
+def mul(x, y):
+    ''' Multiplier box with its left edge at x and center y, returns (in1, in2, out) '''
+    flow.Box(w=MW, h=MH).at((x + MW/2, y)).anchor('center').fill(GREEN_L).color(GREEN) \
+        .label('×', fontsize=FX, color='black')
+    return (x, y + P/2), (x, y - P/2), (x + MW, y)
+
+
+def output(p):
+    ''' The register p_o and the output port, from the product or multiplexer output at p '''
+    i, o = reg(XP, p[1])
+    flow.Arrow().at(p).to(i)
+    flow.Line().at(o).to((o[0] + 1.2, o[1]))
+    slash((o[0] + 0.6, o[1]), '32')
+    text((o[0] + 1.3, o[1]), 'p_o', halign='left')
+
+
+def panel_a(y0):
+    ''' mul_sel: two multipliers, a 32-bit multiplexer behind them '''
+    text((XL, y0 + 2*P + 1.0), '(a)', halign='left')
+    oa, ob = operand(y0 + 2*P, 'a'), operand(y0 + P, 'b')
+    oc, od = operand(y0 - P, 'c'), operand(y0 - 2*P, 'd')
+    osel = operand(y0 - 3*P, 'sel', width=1)
+    mx = Mux2().anchor('in1').at((XBA + 0.7, y0 + P/2))
+    for (top, bot), yc, xin in (((oa, ob), y0 + 1.5*P, mx.in1), ((oc, od), y0 - 1.5*P, mx.in0)):
+        i1, i2, out = mul(XO, yc)
+        flow.Arrow().at(top).to(i1)
+        flow.Arrow().at(bot).to(i2)
+        wire(out, (XBA, out[1]), (XBA, xin[1]), xin)
+        slash(((out[0] + XBA)/2, out[1]), '32')
+    wire(osel, (mx.sel[0], osel[1]), mx.sel)
+    output(mx.out)
+
+
+def panel_b(y0):
+    ''' mul_sel_shared: two 16-bit multiplexers in front of one multiplier '''
+    text((XL, y0 + 2*P + 1.0), '(b)', halign='left')
+    oa, oc = operand(y0 + 2*P, 'a'), operand(y0 + P, 'c')
+    osel = operand(y0, 'sel', width=1)
+    ob, od = operand(y0 - P, 'b'), operand(y0 - 2*P, 'd')
+    i1, i2, out = mul(XBB + 0.7, y0)
+    for (top, bot), yc, xin, name, sel_top in (((oa, oc), y0 + 1.5*P, i1, 'x', False),
+                                               ((ob, od), y0 - 1.5*P, i2, 'y', True)):
+        m = Mux2(top=sel_top).anchor('in1').at((XO, yc + P/2))
+        flow.Arrow().at(top).to(m.in1)
+        flow.Arrow().at(bot).to(m.in0)
+        wire(m.out, (XBB, m.out[1]), (XBB, xin[1]), xin)
+        slash(((m.out[0] + XBB)/2, m.out[1]), '16')
+        text(((XBB + xin[0])/2, xin[1] + (OFF if name == 'x' else -OFF)), name)
+        flow.Arrow().at((m.sel[0], osel[1])).to(m.sel)
+    flow.Line().at(osel).to((XO + XW/2, osel[1]))
+    elm.Dot(radius=0.06).at((XO + XW/2, osel[1]))
+    output(out)
+
+
+with sd.Drawing(canvas='svg') as d:
+    d.config(unit=1, fontsize=FS, lw=1.5, bgcolor='white', margin=0.2)
+    panel_a(PITCH)
+    panel_b(0.0)
+```
