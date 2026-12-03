@@ -314,6 +314,10 @@ Before the layout, the clock is ideal, and the uncertainty is the only margin th
 
 A setup violation and a hold violation are fixed in opposite ways. A setup violation needs a shorter path: stronger cells, different logic, a pipeline register (@sec-synth-opt), or a slower clock. A hold violation needs a longer shortest path or less skew, and the added delay must not break the setup check of the same path. Both repairs can use buffers, in opposite roles: a buffer that splits a large load, as `abc -constr` inserted in @sec-sequential-opensta, makes a slow path faster, while a delay cell in a short path only adds delay.
 
+@fig-sequential-timing-repair walks through the repairs of a hold violation after clock tree synthesis and of a setup violation, interactively in the HTML version of this book. With a single path from FF1 to FF2, the setup slack and the hold slack add up to $T - t_\text{su} - t_\text{hold} - 2 t_\text{unc}$, whatever the skew and the delay of the path. A repair of the path or of the skew can therefore only move slack from one check to the other. Only a longer clock period adds slack, and only to the setup check.
+
+{{< include /content/sequential/_fig_timing_repair.qmd >}}
+
 ::: {.callout-tip title="Exercise: Fix a Hold Violation"}
 All commands start in the folder `content/sequential/code/hold`. The netlist `shift.v` holds two flip-flops in a row, as in a shift register. The clock reaches `ff1` directly and `ff2` through four `buf_1` cells. The script `hold.tcl` propagates the clock through them and reports the hold and the setup check of the path from `ff1` to `ff2`.
 

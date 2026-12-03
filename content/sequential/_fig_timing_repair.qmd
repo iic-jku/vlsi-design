@@ -1,0 +1,462 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+::: {.content-visible when-format="html"}
+::: {#fig-sequential-timing-repair}
+
+```{=html}
+<!--| quarto-html-table-processing: none -->
+<style>
+/* Symbols in the TeX fonts of the book's equations: the files MathJax 3 loads itself, so the browser takes them from its cache.
+   Without a network they fall back to a serif. */
+@font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
+@font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-sequential-timing-repair { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
+#hrp-root {
+  --fg: #1b2330; --muted: #566174; --rule: #d6dce5; --soft: #f3f5f8;
+  --ok: #4a7a2c; --bad: #b04a46; --focus: #a65c00;
+  text-align: left; color: var(--fg);
+}
+body.quarto-dark #hrp-root {
+  --fg: #e3e8ef; --muted: #9ba6b6; --rule: #3a4656; --soft: #10141a;
+  --ok: #93c572; --bad: #f08a80; --focus: #f0b445;
+}
+#hrp-root * { box-sizing: border-box; }
+#hrp-root .hrp-stage-box { background: #ffffff; border: 1px solid var(--rule); border-radius: 10px; overflow-x: auto; }
+#hrp-root .hrp-stage { display: block; width: 100%; min-width: 560px; height: auto; }
+#hrp-root .hrp-stage text { font-family: Arial, Helvetica, sans-serif; }
+#hrp-root .hrp-card { margin-top: 10px; border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+#hrp-root .hrp-card > * { min-width: 0; }
+#hrp-root .hrp-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#hrp-root button { font: 600 0.9rem var(--bs-body-font-family, system-ui, sans-serif); color: var(--fg); background: var(--soft); border: 1px solid var(--rule); border-radius: 7px; padding: 5px 12px; cursor: pointer; line-height: 1.4; }
+#hrp-root button.hrp-primary { background: var(--fg); color: var(--soft); border-color: var(--fg); }
+#hrp-root button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+#hrp-root button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+#hrp-root .hrp-dots { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+#hrp-root .hrp-dots button { width: 26px; height: 26px; padding: 0; border-radius: 50%; font-size: 0.75rem; }
+#hrp-root .hrp-dots button[aria-current="step"] { background: var(--fg); color: var(--soft); border-color: var(--fg); }
+#hrp-root .hrp-group { font-size: 0.75rem; font-weight: 600; color: var(--muted); margin: 0 2px 0 6px; }
+#hrp-root .hrp-kicker { margin: 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#hrp-root .hrp-h { margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
+#hrp-root .hrp-body p { margin: 0; }
+#hrp-root .hrp-table-box { overflow-x: auto; }
+#hrp-root table { margin: 0; font-size: 0.9em; }
+#hrp-root .hrp-note p { margin: 0.25em 0 0; font-size: 0.9em; }
+#hrp-root .hrp-met { color: var(--ok); }
+#hrp-root .hrp-viol { color: var(--bad); }
+/* An italic symbol, scaled by about 1.1 to the x-height of the text as MathJax does, with an upright subscript */
+#hrp-root i { font-family: "Fig TeX Math", serif; font-style: italic; font-weight: normal; font-size: 1.1em; line-height: 0; }
+#hrp-root i + sub, #hrp-root i + sup { font-family: "Fig TeX Main", serif; line-height: 0; }
+</style>
+<div id="hrp-root">
+<div class="hrp-stage-box">
+<svg class="hrp-stage" viewBox="0 0 760 484" role="img" aria-label="Timing repair, step 1">
+<desc>Above, the circuit: the clock pin clk_i drives the clock pins of the flip-flops FF1 and FF2, directly before the layout and through a clock tree after it. Q of FF1 drives D of FF2, in the hold steps directly or through a delay cell, in the setup steps through the buffers u1 and u2, where u1 also drives 63 more inputs. Below, a timing diagram with the rows clk_i, clock and Q of FF1, clock, D and Q of FF2, with the shaded setup and hold window of FF2 and the uncertainty on both sides of it. Two arrows below the rows mark the setup slack and the hold slack, green when the check is met and red when it is violated.</desc>
+<g class="hrp-draw"></g>
+</svg>
+</div>
+<div class="hrp-card">
+<div class="hrp-nav">
+<button type="button" class="hrp-prev" aria-label="Back, previous step">← Back</button>
+<button type="button" class="hrp-next hrp-primary" aria-label="Next step">Next →</button>
+<button type="button" class="hrp-play" aria-pressed="false">Play</button>
+<div class="hrp-dots" role="group" aria-label="Steps"></div>
+</div>
+<div>
+<p class="hrp-kicker"></p>
+<p class="hrp-h"></p>
+<div class="hrp-body"></div>
+</div>
+<div class="hrp-table-box"></div>
+<div class="hrp-note"></div>
+</div>
+<p class="hrp-live visually-hidden" aria-live="polite"></p>
+<noscript>This figure needs JavaScript.</noscript>
+</div>
+<script>
+(() => {
+  // dfrbpq_1, typical corner, rising D and Q (tbl-sequential-params)
+  const tcq = 0.207, tsu = 0.127, thold = -0.072;
+  // dlygate4sd3_1, A rising to X rising, typical corner, with the slew and load of tbl-sequential-params
+  const tdly3 = 0.401;
+  // the path of the setup steps, Q of FF1 to a rising D of FF2: u1 as buf_1, as buf_4, and as buf_1 with a buf_8 for the 63 loads
+  const tlBuf1 = 0.824, tlBuf4 = 0.347, tlSplit = 0.151;
+  // the uncertainty of the SDC file of bs_reg
+  const tunc = 0.1;
+  const root = document.getElementById("hrp-root");
+  const $ = c => root.querySelector(".hrp-" + c);
+  const svg = $("stage");
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Every time is a multiple of 1 ps, so the verdict always matches the printed slack.
+  const ps = v => Math.round(v * 1000) / 1000;
+  const met = s => ps(s) >= 0;
+  const fmt = v => (ps(v) < 0 ? "−" : "") + Math.abs(ps(v)).toFixed(3);
+  const verdictText = s => met(s) ? "met" : "violated";
+  const sym = (b, s) => `<i>${b}</i><sub>${s}</sub>`;
+  const t = s => sym("t", s);
+  const code = s => `<code>${s}</code>`;
+  const L1 = sym("L", "1"), L2 = sym("L", "2");
+
+  // T: clock period. L1, L2: latency of FF1 and FF2. tl: logic delay from Q of FF1 to D of FF2. tree: clock tree built (1) or not yet (0).
+  // kind "short": FF1 drives FF2 directly, or through a delay cell when ins = 1. kind "fan": u1 drives u2 and 63 more inputs,
+  // through a buf_8 when ins = 1. Cells that a repair changed or added are drawn green.
+  const HOLD = "Hold repair", SETUP = "Setup repair";
+  const STEPS = [
+    {part: HOLD, T: 1, L1: 0, L2: 0, tl: 0, tree: 0, kind: "short", ins: 0,
+     title: "Before the layout: an ideal clock",
+     body: `After synthesis, the netlist has no clock tree yet. STA treats the clock as ideal, so its edge reaches FF1 and FF2 at the same time as the pin ${code("clk_i")}. FF1 launches ${code("b")} at the edge at time 0, and ${code("b")} reaches ${code("D")} of FF2 ${t("cq")} later, after the setup and hold window of FF2 (dark blue) has closed. FF2 captures ${code("a")}, as it should. The uncertainty ${t("unc")} (light blue) is the only margin that the hold check keeps for the skew of the future clock tree.`},
+    {part: HOLD, T: 1, L1: 0.1, L2: 0.55, tl: 0, tree: 1, kind: "short", ins: 0,
+     title: "After clock tree synthesis: the hold check fails",
+     body: `Clock tree synthesis has built the tree, and ${code("set_propagated_clock")} makes STA compute the latency of each flip-flop through it. In this example, the edge reaches FF1 after ${L1} = 0.100 ns and FF2 after ${L2} = 0.550 ns. This skew of 0.450 ns is far more than the margin of 0.1 ns, which still counts, because the SDC file sets it. Now ${code("b")} reaches ${code("D")} of FF2 before the window of the same edge opens, and FF2 captures ${code("b")} one cycle early (red), at the same edge as FF1. Every value passes both flip-flops at once. The setup slack grew by the same 0.450 ns.`},
+    {part: HOLD, T: 1, L1: 0.1, L2: 0.55, tl: tdly3, tree: 1, kind: "short", ins: 1, logic: code("dlygate4sd3_1"),
+     title: "Repair: a delay cell in the data path",
+     body: `The layout flow repairs the path after clock tree synthesis. It inserts ${code("dlygate4sd3_1")} (green) between FF1 and FF2, and the delay cell becomes the logic of the path: ${t("logic")} = 0.401 ns. Now ${code("b")} reaches ${code("D")} of FF2 after the window and the uncertainty, and FF2 captures ${code("a")} again. Either of the two smaller delay cells alone would be too short for a violation of 0.271 ns. The setup check pays for the repair: its slack shrinks by the same 0.401 ns.`},
+    {part: HOLD, T: 1, L1: 0.55, L2: 0.55, tl: 0, tree: 1, kind: "short", ins: 0,
+     title: "Or less skew",
+     body: `The other repair removes the cause. If the clock tree delays the clock of FF1 by the same 0.550 ns, both edges move together, and without a delay cell the slacks are those of the ideal clock again. Clock tree synthesis balances the latencies for that reason, but not between different clock trees, e.g., behind a clock divider. Either way, what the hold check gains, the setup check loses.`},
+    {part: SETUP, T: 1, L1: 0.55, L2: 0.55, tl: tlBuf1, tree: 1, kind: "fan", ins: 0, u1: "buf_1", logic: `${code("u1")} and ${code("u2")}`,
+     title: "A path that is too slow",
+     body: `The same balanced tree now clocks a path with logic. The buffer ${code("u1")}, a ${code("buf_1")}, drives 63 more inputs besides ${code("u2")}, and this load makes the path slow: ${t("logic")} = 0.824 ns. ${code("b")} reaches ${code("D")} of FF2 only after the next edge, so FF2 captures ${code("a")} there once more, one cycle late (red), and every later value as well. The hold check has far more slack than it needs.`},
+    {part: SETUP, T: 1, L1: 0.55, L2: 0.55, tl: tlBuf4, tree: 1, kind: "fan", ins: 0, u1: "buf_4", logic: `${code("u1")} and ${code("u2")}`,
+     title: "Repair: a stronger cell",
+     body: `After clock tree synthesis, the layout flow also enlarges cells on paths that violate setup. With a ${code("buf_4")} (green) in place of the ${code("buf_1")}, the large load costs much less time: ${t("logic")} = 0.347 ns, and the setup check is met. The hold check pays: on a single path, its slack shrinks by the same 0.477 ns that the setup check gains.`},
+    {part: SETUP, T: 1, L1: 0.55, L2: 0.55, tl: tlSplit, tree: 1, kind: "fan", ins: 1, u1: "buf_1", logic: `${code("u1")} and ${code("u2")}`,
+     title: "Repair: a buffer splits the load",
+     body: `Instead of a larger ${code("u1")}, a ${code("buf_8")} (green) takes over the 63 other inputs, and the ${code("buf_1")} drives only ${code("u2")} and the new buffer. The path no longer sees the large load: ${t("logic")} = 0.151 ns. This buffer makes the path faster, while the delay cell of step 3 only added delay. The 63 other inputs now get the edge through both buffers, later than before, which counts on their own paths.`},
+    {part: SETUP, T: 1.4, L1: 0.55, L2: 0.55, tl: tlBuf1, tree: 1, kind: "fan", ins: 0, u1: "buf_1", logic: `${code("u1")} and ${code("u2")}`,
+     title: "Or a slower clock",
+     body: `Back to the slow path of step 5, now with a period of 1.4 ns instead of 1 ns, i.e., about 714 MHz instead of 1 GHz. The next edge moves away, and the setup check is met. The hold check does not change, because it compares the same edge at both flip-flops. A slower clock is the only repair that adds slack instead of moving it, and only to the setup check. Different logic and a pipeline register shorten the path, as in steps 6 and 7.`}
+  ];
+
+  function check(p) {
+    const arr = p.L1 + tcq + p.tl;
+    const setupReq = p.T + p.L2 - tsu - tunc, holdReq = p.L2 + thold + tunc;
+    return {arr, setupReq, holdReq, setupSlack: setupReq - arr, holdSlack: arr - holdReq};
+  }
+
+  // Symbols in the SVG, 1.17 times the Arial text around them, with an upright subscript; dy applies only to characters.
+  const TI = `font-family="'Fig TeX Math', serif" font-style="italic"`, TM = `font-family="'Fig TeX Main', serif"`;
+  const svgSym = (b, s, rest) => `<tspan ${TI} font-size="117%">${b}</tspan><tspan ${TM} dy="3" font-size="85%">${s}</tspan><tspan dy="-3">${rest || "​"}</tspan>`;
+
+  function draw(p) {
+    const chk = check(p), T = p.T;
+    const A = -0.3, B = 2.25;                       // time axis in ns
+    const W = 760, X0 = 92, X1 = 748, H = 22;
+    const xs = v => X0 + (v - A) / (B - A) * (X1 - X0);
+    const BLUE = "#6c8ebf", RED = "#b85450", GREEN = "#4a7a2c", GRAY = "#a6a6a6";
+    const NEWF = "#d5e8d4", NEWS = "#82b366";       // cells that a repair changed or added
+    const pts = q => q.map(r => r[0].toFixed(1) + "," + r[1].toFixed(1)).join(" ");
+    const line = (xa, ya, xb, yb, col, dash, w) =>
+      `<line x1="${xa.toFixed(1)}" y1="${ya.toFixed(1)}" x2="${xb.toFixed(1)}" y2="${yb.toFixed(1)}" stroke="${col}" stroke-width="${w || 1}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
+    const text = (x, y, s, anchor, col, size, extra) =>
+      `<text x="${x.toFixed(1)}" y="${y}" text-anchor="${anchor || "middle"}" fill="${col || "black"}" font-size="${size || 12}"${extra || ""}>${s}</text>`;
+    const mono = s => `<tspan font-family="Consolas, 'Courier New', monospace">${s}</tspan>`;
+    const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="2.6" fill="black"/>`;
+    const fade = (a, g) => a <= 0 ? "" : a >= 1 ? g : `<g opacity="${a.toFixed(2)}">${g}</g>`;
+    let s = `<defs><pattern id="hrp-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
+            `<line x1="0" y1="0" x2="0" y2="6" stroke="black" stroke-width="1"/></pattern></defs>`;
+    s += `<rect x="0" y="0" width="${W}" height="484" fill="white"/>`;
+
+    // ---- circuit ----
+    const ff = (x, name) => {
+      let g = `<rect x="${x}" y="14" width="70" height="70" fill="#dae8fc" stroke="${BLUE}" stroke-width="1.4"/>`;
+      g += text(x + 35, 56, name, "middle", "black", 13, ` font-weight="bold"`);
+      g += text(x + 6, 36, "D", "start", "black", 11) + text(x + 64, 36, "Q", "end", "black", 11);
+      g += `<polyline points="${pts([[x, 60], [x + 9, 66], [x, 72]])}" fill="none" stroke="black" stroke-width="1"/>`;
+      return g;
+    };
+    // a buffer pointing right with its input at (x, y), or pointing down with its input at (x, y), with its cell name (and instance)
+    const bufR = (x, y, name, inst, isNew) =>
+      `<polygon points="${pts([[x, y - 11], [x, y + 11], [x + 26, y]])}" fill="${isNew ? NEWF : "white"}" stroke="${isNew ? NEWS : "black"}" stroke-width="1.3"/>` +
+      text(x + 11, y + 25, mono(name), "middle", "black", 10) + text(x + 11, y + 37, mono(inst), "middle", "#555555", 10);
+    const bufD = (x, y, name) =>
+      `<polygon points="${pts([[x - 10, y], [x + 10, y], [x, y + 22]])}" fill="${NEWF}" stroke="${NEWS}" stroke-width="1.3"/>` +
+      text(x + 14, y + 14, mono(name), "start", "black", 10);
+    const W1 = "black";
+    s += line(222, 32, 250, 32, W1, "", 1.2) + ff(250, "FF1") + ff(560, "FF2") + line(630, 32, 658, 32, W1, "", 1.2);
+    if (p.kind === "short") {
+      // FF1 drives FF2 directly, or through the delay cell as it fades in
+      s += fade(1 - p.ins, line(320, 32, 560, 32, W1, "", 1.2));
+      let g = line(320, 32, 390, 32, W1, "", 1.2) + line(500, 32, 560, 32, W1, "", 1.2);
+      g += `<rect x="390" y="20" width="110" height="24" fill="${NEWF}" stroke="${NEWS}" stroke-width="1.4"/>`;
+      g += text(445, 36, mono("dlygate4sd3_1"), "middle", "black", 11);
+      s += fade(p.ins, g);
+      if (p.tl > 0.0005) s += text(445, 12, svgSym("t", "logic", ` = ${fmt(p.tl)} ns`), "middle", "black", 12);
+    } else {
+      // u1 drives u2 and 63 more inputs, directly or through a buf_8 as it fades in
+      s += line(320, 32, 336, 32, W1, "", 1.2) + bufR(336, 32, p.u1, "u1", p.u1 !== "buf_1");
+      s += line(362, 32, 486, 32, W1, "", 1.2) + dot(424, 32) + bufR(486, 32, "buf_1", "u2", false) + line(512, 32, 560, 32, W1, "", 1.2);
+      s += fade(1 - p.ins, line(424, 32, 424, 80, W1, "", 1.2));
+      s += fade(p.ins, line(424, 32, 424, 50, W1, "", 1.2) + bufD(424, 50, "buf_8") + line(424, 72, 424, 80, W1, "", 1.2));
+      s += `<rect x="376" y="80" width="96" height="20" fill="#f4f4f4" stroke="${GRAY}" stroke-width="1"/>` + text(424, 94, "63 more inputs", "middle", "black", 10.5);
+      s += text(424, 12, svgSym("t", "logic", ` = ${fmt(p.tl)} ns`), "middle", "black", 12);
+    }
+    // clock: pin, the tree (dashed outline while there is none), and one branch to each flip-flop
+    s += text(14, 114, mono("clk_i"), "start", "black", 12) + line(56, 110, 100, 110, W1, "", 1.2);
+    const tree = p.tree > 0.5;
+    s += `<rect x="100" y="96" width="74" height="28" fill="${tree ? "#fff2cc" : "white"}" stroke="${tree ? "#d6b656" : GRAY}" stroke-width="1.4"${tree ? "" : ` stroke-dasharray="4 3"`}/>`;
+    s += text(137, 114, tree ? "clock tree" : "none yet", "middle", tree ? "black" : "#666666", 11);
+    s += line(174, 103, 210, 103, W1, "", 1.2) + line(210, 103, 210, 66, W1, "", 1.2) + line(210, 66, 250, 66, W1, "", 1.2);
+    s += line(174, 117, 530, 117, W1, "", 1.2) + line(530, 117, 530, 66, W1, "", 1.2) + line(530, 66, 560, 66, W1, "", 1.2);
+    s += text(285, 102, svgSym("L", "1", ` = ${fmt(p.L1)} ns`), "middle", "black", 12);
+    s += text(595, 102, svgSym("L", "2", ` = ${fmt(p.L2)} ns`), "middle", "black", 12);
+
+    // ---- timing diagram ----
+    const yPin = 150, yC1 = 186, yQ1 = 222, yC2 = 266, yD2 = 302, yQ2 = 338, ySetup = 384, yHold = 420, yAxis = 452;
+    const letter = k => "abcdefghijklmnopqrstuvwxyz"[((k + 1) % 26 + 26) % 26];   // a at edge -1, b at edge 0
+    const kLo = -4, kHi = 3;
+
+    // Segments of a bus row from its changes [{s, e, v, w}]: unknown during [s, e], then value v (w: wrong value).
+    // v === null marks an undefined value, drawn hatched.
+    function segments(init, changes) {
+      const raw = [];
+      let at = -Infinity, v = init, w = false;
+      for (const c of changes) {
+        if (c.s >= at) raw.push({t0: at, t1: c.s, v, w}, {t0: c.s, t1: c.e, v: null});
+        else raw[raw.length - 1].t1 = Math.max(raw[raw.length - 1].t1, c.e);
+        at = Math.max(at, c.e);
+        v = c.v; w = !!c.w;
+      }
+      raw.push({t0: at, t1: Infinity, v, w});
+      const segs = [];
+      for (const g of raw) {
+        if (g.t1 - g.t0 < 1e-9) continue;
+        const last = segs[segs.length - 1];
+        if (last && last.v === null && g.v === null) last.t1 = g.t1;
+        else segs.push(Object.assign({}, g));
+      }
+      return segs;
+    }
+    function bus(segs, yt) {
+      const yb = yt + H, ym = yt + H / 2;
+      let g = "";
+      for (const sg of segs) {
+        if (sg.t1 <= A || sg.t0 >= B) continue;
+        const openL = sg.t0 <= A, openR = sg.t1 >= B;
+        const xa = xs(Math.max(sg.t0, A)), xb = xs(Math.min(sg.t1, B)), w = xb - xa;
+        const ra = openL ? 0 : Math.min(4, w / 2), rb = openR ? 0 : Math.min(4, w / 2);
+        const top = [openL ? [xa, yt] : [xa, ym], [xa + ra, yt], [xb - rb, yt], openR ? [xb, yt] : [xb, ym]];
+        const bot = [openL ? [xa, yb] : [xa, ym], [xa + ra, yb], [xb - rb, yb], openR ? [xb, yb] : [xb, ym]];
+        const poly = top.concat(bot.slice().reverse());
+        if (sg.v === null) g += `<polygon points="${pts(poly)}" fill="url(#hrp-hatch)" stroke="none"/>`;
+        else if (sg.w) g += `<polygon points="${pts(poly)}" fill="#f8cecc" stroke="none"/>`;
+        g += `<polyline points="${pts(top)}" fill="none" stroke="black" stroke-width="1.2"/>`;
+        g += `<polyline points="${pts(bot)}" fill="none" stroke="black" stroke-width="1.2"/>`;
+        if (sg.v && w > 18) g += text((xa + xb) / 2, ym + 4, sg.v, "middle", sg.w ? RED : "black", 12, sg.w ? ` font-weight="bold"` : "");
+      }
+      return g;
+    }
+    function clock(off, yt) {
+      const ph = v => (((v - off) % T) + T) % T;
+      let lvl = ph(A) < T / 2 ? yt : yt + H;
+      const q = [[xs(A), lvl]];
+      for (let k = Math.floor((A - off) / T); k * T + off < B; k++) {
+        for (const te of [k * T + off, k * T + off + T / 2]) {
+          if (te <= A || te >= B) continue;
+          const nl = ph(te + 1e-9) < T / 2 ? yt : yt + H;
+          q.push([xs(te) - 1.5, lvl], [xs(te) + 1.5, nl]);
+          lvl = nl;
+        }
+      }
+      q.push([xs(B), lvl]);
+      return `<polyline points="${pts(q)}" fill="none" stroke="black" stroke-width="1.2"/>`;
+    }
+    function arrow(ta, tb, y, col, label) {
+      const xa = xs(Math.min(ta, tb)), xb = xs(Math.max(ta, tb));
+      let g = line(xa, y, xb, y, col, "", 1.4);
+      if (xb - xa > 12) {
+        g += `<polygon points="${pts([[xa, y], [xa + 7, y - 3.5], [xa + 7, y + 3.5]])}" fill="${col}"/>`;
+        g += `<polygon points="${pts([[xb, y], [xb - 7, y - 3.5], [xb - 7, y + 3.5]])}" fill="${col}"/>`;
+      }
+      const xl = Math.min(Math.max((xa + xb) / 2, X0 + 60), X1 - 60);
+      return g + text(xl, y + 16, label, "middle", col, 12, ` stroke="white" stroke-width="4" paint-order="stroke"`);
+    }
+
+    // FF1 launches letter(k) at its edge k, and D of FF2 follows Q of FF1 t_logic later.
+    const q1 = [], d2 = [];
+    for (let k = kLo; k <= kHi; k++) {
+      const c = k * T + p.L1 + tcq;
+      q1.push({s: c, e: c, v: letter(k)});
+      d2.push({s: c + p.tl, e: c + p.tl, v: letter(k)});
+    }
+    const d2Segs = segments(letter(kLo - 1), d2);
+    // FF2 captures at its edge k what D held over the whole window, else Q is undefined. It should capture letter(k - 1).
+    const q2 = [];
+    for (let k = kLo; k <= kHi; k++) {
+      const c = k * T + p.L2;
+      const g = d2Segs.find(sg => sg.v !== null && sg.t0 <= c - tsu + 1e-9 && sg.t1 >= c + thold - 1e-9);
+      q2.push({s: c + tcq, e: c + tcq, v: g ? g.v : null, w: g ? g.v !== letter(k - 1) : false});
+    }
+
+    const sCol = met(chk.setupSlack) ? GREEN : RED, hCol = met(chk.holdSlack) ? GREEN : RED;
+    // setup and hold window of FF2 at each of its edges (dark), with the uncertainty on both sides (light)
+    for (let k = kLo; k <= kHi; k++) {
+      const c = k * T + p.L2;
+      const band = (ta, tb, fill) => {
+        if (tb <= A || ta >= B) return "";
+        const xa = xs(Math.max(ta, A)), xb = xs(Math.min(tb, B));
+        return `<rect x="${xa.toFixed(1)}" y="${yD2 - 4}" width="${(xb - xa).toFixed(1)}" height="${H + 8}" fill="${fill}"/>`;
+      };
+      s += band(c - tsu - tunc, c - tsu, "#e6eef9") + band(c + thold, c + thold + tunc, "#e6eef9") + band(c - tsu, c + thold, "#b9cff0");
+    }
+    // clock edges: at the pin (light), at FF1 and at FF2
+    for (let k = -1; k * T < B; k++) {
+      if (k * T > A) s += line(xs(k * T), yPin - 4, xs(k * T), yC2 + H + 4, "#cccccc", "2 3");
+      if (k * T + p.L1 > A && k * T + p.L1 < B) s += line(xs(k * T + p.L1), yC1 - 4, xs(k * T + p.L1), yQ1 + H + 4, GRAY, "4 3");
+      if (k * T + p.L2 > A && k * T + p.L2 < B) s += line(xs(k * T + p.L2), yC2 - 4, xs(k * T + p.L2), yQ2 + H + 4, GRAY, "4 3");
+    }
+    const guides = [[chk.arr, ySetup, sCol], [chk.setupReq, ySetup, sCol], [chk.arr, yHold, hCol], [chk.holdReq, yHold, hCol]];
+    for (const [v, y, col] of guides) s += line(xs(v), yD2 + H, xs(v), y, col, "2 2");
+    s += clock(0, yPin) + clock(p.L1, yC1) + bus(segments(letter(kLo - 1), q1), yQ1);
+    s += clock(p.L2, yC2) + bus(d2Segs, yD2) + bus(segments(letter(kLo - 2), q2), yQ2);
+    // latencies at the edge at time 0
+    const lat = (L, y, n) => {
+      if (L < 0.04) return "";
+      const xa = xs(0), xb = xs(L), ym = y + H / 2;
+      let g = line(xa + 1, ym, xb - 3, ym, "#555555", "", 1);
+      g += `<polygon points="${pts([[xb - 2, ym], [xb - 8, ym - 3], [xb - 8, ym + 3]])}" fill="#555555"/>`;
+      return g + text(xa - 4, ym + 4, svgSym("L", n), "end", "#555555", 12);
+    };
+    s += lat(p.L1, yC1, "1") + lat(p.L2, yC2, "2");
+    s += arrow(chk.arr, chk.setupReq, ySetup, sCol, `${fmt(chk.setupSlack)} ns, ${verdictText(chk.setupSlack)}`);
+    s += arrow(chk.holdReq, chk.arr, yHold, hCol, `${fmt(chk.holdSlack)} ns, ${verdictText(chk.holdSlack)}`);
+    for (const [name, y] of [[mono("clk_i"), yPin], ["FF1 CLK", yC1], ["FF1 Q", yQ1], ["FF2 CLK", yC2], ["FF2 D", yD2], ["FF2 Q", yQ2]])
+      s += text(X0 - 10, y + H / 2 + 4, name, "end", "black", 13);
+    s += text(X0 - 10, ySetup + 4, "setup slack", "end", sCol, 13) + text(X0 - 10, yHold + 4, "hold slack", "end", hCol, 13);
+    s += line(X0, yAxis, X1, yAxis, "black", "", 1);
+    for (let v = 0; v <= B + 1e-9; v += 0.5) {
+      s += line(xs(v), yAxis, xs(v), yAxis + 4, "black", "", 1);
+      s += text(xs(v), yAxis + 17, fmt(v).replace(/\.?0+$/, "") || "0", "middle", "black", 11);
+    }
+    s += text(X0 - 10, yAxis + 17, "time (ns)", "end", "black", 12);
+    return s;
+  }
+
+  function readout(st) {
+    const c = check(st);
+    const verdict = v => `<span class="${met(v) ? "hrp-met" : "hrp-viol"}"><b>${fmt(v)} ns</b>, ${verdictText(v)}</span>`;
+    const arr = `${L1} + ${t("cq")} + ${t("logic")} = ${fmt(c.arr)} ns`;
+    $("table-box").innerHTML = `<table class="table table-sm">
+      <thead><tr><th>Check</th><th>Arrival time</th><th>Required time</th><th>Slack</th></tr></thead>
+      <tbody>
+        <tr><td>Setup</td><td>${arr}</td><td><i>T</i> + ${L2} &minus; ${t("su")} &minus; ${t("unc")} = ${fmt(c.setupReq)} ns</td><td>${verdict(c.setupSlack)}</td></tr>
+        <tr><td>Hold</td><td>${arr}</td><td>${L2} + ${t("hold")} + ${t("unc")} = ${fmt(c.holdReq)} ns</td><td>${verdict(c.holdSlack)}</td></tr>
+      </tbody>
+    </table>`;
+    $("note").innerHTML =
+      `<p><i>T</i> = ${fmt(st.T)} ns, ${L1} = ${fmt(st.L1)} ns, ${L2} = ${fmt(st.L2)} ns, skew ${t("skew")} = ${L2} &minus; ${L1} = ${fmt(st.L2 - st.L1)} ns, ` +
+      `${t("logic")} = ${st.tl ? `${fmt(st.tl)} ns (${st.logic})` : "0 (no logic)"}.</p>` +
+      `<p>Setup slack + hold slack = <i>T</i> &minus; ${t("su")} &minus; ${t("hold")} &minus; 2${t("unc")} = ${fmt(st.T - tsu - thold - 2 * tunc)} ns. ` +
+      `With a single path from FF1 to FF2, a repair of the path or of the skew only moves slack from one check to the other, and only the clock period changes the sum.</p>` +
+      `<p>Fixed: ${t("cq")} = ${fmt(tcq)} ns, ${t("su")} = ${fmt(tsu)} ns, ${t("hold")} = ${fmt(thold)} ns, ${t("unc")} = ${fmt(tunc)} ns.</p>`;
+    return c;
+  }
+
+  const KEYS = ["T", "L1", "L2", "tl", "ins"];
+  let shown = null, anim = 0;
+  function render(p) {
+    shown = p;
+    $("draw").innerHTML = draw(p);
+  }
+  // Moves the diagram from the shown state to the step's state, edges and arrival time sliding along. Within one kind of
+  // path, the delay cell or the buf_8 fades in or out. A new kind of path appears at once, in its final form.
+  function animateTo(st) {
+    cancelAnimationFrame(anim);
+    if (!shown || reduced) { render(st); return; }
+    const from = Object.assign({}, shown), t0 = performance.now(), dur = 900;
+    const ease = u => u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    const frame = now => {
+      const u = Math.min(1, (now - t0) / dur), e = ease(u);
+      const p = Object.assign({}, st);
+      for (const k of KEYS) p[k] = from[k] + (st[k] - from[k]) * e;
+      if (from.kind !== st.kind) p.ins = st.ins;
+      render(u < 1 ? p : st);
+      if (u < 1) anim = requestAnimationFrame(frame);
+    };
+    anim = requestAnimationFrame(frame);
+  }
+
+  // step buttons in two groups, one per part
+  const dots = $("dots");
+  STEPS.forEach((st, k) => {
+    if (k === 0 || STEPS[k - 1].part !== st.part) {
+      const g = document.createElement("span");
+      g.className = "hrp-group";
+      g.textContent = st.part.split(" ")[0];
+      g.setAttribute("aria-hidden", "true");
+      dots.appendChild(g);
+    }
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = k + 1;
+    b.dataset.n = k + 1;
+    b.setAttribute("aria-label", `Step ${k + 1}, ${st.part.toLowerCase()}: ${st.title}`);
+    b.addEventListener("click", () => { stopPlay(); go(k + 1); });
+    dots.appendChild(b);
+  });
+
+  let cur = 0;
+  function go(n) {
+    n = Math.max(1, Math.min(STEPS.length, n));
+    if (n === cur) return;
+    cur = n;
+    const st = STEPS[n - 1];
+    $("kicker").textContent = `Step ${n} of ${STEPS.length} · ${st.part}`;
+    $("h").textContent = st.title;
+    $("body").innerHTML = `<p>${st.body}</p>`;
+    const c = readout(st);
+    animateTo(st);
+    const slacks = `Setup slack ${fmt(c.setupSlack)} ns, ${verdictText(c.setupSlack)}. Hold slack ${fmt(c.holdSlack)} ns, ${verdictText(c.holdSlack)}.`;
+    svg.setAttribute("aria-label", `Timing repair, step ${n} of ${STEPS.length}, ${st.part.toLowerCase()}: ${st.title}. ${slacks}`);
+    $("live").textContent = `Step ${n}, ${st.part.toLowerCase()}: ${st.title}. ${$("body").textContent} ${slacks}`;
+    // aria-disabled instead of disabled, so a focused button keeps the focus at the first and last step
+    $("prev").setAttribute("aria-disabled", n === 1);
+    $("next").setAttribute("aria-disabled", n === STEPS.length);
+    for (const b of dots.querySelectorAll("button")) {
+      if (+b.dataset.n === n) b.setAttribute("aria-current", "step");
+      else b.removeAttribute("aria-current");
+    }
+  }
+
+  let playTimer = null;
+  function stopPlay() {
+    if (playTimer) clearInterval(playTimer);
+    playTimer = null;
+    $("play").textContent = "Play";
+    $("play").setAttribute("aria-pressed", "false");
+  }
+  $("play").addEventListener("click", () => {
+    if (playTimer) { stopPlay(); return; }
+    if (cur === STEPS.length) go(1);
+    $("play").textContent = "Pause";
+    $("play").setAttribute("aria-pressed", "true");
+    playTimer = setInterval(() => { go(cur + 1); if (cur >= STEPS.length) stopPlay(); }, 9000);
+  });
+  const off = b => b.getAttribute("aria-disabled") === "true";
+  $("prev").addEventListener("click", ev => { if (off(ev.currentTarget)) return; stopPlay(); go(cur - 1); });
+  $("next").addEventListener("click", ev => { if (off(ev.currentTarget)) return; stopPlay(); go(cur + 1); });
+  // arrow keys only while the figure has the focus, so the book page keeps its own keys
+  root.addEventListener("keydown", ev => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (ev.key === "ArrowRight") { stopPlay(); go(cur + 1); ev.preventDefault(); }
+    else if (ev.key === "ArrowLeft") { stopPlay(); go(cur - 1); ev.preventDefault(); }
+  });
+  go(1);
+})();
+</script>
+```
+
+Interactive walk through the repair of a hold violation after clock tree synthesis (steps 1 to 4) and of a setup violation (steps 5 to 8). FF1 launches `b` at the clock edge at time 0, and FF2 must capture the old value `a` at the same edge (hold check) and `b` at the next one (setup check). Step through it with the buttons, or with the arrow keys once a button has the focus. In every step, the flip-flops have the values of `dfrbpq_1` for a rising `D` and `Q` from @tbl-sequential-params, and the clock has the uncertainty of 0.1 ns of @sec-sequential-sdc. The clock tree of steps 2 to 8 is an example. In the hold steps, the path has no logic, as in a shift register, and `dlygate4sd3_1` delays a rising edge by 0.401 ns in the typical corner, with the slew and load of @tbl-sequential-params. In the setup steps, OpenSTA gives 0.824, 0.347, and 0.151 ns from `Q` of FF1 to a rising `D` of FF2 in the typical corner, with `u1` a `buf_1`, a `buf_4`, and a `buf_1` with a `buf_8` for the 63 other inputs, which are `inv_1`. Cells that a repair changed or added are green. The setup and hold window of FF2 is dark blue, the uncertainty on both sides of it light blue. The setup check of an edge is met when `D` changes before the light band on the left of its window, the hold check when `D` changes after the light band on the right. A red value in `Q` of FF2 was captured in the wrong cycle, one cycle early in the hold steps and one cycle late in the setup steps.
+:::
+:::
+
+::: {.content-visible unless-format="html"}
+::: {#fig-sequential-timing-repair}
+The interactive walk through is part of the HTML version of this book: <https://iic-jku.github.io/vlsi-design/vlsi.html#fig-sequential-timing-repair>.
+
+Interactive walk through the repair of a hold violation after clock tree synthesis, with a delay cell or with less skew, and of a setup violation, with a stronger cell, a buffer, or a slower clock, with the setup and hold slack of each step.
+:::
+:::

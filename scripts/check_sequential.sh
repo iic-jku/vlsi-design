@@ -313,4 +313,84 @@ must "borrow figure: t_DQ, t_GQ, setup of dllrq_1 as in its caption" \
 check "dllrq_1: D to Q, GATE_N to Q, setup, D and Q rising" \
   "$(dc latch_params.log 'Latch D to Q' 1) $(dc latch_params.log 'Latch En to Q' 1) $(dc latch_params.log setup 1) " "$cap"
 
+echo "== Timing repair figure"
+cd "$S/hold"
+cat > dly_cells.v << 'EOF'
+module dly_cells (input a_i, output x1_o, output x2_o, output x3_o);
+  sg13cmos5l_dlygate4sd1_1 d1 (.A(a_i), .X(x1_o));
+  sg13cmos5l_dlygate4sd2_1 d2 (.A(a_i), .X(x2_o));
+  sg13cmos5l_dlygate4sd3_1 d3 (.A(a_i), .X(x3_o));
+endmodule
+EOF
+# The slew and load of tbl-sequential-params
+cat > dly_cells.tcl << EOF
+read_liberty $LIB
+read_verilog dly_cells.v
+link_design dly_cells
+set_input_transition 0.1 [get_ports a_i]
+set_load 0.005 [all_outputs]
+foreach n {1 2 3} { report_dcalc -from d\$n/A -to d\$n/X -digits 3 }
+EOF
+sta -no_init -exit dly_cells.tcl > dly_cells.log 2>&1
+must "dly_cells.tcl: OpenSTA exit status" "$?" "0"
+# The path of the setup steps: u1 drives u2 and 63 inv_1, as buf_1, as
+# buf_4, and as buf_1 with a buf_8 that drives the inv_1
+for v in buf_1 buf_4 split; do
+  {
+    echo "module su (input clk_i, input d_i, output q_o);"
+    echo "  wire q1, n1, n2, n3;"
+    echo "  sg13cmos5l_dfrbpq_1 ff1 (.CLK(clk_i), .D(d_i), .RESET_B(1'b1), .Q(q1));"
+    if [ "$v" = split ]; then
+      echo "  sg13cmos5l_buf_1 u1 (.A(q1), .X(n1));"
+      echo "  sg13cmos5l_buf_8 ub (.A(n1), .X(n2));"
+      load=n2
+    else
+      echo "  sg13cmos5l_$v u1 (.A(q1), .X(n1));"
+      load=n1
+    fi
+    for i in $(seq 1 63); do echo "  wire o$i; sg13cmos5l_inv_1 l$i (.A($load), .Y(o$i));"; done
+    echo "  sg13cmos5l_buf_1 u2 (.A(n1), .X(n3));"
+    echo "  sg13cmos5l_dfrbpq_1 ff2 (.CLK(clk_i), .D(n3), .RESET_B(1'b1), .Q(q_o));"
+    echo "endmodule"
+  } > su_$v.v
+  cat > su_$v.tcl << EOF
+read_liberty $LIB
+read_verilog su_$v.v
+link_design su
+create_clock -name clk -period 1 [get_ports clk_i]
+set_clock_transition 0.1 [get_clocks clk]
+set_input_delay 0 -clock clk [get_ports d_i]
+set_input_transition 0.1 [get_ports d_i]
+set_output_delay 0 -clock clk [all_outputs]
+set_load 0.005 [all_outputs]
+report_checks -path_delay max -rise_to [get_pins ff2/D] -digits 3
+EOF
+  sta -no_init -exit su_$v.tcl > su_$v.log 2>&1
+  must "su_$v.tcl: OpenSTA exit status" "$?" "0"
+done
+tlogic() {  # tlogic <log>: arrival at D of ff2 minus arrival at Q of ff1
+  awk '/ ff1\/Q / {q = $(NF-3)} / ff2\/D / && !d {d = $(NF-3)} END {printf "%.3f ", d - q}' "$1"
+}
+# The figure computes with copies of the cell values. On any image, they
+# must equal what the book prints: dfrbpq_1 in tbl-sequential-params,
+# the delay cell and the setup paths in the caption of the figure.
+fig=$W/content/sequential/_fig_timing_repair.qmd
+must "timing repair figure: t_cq, t_su, t_hold of dfrbpq_1 as in the table" \
+  "$(sed -n 's/^ *const tcq = \([0-9.]*\), tsu = \([0-9.]*\), thold = -\([0-9.]*\);.*/\1 \2 \3/p' "$fig")" \
+  "$(row 'clock-to-output delay, `Q` rising') $(row 'setup time, `D` rising / falling') $(row 'hold time, `D` rising / falling')"
+dly3=$(grep -oE 'dlygate4sd3_1` delays a rising edge by [0-9.]+ ns' "$fig" | grep -oE '[0-9]+\.[0-9]+')
+must "timing repair figure: delay of dlygate4sd3_1 as in its caption" \
+  "$(sed -n 's/^ *const tdly3 = \([0-9.]*\);.*/\1/p' "$fig")" "$dly3"
+su=$(grep -oE 'OpenSTA gives [0-9.]+, [0-9.]+, and [0-9.]+ ns' "$fig" | grep -oE '[0-9]+\.[0-9]+' | tr '\n' ' ')
+must "timing repair figure: setup paths as in its caption" \
+  "$(sed -n 's/^ *const tlBuf1 = \([0-9.]*\), tlBuf4 = \([0-9.]*\), tlSplit = \([0-9.]*\);.*/\1 \2 \3 /p' "$fig")" "$su"
+check "delay cells sd1, sd2, sd3: X rising, X falling" \
+  "$(grep '^Delay = ' dly_cells.log | awk '{print $3}' | tr '\n' ' ')" "0.162 0.185 0.217 0.243 $dly3 0.418 "
+check "setup paths: u1 buf_1, buf_4, buf_1 with buf_8" "$(tlogic su_buf_1.log)$(tlogic su_buf_4.log)$(tlogic su_split.log)" "$su"
+check "hold slack after CTS in the figure" "$(awk 'BEGIN {printf "%.3f", 0.100 + 0.207 - (0.550 - 0.072 + 0.1)}')" "-0.271"
+check "setup slack of the slow path at 1 ns and 1.4 ns" \
+  "$(awk 'BEGIN {printf "%.3f %.3f", 1 - 0.127 - 0.1 - 0.207 - 0.824, 1.4 - 0.127 - 0.1 - 0.207 - 0.824}')" "-0.258 0.142"
+check "setup plus hold slack in the figure at 1 ns and 1.4 ns" \
+  "$(awk 'BEGIN {printf "%.3f %.3f", 1 - 0.127 + 0.072 - 2 * 0.1, 1.4 - 0.127 + 0.072 - 2 * 0.1}')" "0.745 1.145"
+
 finish
