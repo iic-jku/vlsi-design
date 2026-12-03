@@ -183,7 +183,7 @@ The setup condition of @sec-sequential-path gives a register-to-register path th
 
 $$T_\text{min} = t_\text{cq} + \frac{t_\text{logic,max}}{k} + t_\text{su} - t_\text{skew} + t_\text{unc}.$$
 
-The pipeline delivers one result per clock cycle at a higher clock frequency, i.e., a higher **throughput**, but every result appears $k - 1$ cycles later than without the pipeline, i.e., the **latency** grows. The price is the pipeline registers, their area and their clock power (@sec-synth-opt-power). The overhead $t_\text{cq} + t_\text{su} + t_\text{unc}$ of each stage limits the gain: with the values of @tbl-sequential-params and an uncertainty of 0.1 ns, no stage can be clocked with a period below about 0.43 ns.
+The pipeline delivers one result per clock cycle at a higher clock frequency, i.e., a higher **throughput**, but every result appears $k - 1$ cycles later than without the pipeline, i.e., the **latency** grows. The price is the pipeline registers, their area and their clock power (@sec-synth-opt-power). The overhead $t_\text{cq} + t_\text{su} + t_\text{unc}$ of each stage limits the gain: with the values of @tbl-sequential-params and an uncertainty of 0.1 ns, no stage can be clocked with a period below about 0.43 ns, i.e., above a maximum clock frequency $f_\text{max} = 1/T_\text{min}$ of about 2.3 GHz.
 
 {{< include /content/synth_opt/_fig_pipeline.qmd >}}
 
