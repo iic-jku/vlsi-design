@@ -77,8 +77,9 @@ with sd.Drawing(canvas='svg') as d:
     y0 = -6.0
     elm.Label().at((-0.6, y0 + 1.6)).label('(b)', halign='left', color='black')
     dl, ql, gl = box(1.6, 'latch', y=y0, clk_bubble=True)
-    elm.Label().at((0.0, dl[1] + 0.3)).label('en', halign='left', color='black')
-    flow.Arrow().at((0.0, dl[1])).to(dl)
+    XIN = -0.4   # where en and clk start, so the label en clears the dashed box at the deck font
+    elm.Label().at((XIN, dl[1] + 0.3)).label('en', halign='left', color='black')
+    flow.Arrow().at((XIN, dl[1])).to(dl)
     df, qf, cf = box(8.2, 'flip-flop', y=y0)
     # output level with the clock pin of the flip-flop, so gclk runs straight
     a = logic.And(inputs=2).right().scale(0.8).anchor('out').at((5.68, cf[1]))
@@ -86,8 +87,8 @@ with sd.Drawing(canvas='svg') as d:
     flow.Line().at((3.6, ql[1])).to((3.6, a.in1[1]))
     flow.Line().at((3.6, a.in1[1])).to(a.in1)
     yk = y0 - 1.9
-    elm.Label().at((0.0, yk + 0.3)).label('clk', halign='left', color='black')
-    flow.Line().at((0.0, yk)).to((3.6, yk)).color(RED)
+    elm.Label().at((XIN, yk + 0.3)).label('clk', halign='left', color='black')
+    flow.Line().at((XIN, yk)).to((3.6, yk)).color(RED)
     elm.Dot(radius=0.06).at((0.9, yk)).color(RED)
     flow.Line().at((0.9, yk)).to((0.9, gl[1])).color(RED)
     flow.Line().at((0.9, gl[1])).to(gl).color(RED)
