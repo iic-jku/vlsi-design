@@ -1,0 +1,107 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-cdc-domains
+#| echo: false
+#| fig-cap: "Why a crossing between asynchronous clocks fails from time to time. A register on `clk_a` drives `data`, which a register on `clk_b` captures. The shaded band around each rising edge of `clk_b` is the window of @fig-sequential-ff-timing, from $t_\\text{su}$ before to $t_\\text{hold}$ after the edge, and each arrow in `data` runs from a change to the next rising edge of `clk_b`. `data` changes $t_\\text{cq}$ after each rising edge of `clk_a`. The window, $t_\\text{cq}$, and the frequency difference in (b) are drawn exaggerated. (a) Synchronous: a counter divides `clk_b` by 2 to make `clk_a`, so every change sits at the same place in the period of `clk_b`, and STA checks it like any other path. (b) Asynchronous: `clk_b` comes from another oscillator, here with $T_b$ = 0.84 $T_a$. From one change to the next, the distance shrinks by $T_a - T_b$, until a change falls inside the window (red). Then the distance starts over, and the next hit follows a few periods later. Two crystals of nominally the same frequency differ by some 10 to 100 ppm, so at 100 MHz, the changes sweep through the whole period of `clk_b`, and through its window, 1000 to 10,000 times per second."
+#| fig-alt: "Two timing diagrams on the same time axis, each with the rows clk_a, data, and clk_b. In both, data changes a short time after every rising edge of clk_a, and a shaded band marks the setup and hold window around every rising edge of clk_b. Panel a, synchronous, clk_a equals clk_b divided by 2: clk_b toggles twice as fast, and every change of data sits the same short distance before the next rising edge of clk_b, shown by equal blue arrows. Panel b, asynchronous, T_b equals 0.84 T_a: the blue arrows from each change to the next rising edge of clk_b shrink from cycle to cycle, until the fifth change of data falls inside the window, drawn red and labeled inside the window. After it, the arrows are long again."
+import schemdraw as sd
+from schemdraw import elements as elm
+sd.svgconfig.svg2 = False
+
+BLUE = '#6c8ebf'
+RED = '#b85450'
+GRAY = '#666666'
+SHADE, SHADE_RED = '#eaf1fb', '#f8cecc'
+
+# times in units of the period T_a of clk_a
+TCQ = 0.15           # data changes TCQ after each rising edge of clk_a
+SU, HO = 0.10, 0.04  # window of the clk_b register around its rising edge
+T0, T1 = -0.2, 7.0   # time axis
+PANELS = [   # title, period of clk_b, first rising edge of clk_b
+    ('(a) synchronous: clk_a = clk_b / 2', 0.5, 0.0),
+    ('(b) asynchronous: $T_b$ = 0.84 $T_a$', 0.84, 0.0),
+]
+K = 1.9      # drawing units per T_a
+RISE = 0.1   # drawn width of an edge
+HW = 0.3     # half height of a wave
+ROW = 1.0    # row pitch
+PANEL = 4.1  # panel pitch
+
+
+def x(t):
+    return (t - T0)*K
+
+
+def line(p, q, color='black', lw=1.5):
+    elm.Line().at(p).to(q).color(color).linewidth(lw)
+
+
+def label(xc, y, text, color='black', halign='center'):
+    ''' Text with its capitals centered on y. A free label sits 0.1 right of its anchor
+    with the baseline on it '''
+    elm.Label().at((xc - 0.1, y - 0.1)).label(text, color=color, halign=halign, valign='base')
+
+
+def clock(y, period, first):
+    ''' Clock with 50 % duty cycle, rising at first + k*period '''
+    edges = []
+    t = first - period*int((first - T0)/period + 1)
+    while t < T1:
+        edges += [(t, 1), (t + period/2, 0)]
+        t += period
+    edges = [(t, v) for t, v in edges if T0 < t < T1]
+    level = 1 - edges[0][1]
+    xa = x(T0)
+    for t, v in edges:
+        ya, yb = y + (HW if level else -HW), y + (HW if v else -HW)
+        line((xa, ya), (x(t) - RISE/2, ya))
+        line((x(t) - RISE/2, ya), (x(t) + RISE/2, yb))
+        xa, level = x(t) + RISE/2, v
+    line((xa, y + (HW if level else -HW)), (x(T1), y + (HW if level else -HW)))
+
+
+def bus(y, changes):
+    ''' Data row that changes at the given times '''
+    xa = x(T0)
+    for t in changes:
+        for s in (1, -1):
+            line((xa, y + s*HW), (x(t) - RISE/2, y + s*HW))
+            line((x(t) - RISE/2, y + s*HW), (x(t) + RISE/2, y - s*HW))
+        xa = x(t) + RISE/2
+    for s in (1, -1):
+        line((xa, y + s*HW), (x(T1), y + s*HW))
+
+
+with sd.Drawing(canvas='svg') as dr:
+    dr.config(fontsize=11, lw=1.5, bgcolor='white', margin=0.15)
+    changes = [k + TCQ for k in range(int(T1)) if T0 < k + TCQ < T1]
+    for p, (title, tb, first) in enumerate(PANELS):
+        y0 = -p*PANEL
+        yd, yb = y0 - ROW, y0 - 2*ROW
+        edges = [first + m*tb for m in range(-3, 20) if T0 < first + m*tb - SU and first + m*tb + HO < T1]
+        hits = [e for e in edges if any(e - SU < c < e + HO for c in changes)]
+        for e in edges:   # the windows, behind the waves
+            fill = SHADE_RED if e in hits else SHADE
+            rect = elm.Rect(corner1=(x(e - SU), yd + HW + 0.1), corner2=(x(e + HO), yb - HW - 0.1),
+                            fill=fill, lw=0).color(fill)
+            rect.at((0, 0)).theta(0)
+            rect.segments[0].zorder = 1
+        label(x(T0) - 0.3, y0 + 0.75, title, halign='left')
+        for i, name in enumerate(('clk_a', 'data', 'clk_b')):
+            label(x(T0) - 0.25, y0 - i*ROW, name, halign='right')
+        clock(y0, 1.0, 0.0)
+        bus(yd, changes)
+        clock(yb, tb, first)
+        for c in changes:   # distance to the next rising edge of clk_b
+            e = min(e for e in [first + m*tb for m in range(-3, 20)] if e > c)
+            if e in hits:
+                continue
+            xb = min(x(e), x(T1))
+            elm.Line(arrow='->').at((x(c) + RISE/2 + 0.04, yd)).to((xb, yd)).color(BLUE).linewidth(1.2)
+        for e in hits:
+            label(x(e), yb - 0.75, 'inside the window', RED)
+```

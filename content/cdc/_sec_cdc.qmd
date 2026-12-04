@@ -43,7 +43,9 @@ After this chapter, you will be able to:
 
 A **clock domain** is the set of registers that one clock drives. Two clocks are **synchronous** if they come from the same source with a known phase relation, e.g., a clock and the clock divided from it by a counter. Once the constraints define the derived clock with `create_generated_clock`, STA knows their edges and times the paths between them like any other path (@sec-sequential-genclk). Two clocks are **asynchronous** if they come from different sources, e.g., two crystal oscillators, or if their phase relation is unknown. Their phase drifts, so a signal from domain A reaches the registers of domain B at an arbitrary moment relative to `clk_b`. An asynchronous input from a pin is a crossing as well: a button, a sensor, or a chip outside on its own clock runs in a domain of its own. An input that comes from a register on the same clock, as in the constraints of @sec-sequential-sdc, is timed with `set_input_delay` instead.
 
-A **clock domain crossing** (CDC) is a path that starts at a register of one domain and ends at a register of another. Inside a synchronous design, the setup and hold checks of @sec-sequential-sta guarantee that no flip-flop ever sees its data change inside its window. At a crossing between asynchronous clocks, no check can guarantee that, and every crossing violates the window from time to time.
+A **clock domain crossing** (CDC) is a path that starts at a register of one domain and ends at a register of another. Inside a synchronous design, the setup and hold checks of @sec-sequential-sta guarantee that no flip-flop ever sees its data change inside its window. At a crossing between asynchronous clocks, no check can guarantee that, and every crossing violates the window from time to time. @fig-cdc-domains shows why: with a divided clock, every change of the data arrives at the same place in the period of `clk_b`, while with an unrelated clock, this place moves from cycle to cycle until it falls inside the window.
+
+{{< include /content/cdc/_fig_domains.qmd >}}
 
 ## Metastability {#sec-cdc-meta}
 
