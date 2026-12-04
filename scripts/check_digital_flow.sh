@@ -997,16 +997,18 @@ c["SYNTH_ABC_BUFFERING"], c["SYNTH_SIZING"] = buf == "1", size == "1"
 spec = importlib.util.spec_from_file_location("abc", f"{llp}/scripts/pyosys/construct_abc_script.py")
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
-d = tempfile.mkdtemp()
 s = [f"{k} {i}" for k, n in (("AREA", 4), ("DELAY", 5)) for i in range(n)]
-print(*[x.replace(" ", "") for x in s
-        if word in open(m.ABCScriptCreator(c).generate_abc_script(d, x), encoding="utf-8").read()])
+with tempfile.TemporaryDirectory() as d:
+    print(*[x.replace(" ", "") for x in s
+            if word in open(m.ABCScriptCreator(c).generate_abc_script(d, x), encoding="utf-8").read()])
 EOF
 }
-check "LibreLane defaults: lint" "$(lldef ERROR_ON_LINTER_WARNINGS ERROR_ON_LINTER_ERRORS LINTER_ERROR_ON_LATCH)" "False True True"
+check "LibreLane defaults: lint, disabled warnings" \
+  "$(lldef ERROR_ON_LINTER_WARNINGS ERROR_ON_LINTER_ERRORS LINTER_ERROR_ON_LATCH LINTER_ERROR_ON_MULTIDRIVEN LINTER_DISABLE_WARNINGS)" \
+  "False True True True ['DECLFILENAME', 'EOFNEWLINE']"
 check "LibreLane defaults: synthesis and EQY" \
-  "$(lldef SYNTH_PARAMETERS SYNTH_MUL_BOOTH SYNTH_ARITH_TREE SYNTH_CORNER SYNTH_STRATEGY SYNTH_ABC_BUFFERING SYNTH_SIZING SYNTH_ABC_DFF SYNTH_CLOCKGATE_POSEDGE_ICG SYNTH_CLOCKGATE_MIN_WIDTH RUN_EQY SYNTH_HIERARCHY_MODE)" \
-  "None True True None AREA 0 False False False None None False flatten"
+  "$(lldef SYNTH_PARAMETERS SYNTH_MUL_BOOTH SYNTH_ARITH_TREE SYNTH_CORNER SYNTH_STRATEGY SYNTH_ABC_BUFFERING SYNTH_SIZING SYNTH_ABC_DFF SYNTH_CLOCKGATE_POSEDGE_ICG SYNTH_CLOCKGATE_MIN_WIDTH RUN_EQY SYNTH_HIERARCHY_MODE SYNTH_ADDER_TYPE EQY_FORCE_ACCEPT_PDK)" \
+  "None True True None AREA 0 False False False None None False flatten YOSYS False"
 check "LibreLane defaults: SDC files, clock, hold corners, fallback SDC" \
   "$(lldef PNR_SDC_FILE SIGNOFF_SDC_FILE CLOCK_PORT CLOCK_PERIOD HOLD_VIOLATION_CORNERS) $(basename "$(lldef FALLBACK_SDC)")" \
   "None None None 10.0 ['*'] base.sdc"
@@ -1028,17 +1030,22 @@ check "cells excluded from synthesis" \
 check "cells of the final netlist of base, of them excluded" \
   "$(grep -cE '^ *sg13cmos5l_[a-z0-9_]+ ' $R/final/nl/bs_reg.nl.v | awk '{print ($1 > 0) ? "some" : "none"}') $(grep -cE '^ *sg13cmos5l_(lgcp_1|slgcp_1|sdfbbp_1|dfrbp_2|sighold) ' $R/final/nl/bs_reg.nl.v)" \
   "some 0"
-check "SYNTH_CORNER falls back to DEFAULT_CORNER" \
-  "$(grep -cF 'If unspecified, the value for `DEFAULT_CORNER` from the PDK will be used.' $LLP/steps/pyosys.py)" "1"
-check "lint options of LibreLane: --Wall, --Wno-fatal, --Werror-LATCH" \
-  "$(grep -c -e '"--Wall",' -e '"--Wno-fatal"' -e '"--Werror-LATCH"' $LLP/steps/verilator.py)" "3"
+check "corner of the Liberty files that the synthesis of base read" \
+  "$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["blackbox_models"][0])' $R/[0-9]*-yosys-synthesis/extra.json | grep -o 'typ_1p20V_25C')" \
+  "typ_1p20V_25C"
+check "adder maps of the PDK for SYNTH_ADDER_TYPE" \
+  "$(for v in SYNTH_FA_MAP SYNTH_RCA_MAP SYNTH_CSA_MAP; do [ -n "$(pdk $v)" ] && printf '%s ' $v; done)none" "none"
+check "lint options of LibreLane: --Wall, --Wno-fatal, --Werror-LATCH, --Werror-MULTIDRIVEN" \
+  "$(grep -c -e '"--Wall",' -e '"--Wno-fatal"' -e '"--Werror-LATCH"' -e '"--Werror-MULTIDRIVEN"' $LLP/steps/verilator.py)" "4"
 printf 'module lat (input logic en_i, d_i, output logic q_o);\n  always_comb if (en_i) q_o = d_i;\nendmodule\n' > "$W/lat.sv"
 check "latch in always_comb: exit status with and without --Werror-LATCH, error message" \
   "$(verilator --lint-only -Wall --Wno-fatal --Werror-LATCH "$W/lat.sv" > /dev/null 2>&1; echo $?) $(verilator --lint-only -Wall --Wno-fatal "$W/lat.sv" > /dev/null 2>&1; echo $?) $(verilator --lint-only -Wall --Wno-fatal --Werror-LATCH "$W/lat.sv" 2>&1 | grep -c '%Error-LATCH')" \
   "1 0 1"
-check "synthesis script: synth called, own synth, share, -constr, SYNTH_SHARE_RESOURCES read, declared" \
-  "$(grep -c 'run_pass("synth"' $SY) $(grep -c 'def librelane_synth' $SY) $(grep -c 'run_pass("share")' $SY) $(grep -c '"-constr",' $SY) $(grep -c SHARE_RESOURCES $SY) $(grep -c '"SYNTH_SHARE_RESOURCES",' $LLP/steps/pyosys.py)" \
-  "0 1 1 1 0 1"
+check "synthesis script: synth called, only for deferred_flatten, own synth, share, -constr, SYNTH_SHARE_RESOURCES read, declared" \
+  "$(grep -c '"synth",' $SY) $(grep -B8 '"synth",' $SY | grep -c deferred_flatten) $(grep -c 'def librelane_synth' $SY) $(grep -c 'run_pass("share")' $SY) $(grep -c '"-constr",' $SY) $(grep -c SHARE_RESOURCES $SY) $(grep -c '"SYNTH_SHARE_RESOURCES",' $LLP/steps/pyosys.py)" \
+  "1 1 1 1 1 0 1"
+check "EQY step: message for an unsupported PDK, sky130A only" \
+  "$(grep -cF 'is not supported by the EQY step' $LLP/steps/yosys.py) $(grep -cF 'self.config["PDK"].startswith("sky130A")' $LLP/steps/yosys.py)" "1 1"
 check "ABC constraints of the run base: driving cell, ABC cannot find it" \
   "$(grep set_driving_cell $R/[0-9]*-yosys-synthesis/synthesis.abc.sdc) $([ "$(grep -c 'Cannot find the default PI driving cell (sg13cmos5l_buf_4/X)' $R/[0-9]*-yosys-synthesis/yosys-synthesis.log)" -gt 0 ] && echo reported)" \
   "set_driving_cell sg13cmos5l_buf_4/X reported"
@@ -1059,13 +1066,19 @@ check "STA commands in corner.tcl, SDF writes in io.tcl, VCD, SAIF, or scan comm
 check "OpenROAD commands behind the variables" \
   "$(grep -cF 'lappend arg_list -utilization $::env(FP_CORE_UTIL)' $OR/floorplan.tcl) $(grep -cF 'lappend arg_list -die_area $::env(DIE_AREA)' $OR/floorplan.tcl) $(grep -cF 'append_if_exists_argument tapcell_args FP_TAPCELL_DIST -distance' $OR/tapcell.tcl) $(grep -cF -- '-pitch $::env(PDN_VPITCH)' $OR/common/pdn_cfg.tcl) $(grep -cF 'lappend arg_list -density [expr $::env(PL_TARGET_DENSITY_PCT) / 100.0]' $OR/gpl.tcl) $(grep -cF 'if { $::env(DESIGN_REPAIR_BUFFER_INPUT_PORTS) }' $OR/repair_design.tcl) $(grep -cF 'lappend arg_list -root_buf $::env(CTS_ROOT_BUFFER)' $OR/cts.tcl) $(grep -cF 'set_propagated_clock [all_clocks]' $OR/cts.tcl) $(grep -cF -- '-hold_margin $::env(PL_RESIZER_HOLD_SLACK_MARGIN)' $OR/rsz_timing_postcts.tcl) $(grep -cF 'set_global_routing_layer_adjustment * $::env(GRT_ADJUSTMENT)' $OR/common/set_layer_adjustments.tcl) $(grep -cF -- '-vsrc $vsrc_file' $OR/irdrop.tcl)" \
   "1 1 1 2 1 1 1 1 1 1 1"
+check "commands that the OpenROAD steps of base print, density of the global placement" \
+  "$(for c in initialize_floorplan tapcell global_placement repair_design clock_tree_synthesis repair_timing analyze_power_grid; do grep -qh "^+ $c " $R/[0-9]*-openroad-*/openroad-*.log && printf '%s ' $c; done)$(grep -ch '^+ global_placement -density 0.6 ' $R/[0-9]*-openroad-globalplacement/openroad-globalplacement.log)" \
+  "initialize_floorplan tapcell global_placement repair_design clock_tree_synthesis repair_timing analyze_power_grid 1"
 check "steps behind RUN_POST_GRT_RESIZER_TIMING and RUN_EQY, density default" \
   "$(grep -cF '"OpenROAD.ResizerTimingPostGRT": ["RUN_POST_GRT_RESIZER_TIMING"],' $LLP/flows/classic.py) $(grep -cF '"Yosys.EQY": ["RUN_EQY"],' $LLP/flows/classic.py) $(grep -cF 'expr = util + (5 * self.config["GPL_CELL_PADDING"]) + 10' $LLP/steps/openroad.py)" \
   "1 1 1"
 LLDIR=$(python3 -c "import librelane as l, os; \
   print(os.path.dirname(l.__file__))")
-check "search for PL_TARGET_DENSITY_PCT in the scripts of LibreLane" \
-  "$(grep -rn PL_TARGET_DENSITY_PCT $LLDIR/scripts | sed "s|^$LLDIR/scripts/||; s|:.*||")" "openroad/gpl.tcl"
+check "search for PL_TARGET_DENSITY_PCT in the package of LibreLane" \
+  "$(grep -rnI PL_TARGET_DENSITY_PCT $LLDIR | sed "s|^$LLDIR/||; s|:.*||" | sort -u | tr '\n' ' ')" \
+  "scripts/openroad/gpl.tcl steps/openroad.py "
+check "variables of section 10.10 that a search of the package misses, built from TIMING_VIOLATION_CORNERS" \
+  "$(awk '/^## LibreLane and the Commands of This Course/ {on = 1} /^## Summary/ {on = 0} on' "$REPO/content/digital_flow/_sec_digital_flow.qmd" | grep -oE '`[A-Z][A-Z0-9_]+`' | tr -d '`' | sort -u | while read -r v; do grep -rqIw "$v" $LLDIR || printf '%s ' "$v"; done)none" "HOLD_VIOLATION_CORNERS none"
 if [ ! -f "$TPL/macros/counter/flow/librelane/config.yaml" ]; then
   echo "  skip  no clone of the template at $TPL"
 else

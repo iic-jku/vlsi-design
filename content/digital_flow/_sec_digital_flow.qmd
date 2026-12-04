@@ -434,9 +434,9 @@ A PCell exists only in the layout tool, because GDSII stores only polygons, path
 
 ## LibreLane and the Commands of This Course {#sec-digital-flow-commands}
 
-LibreLane synthesizes, places, and routes nothing itself. Each step writes a script for its tool, fills in the values of its variables, and runs the tool, and the folder of the step keeps the command it ran in `COMMANDS` and the values it used in `config.json`. Most commands that you typed in the previous chapters therefore run again inside the flow, with a variable in place of the option. @tbl-digital-flow-cmd-synth, @tbl-digital-flow-cmd-sta, and @tbl-digital-flow-cmd-pnr list the most important ones, for the lint and the synthesis, for STA, and for the layout, with the section that explains each command or its step. A row without a variable says whether the flow runs the command always or not at all.
+LibreLane synthesizes, places, and routes nothing itself. Each step runs a script from the folder `scripts` of LibreLane, which reads the values of the step's variables and passes them to the commands of its tool. The folder of the step keeps the call of the tool in `COMMANDS`, the values in `config.json`, and the log of the tool. The log of an OpenROAD step prints every command with its values on a line that starts with `+`, e.g., `+ global_placement -density 0.6` in the run `base`. Most commands that you typed in the previous chapters therefore run again inside the flow, with a variable in place of the option. @tbl-digital-flow-cmd-synth, @tbl-digital-flow-cmd-sta, and @tbl-digital-flow-cmd-pnr list the most important ones, for the lint and the synthesis, for STA, and for the layout, with the section that explains each command or its step. In a row without a variable, the column Default says whether the flow runs the command always or not at all.
 
-The column Default gives the value that a run gets when its configuration does not set the variable, in the image `2026.10`. It is the default of LibreLane 3.1.0.dev3 or, where the table marks it with (PDK), the value from the configuration of SG13CMOS5L in `libs.tech/librelane/`. The configuration of a design overrides both, e.g., the counter of the AMS chip template sets `SYNTH_STRATEGY` to `DELAY 4`, an absolute `DIE_AREA`, and SDC files of its own. A newer image can change a default, so `config.json` in the folder of a step is the reference for the values of a run.
+The column Default gives the value that a run gets when its configuration does not set the variable, in the image `2026.10`. It is the default of LibreLane 3.1.0.dev3 or, in a cell marked with (PDK), the value from the configuration of SG13CMOS5L in `libs.tech/librelane/`. The configuration of a design overrides both, e.g., the counter of the AMS chip template sets `SYNTH_STRATEGY` to `DELAY 4`, an absolute `DIE_AREA`, and SDC files of its own. A newer image can change a default, so `config.json` in the folder of a step is the reference for the values of a run.
 
 :::: {#tbl-digital-flow-cmd-synth}
 
@@ -444,26 +444,26 @@ The column Default gives the value that a run gets when its configuration does n
 
 | Command | Sec. | Variable | Default |
 |:-------------------------------------------------------------|:-------------|:---------------------------------------------------------------------|:-----------------------------------------------------|
-| `verilator --lint-only -Wall` | [-@sec-sv-tools-lint] | `ERROR_ON_LINTER_WARNINGS`, `LINTER_ERROR_ON_LATCH` | `False`, `True` |
+| `verilator --lint-only -Wall` | [-@sec-sv-tools-lint] | `ERROR_ON_LINTER_WARNINGS`, `LINTER_ERROR_ON_LATCH`, `LINTER_ERROR_ON_MULTIDRIVEN` | `False`, `True`, `True` |
 | `read_verilog -sv`, `synth -top` | [-@sec-synthesis-lib-yosys] | `VERILOG_FILES`, `DESIGN_NAME` | none, both required |
 | `chparam -set` | [-@sec-synthesis-lib-yosys] | `SYNTH_PARAMETERS` | none |
 | `synth -booth`, `-arith_tree` | [-@sec-synth-opt-levels] | `SYNTH_MUL_BOOTH`, `SYNTH_ARITH_TREE` | `True`, `True` |
-| `synth -extra-map` | [-@sec-synth-opt-adders] | none | Brent-Kung |
+| `synth -extra-map` | [-@sec-synth-opt-adders] | none | not in LibreLane |
 | `share`, `opt_share` | [-@sec-synth-opt-share] | none | always |
 | `dfflibmap`, `abc -liberty` | [-@sec-synthesis-lib-yosys] | `SYNTH_CORNER`, `SYNTH_EXCLUDED_CELL_FILE` | the default corner, 5 cells (PDK) |
 | `abc -script` | [-@sec-synthesis-lib-yosys] | `SYNTH_STRATEGY` | `AREA 0` |
 | `abc -D <ps> -constr <file>` | [-@sec-synthesis-lib-yosys] | `SYNTH_ABC_BUFFERING`, `SYNTH_SIZING` | `False`, `False` |
 | `abc -dff` | [-@sec-synth-opt-pipeline] | `SYNTH_ABC_DFF` | `False` |
 | `clockgate -pos <ICG> <pins> -min_net_size <n>` | [-@sec-synth-opt-cg] | `SYNTH_CLOCKGATE_POSEDGE_ICG`, `SYNTH_CLOCKGATE_MIN_WIDTH` | none, no clock gating |
-| `eqy` | [-@sec-synthesis-lib-eqy] | `RUN_EQY` | `False` |
+| `eqy` | [-@sec-synthesis-lib-eqy] | `RUN_EQY` | `False`, skipped on SG13CMOS5L |
 
 :::
 
-The commands of the lint, the synthesis, and the equivalence check in LibreLane, with their variables and defaults in the image `2026.10`. The lint runs in the step `verilator-lint`, the synthesis in `yosys-synthesis`, and EQY in `yosys-eqy`.
+The commands of the lint, the synthesis, and the equivalence check in LibreLane, with their variables and defaults in the image `2026.10`. The steps are `yosys-synthesis` for the synthesis, `verilator-lint` for the lint, and `yosys-eqy` for EQY.
 
 ::::
 
-LibreLane does not call `synth`. It runs the passes of `synth` one by one, with the options that its variables select, and it flattens the design unless `SYNTH_HIERARCHY_MODE` keeps the hierarchy. The variable `SYNTH_SHARE_RESOURCES` exists, but the synthesis script ignores it and always runs `share`. ABC always gets `-constr`, with `SYNTH_DRIVING_CELL` as the driver of the inputs and `OUTPUT_CAP_LOAD` as the load of the outputs (@tbl-digital-flow-cmd-sta), and the scripts that use a delay target take it from `CLOCK_PERIOD`. LibreLane 3.1.0.dev3 writes the driver with its pin, `sg13cmos5l_buf_4/X`, which ABC does not find in the library. The log of the synthesis reports `Cannot find the default PI driving cell`, and ABC computes the delays without a driver. Newer versions write the cell alone. Two scripts, `AREA 3` and `DELAY 4`, always buffer and size. The others buffer and size only with `SYNTH_ABC_BUFFERING`, and only size with `SYNTH_SIZING`. The synthesis never maps to the five cells of `SYNTH_EXCLUDED_CELL_FILE`: the clock gates `lgcp_1` and `slgcp_1`, `sdfbbp_1`, `dfrbp_2`, and `sighold`. The clock gate of `cg_mix` stays, because its RTL instantiates the cell by hand. The lint uses `-Wall`, as in @sec-sv-tools-lint, but a warning stops the flow only when `ERROR_ON_LINTER_WARNINGS` is set, while a latch that a process other than `always_latch` infers is an error and stops it.
+With the default `SYNTH_HIERARCHY_MODE`, `flatten`, LibreLane does not call `synth`. It runs the passes of `synth` one by one, with the options that its variables select, and it flattens the design. The variable `SYNTH_SHARE_RESOURCES` exists, but the synthesis script ignores it and always runs `share`. `SYNTH_ADDER_TYPE` selects only adders that the PDK provides as map files, and SG13CMOS5L provides none, so every adder starts as the Brent-Kung tree of Yosys. The mapping onto the library gets `-constr`, with `SYNTH_DRIVING_CELL` as the driver of the inputs and `OUTPUT_CAP_LOAD` as the load of the outputs (@tbl-digital-flow-cmd-sta), and the scripts that use a delay target take it from `CLOCK_PERIOD`. Two scripts, `AREA 3` and `DELAY 4`, always buffer and size. The others buffer and size only with `SYNTH_ABC_BUFFERING`, and only size with `SYNTH_SIZING`. LibreLane 3.1.0.dev3 writes the driver with its pin, `sg13cmos5l_buf_4/X`, which ABC does not find in the library. The log of the synthesis reports `Cannot find the default PI driving cell`, and ABC computes the delays as if the inputs had no driver, which changes the result of every script that buffers and sizes. Newer versions write the cell alone. The synthesis never maps to the five cells of `SYNTH_EXCLUDED_CELL_FILE`: the clock gates `lgcp_1` and `slgcp_1`, `sdfbbp_1`, `dfrbp_2`, and `sighold`. The clock gate of `cg_mix` stays, because its RTL instantiates the cell by hand. The lint uses `-Wall` as in @sec-sv-tools-lint, without the warnings `DECLFILENAME` and `EOFNEWLINE`. A warning stops the flow only when `ERROR_ON_LINTER_WARNINGS` is set, but a latch that a process other than `always_latch` infers and a net with several drivers are errors and stop it. Even with `RUN_EQY`, the step `yosys-eqy` skips itself on SG13CMOS5L unless `EQY_FORCE_ACCEPT_PDK` is set, which is why @sec-digital-flow-signoff runs EQY by hand.
 
 :::: {#tbl-digital-flow-cmd-sta}
 
@@ -472,15 +472,16 @@ LibreLane does not call `synth`. It runs the passes of `synth` one by one, with 
 | Command | Sec. | Variable | Default |
 |:-------------------------------------------------------------|:-------------|:---------------------------------------------------------------------|:-----------------------------------------------------|
 | `read_liberty` of one corner | [-@sec-synthesis-lib-corners] | `STA_CORNERS`, `DEFAULT_CORNER` | 3 corners at 1.2 V, `nom_typ_1p20V_25C` (PDK) |
-| `read_sdc` | [-@sec-sequential-sdc] | `PNR_SDC_FILE`, `SIGNOFF_SDC_FILE` | `base.sdc` of LibreLane |
+| `read_sdc` | [-@sec-sequential-opensta] | `PNR_SDC_FILE`, `SIGNOFF_SDC_FILE` | `base.sdc` of LibreLane |
 | `create_clock` | [-@sec-sequential-sdc] | `CLOCK_PORT`, `CLOCK_PERIOD` | none, 10 ns |
 | `set_input_delay`, `set_output_delay` | [-@sec-sequential-sdc] | `IO_DELAY_CONSTRAINT` | 20 % of the period (PDK) |
 | `set_driving_cell`, `set_load` | [-@sec-sequential-sdc] | `SYNTH_DRIVING_CELL`, `OUTPUT_CAP_LOAD` | `buf_4`, 6 fF (PDK) |
 | `set_clock_uncertainty`, `set_clock_transition` | [-@sec-sequential-sdc] | `CLOCK_UNCERTAINTY_CONSTRAINT`, `CLOCK_TRANSITION_CONSTRAINT` | 0.25 ns, 0.15 ns (PDK) |
 | `set_max_fanout` | [-@sec-digital-flow-place] | `MAX_FANOUT_CONSTRAINT` | 10 (PDK) |
-| `report_checks`, `report_check_types`, `check_setup`, `report_power` | [-@sec-sequential-opensta] | `TIMING_VIOLATION_CORNERS`, `HOLD_VIOLATION_CORNERS` | `*typ*` (PDK), `*` |
+| `report_checks`, `report_check_types`, `check_setup`, `report_power` | [-@sec-sequential-opensta] | none | always, in every corner |
 | `read_vcd` | [-@sec-synth-opt-sta-power] | none | not in LibreLane |
-| `write_sdf`, `$sdf_annotate()` | [-@sec-verification-gl-sdf] | none | SDF files in `final/sdf/`, no simulation |
+| `write_sdf` | [-@sec-verification-gl-sdf] | none | always, into `final/sdf/` |
+| `$sdf_annotate()` | [-@sec-verification-gl-sdf] | none | not in LibreLane |
 
 :::
 
@@ -488,7 +489,7 @@ The commands of STA in LibreLane, with their variables and defaults in the image
 
 ::::
 
-Without an SDC file of its own, a design gets the SDC file of LibreLane, `base.sdc`, which writes the commands from `create_clock` to `set_max_fanout` with the values of these variables. With the values of the PDK, it gives every input and output a delay of 20 % of the period and the clock an uncertainty of 0.25 ns, and it also scales every late delay by 1.05 and every early delay by 0.95 with `set_timing_derate` (`TIME_DERATING_CONSTRAINT`), which the SDC files of this course leave out. The SDC file of `bs_reg` replaces all of this, so these variables do not reach its STA. `TIMING_VIOLATION_CORNERS` and `HOLD_VIOLATION_CORNERS` decide which corners make a run fail (@sec-digital-flow-reports). LibreLane reads no VCD file, so `power.rpt` uses the default activity of OpenSTA, and it writes the SDF files for a post-layout simulation but runs none.
+Without an SDC file of its own, a design gets the SDC file of LibreLane, `base.sdc`, which writes the commands from `create_clock` to `set_max_fanout` with the values of these variables. With the values of the PDK, it gives every input and output a delay of 20 % of the period and the clock an uncertainty of 0.25 ns, and it also scales every late delay by 1.05 and every early delay by 0.95 with `set_timing_derate` (`TIME_DERATING_CONSTRAINT`), which the SDC files of this course leave out. The SDC file of `bs_reg` replaces all of this, so these variables do not reach its STA. `TIMING_VIOLATION_CORNERS` and `HOLD_VIOLATION_CORNERS` decide which corners make a run fail, by default the typical corners `*typ*` of the PDK for setup and every corner `*` for hold (@sec-digital-flow-reports). LibreLane reads no VCD file, so `power.rpt` uses the default activity of OpenSTA, and it writes the SDF files for a post-layout simulation but runs none.
 
 :::: {#tbl-digital-flow-cmd-pnr}
 
@@ -514,15 +515,15 @@ The commands of OpenROAD behind the variables of this chapter, with their defaul
 
 ::::
 
-For a variable that the tables leave out, search the scripts of LibreLane for its name. They lie in the folder `scripts` of its Python package:
+For a variable that the tables leave out, search the Python package of LibreLane for its name:
 
 ```bash
 LLDIR=$(python3 -c "import librelane as l, os; \
   print(os.path.dirname(l.__file__))")
-grep -rn PL_TARGET_DENSITY_PCT $LLDIR/scripts
+grep -rnI PL_TARGET_DENSITY_PCT $LLDIR
 ```
 
-The search finds one line, in `openroad/gpl.tcl`, which turns the variable into the option `-density` of `global_placement`.
+The search finds the variable in `steps/openroad.py`, which declares it and computes its default from `FP_CORE_UTIL` and the cell padding `GPL_CELL_PADDING`, 0 in the PDK, when the configuration does not set it. It also finds `scripts/openroad/gpl.tcl`, which passes the value to `global_placement` as its density. The variables of the flow itself, e.g., `RUN_EQY`, are in `flows/classic.py`. The search misses only a name that LibreLane builds from another, e.g., `HOLD_VIOLATION_CORNERS`, which `steps/checker.py` derives from `TIMING_VIOLATION_CORNERS`.
 
 ## Summary {#sec-digital-flow-summary}
 
