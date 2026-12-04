@@ -7,11 +7,12 @@
 #   bash scripts/check_cdc.sh
 # Works on a copy in /tmp, so the repository stays clean. Exits with 1
 # if any result differs from the value in the chapter. The four ngspice
-# characterizations run in parallel and take about ten minutes.
+# characterizations and the waveforms of the time-domain figure run in
+# parallel and take about ten minutes.
 # CHECK_MODE=regression or regression-full counts only the must checks
 # (scripts/lib_check.sh). CHECK_MODE=regression runs the two
 # characterizations with the wiring capacitance and skips the two of the
-# bare schematic.
+# bare schematic and the waveforms.
 
 set -u
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -73,6 +74,7 @@ if full; then
   LOGS="$LOGS typ0.log slow0.log"
   CPAR=0 python3 dff_meta.py > typ0.log 2>&1 &
   CPAR=0 python3 dff_meta.py slow > slow0.log 2>&1 &
+  python3 dff_meta_wave.py > wave.log 2>&1 &
 fi
 wait
 unset OMP_THREAD_LIMIT
@@ -95,6 +97,18 @@ if ! full; then
 else
   check "bare schematic, typical: t_cq0, tau, T0" "$(cq0 typ0.log) $(fit typ0.log)" "190.1 tau = 62.0 ps, T0 = 17.0 ps"
   check "bare schematic, slow: tau, T0" "$(fit slow0.log)" "tau = 113.6 ps, T0 = 31.9 ps"
+fi
+if ! full; then
+  skip "waveforms of the time-domain figure"
+else
+  check "waveforms: critical data edge" "$(grep -o 'D crosses VDD/2 .*' wave.log)" "D crosses VDD/2 135.2 ps before CLK"
+  check "waveforms: metastable point" "$(grep -o 'net4 = .* V at' wave.log)" "net4 = 0.589 V, net6 = 0.598 V, Q = 0.000 V at"
+  check "waveforms: net4 leaves it, 1e-13 to 1e-17 s early and late" \
+    "$(for e in 13 15 17; do awk -v e=early_1e-$e -v l=late_1e-$e '$1 == e || $1 == l { printf "%s ", $2 }' wave.log; done)" \
+    "581.6 577.6 983.1 981.3 1385.1 1385.4 "
+  check "waveforms: Q at VDD/2, 1e-11 to 1e-17 s early" \
+    "$(for e in 11 13 15 17; do awk -v r=early_1e-$e '$1 == r { printf "%s ", $3 }' wave.log; done)" "297.3 635.3 1024.4 1421.2 "
+  check "waveforms: the figure's data" "$(cmp -s meta_wave.csv "$REPO/content/cdc/code/meta/meta_wave.csv" && echo same)" "same"
 fi
 check "delay per decade, typical and slow" "$(calc 'printf "%.0f %.0f", 85.9 * log(10), 158.7 * log(10)')" "198 365"
 check "window for 1 ns, light in it (nm)" \

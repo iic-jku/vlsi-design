@@ -13,7 +13,7 @@
 #                    changed.
 #   regression       as regression-full, but without the long runs of
 #                    variants: four of the seven LibreLane runs of
-#                    digital_flow and two of the four ngspice runs of cdc.
+#                    digital_flow and three of the five ngspice runs of cdc.
 #                    The nightly test of IIC-OSIC-TOOLS runs this mode.
 
 CHECK_MODE=${CHECK_MODE:-book}

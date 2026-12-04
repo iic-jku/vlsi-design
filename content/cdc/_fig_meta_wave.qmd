@@ -1,0 +1,69 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-cdc-meta-wave
+#| echo: false
+#| fig-cap: "Metastability of `sg13cmos5l_dfrbpq_1` in the time domain, in ngspice, typical corner, with 1.5 fF at each internal node. Top: `CLK` and the rising `D` at the critical point, where `D` crosses 0.6 V 135.2 ps before `CLK`. Each run moves the data edge by $\\delta$ before (blue) or after (orange) that point, too little to see here. Middle: the node `net4` of the master latch. The cell delays its clock internally, and `D` reaches `net4` through two gates and a transmission gate, so the master closes while `net4` still rises, after the edge of `CLK`. The dip right after that comes from the slave latch: it opens, and its node, still at the old 0, takes charge from `net4`. Then `net4` waits at the metastable point, 0.59 V, the longer the smaller $\\delta$, and the blue and the orange run of the same $\\delta$ leave it at the same time, to 1 and back to 0. Bottom: `Q` stays at 0 V while the master waits. In the gray run, `D` comes 1 ns early, and `Q` rises after the normal clock-to-output delay of 220.4 ps."
+#| fig-alt: "Three stacked panels over the time from -0.3 to 1.9 ns after the clock edge. Top: the clock and the data input ramp from 0 to 1.2 V, the data input 0.135 ns earlier. Middle: the master latch node net4. Eight curves rise from 0 V just after the clock edge, dip, and then run along a dashed line at 0.59 V labeled metastable point. At about 0.2, 0.6, 1.0 and 1.4 ns, labeled delta = 1e-11, 1e-13, 1e-15 and 1e-17 s, pairs of curves split, the blue one rising to 1.2 V and the orange one falling to 0 V. A gray curve stays at 1.2 V with a small dip. Bottom: Q. The gray curve rises at 0.22 ns, the blue curves at 0.30, 0.64, 1.02 and 1.42 ns, and the orange curves stay at 0 V."
+import csv
+import matplotlib.pyplot as plt
+
+with open('content/cdc/code/meta/meta_wave.csv', encoding='utf-8') as f:
+    rows = list(csv.DictReader(f))
+col = {k: [float(r[k]) for r in rows] for k in rows[0]}
+t = [x / 1000 for x in col['t_ps']]   # ns
+VM = 0.589   # V, the metastable point of net4 (dff_meta_wave.py)
+deltas = ['1e-11', '1e-13', '1e-15', '1e-17']
+EARLY, LATE, NORMAL = '#257de0', '#f47230', '#9a9a9a'
+INK = '#444444'
+
+plt.rcParams.update({'font.size': 10})
+fig, (ax0, ax1, ax2) = plt.subplots(
+    3, 1, figsize=(6.5, 5.8), sharex=True,
+    gridspec_kw={'height_ratios': [1, 2.6, 1.5]})
+ax0.plot(t, col['clk'], color=INK, linewidth=1.5)
+ax0.plot(t, col['d'], color='#000000', linewidth=1.5)
+ax0.text(-0.16, 0.6, 'D', ha='right', va='center')
+ax0.text(0.05, 0.6, 'CLK', ha='left', va='center', color=INK)
+for ax, sig in ((ax1, 'net4'), (ax2, 'q')):
+    ax.plot(t, col[f'{sig}_normal'], color=NORMAL, linewidth=1.5,
+            label='D 1 ns early')
+    for i, d in enumerate(deltas):
+        ax.plot(t, col[f'{sig}_late_{d}'], color=LATE, linewidth=1.5,
+                label='D $\\delta$ late: old value' if i == 0 else None)
+        ax.plot(t, col[f'{sig}_early_{d}'], color=EARLY, linewidth=1.5,
+                label='D $\\delta$ early: new value' if i == 0 else None)
+# delta labels above the knee where each early run reaches VDD
+for j, d in enumerate(deltas):
+    v = col[f'net4_early_{d}']
+    k = next(i for i in range(len(t)) if t[i] > 0.15 and v[i] > 1.15)
+    ax1.text(t[k], 1.27, f'$10^{{{d[2:]}}}$ s', ha='center', va='bottom',
+             fontsize=9)
+    if j == 0:
+        ax1.text(t[k] - 0.13, 1.27, '$\\delta$ =', ha='right',
+                 va='bottom', fontsize=9)
+ax1.axhline(VM, color=INK, linestyle='--', linewidth=1)
+ax1.text(1.89, VM + 0.04, f'metastable\npoint {VM:.2f} V', ha='right',
+         va='bottom', fontsize=9, color=INK)
+for ax, name in ((ax0, 'CLK, D (V)'), (ax1, 'master latch,\nnet4 (V)'),
+                 (ax2, 'Q (V)')):
+    ax.axvline(0, color='#666666', linestyle=':', linewidth=1)
+    ax.set_ylim(-0.1, 1.3)
+    ax.set_yticks([0, 0.6, 1.2])
+    ax.set_ylabel(name)
+    ax.grid(color='#e5e5e5', linewidth=0.8)
+    ax.spines[['top', 'right']].set_visible(False)
+ax1.set_ylim(-0.1, 1.45)
+ax2.set_xlim(-0.3, 1.9)
+ax2.set_xlabel('time after the clock edge (ns)')
+handles, names = ax1.get_legend_handles_labels()
+order = [2, 1, 0]
+fig.legend([handles[i] for i in order], [names[i] for i in order],
+           frameon=False, loc='upper center', ncol=3, fontsize=9)
+fig.align_ylabels()
+fig.tight_layout(rect=(0, 0, 1, 0.95))
+plt.show()
+```

@@ -65,15 +65,20 @@ def cell(cpar):
     return '\n'.join(lines[:-1] + caps + [lines[-1]])
 
 
-def tcq(td, setup, work):
-    """Clock-to-output delay for a data edge at td, or None."""
+def deck(td, setup):
+    """The netlist of one run, data edge at td."""
     mos, vdd, temp, sub = setup
-    deck = work / 'meta.cir'
-    deck.write_text(DECK.format(
+    return DECK.format(
         pdk=PDK, cell=sub, mos=mos, vdd=vdd, temp=temp,
         half=vdd / 2, tc=repr(T_CLK), tc2=repr(T_CLK + 0.15e-9),
-        td=repr(td), td2=repr(td + 0.15e-9)))
-    out = subprocess.run(['ngspice', '-b', str(deck)], cwd=work,
+        td=repr(td), td2=repr(td + 0.15e-9))
+
+
+def tcq(td, setup, work):
+    """Clock-to-output delay for a data edge at td, or None."""
+    path = work / 'meta.cir'
+    path.write_text(deck(td, setup), encoding='utf-8')
+    out = subprocess.run(['ngspice', '-b', str(path)], cwd=work,
                          capture_output=True, text=True).stdout
     meas = {}
     for line in out.splitlines():
@@ -85,13 +90,8 @@ def tcq(td, setup, work):
     return meas['tq'] - meas['tclk'] if 'tq' in meas else None
 
 
-def main():
-    corner = sys.argv[1] if len(sys.argv) > 1 else 'typ'
-    cpar = float(os.environ.get('CPAR', '1.5'))
-    mos, vdd, temp = CORNERS[corner]
-    setup = (mos, vdd, temp, cell(cpar))
-    work = Path(tempfile.mkdtemp(prefix='dff_meta_'))
-    # Bisection: lo captures the rising D, hi does not
+def critical(setup, work):
+    """The latest data edge that the flip-flop still captures."""
     lo, hi = T_CLK - 0.5e-9, T_CLK + 0.3e-9
     while hi - lo > 1e-19:
         mid = (lo + hi) / 2
@@ -99,6 +99,16 @@ def main():
             hi = mid
         else:
             lo = mid
+    return lo
+
+
+def main():
+    corner = sys.argv[1] if len(sys.argv) > 1 else 'typ'
+    cpar = float(os.environ.get('CPAR', '1.5'))
+    mos, vdd, temp = CORNERS[corner]
+    setup = (mos, vdd, temp, cell(cpar))
+    work = Path(tempfile.mkdtemp(prefix='dff_meta_'))
+    lo = critical(setup, work)
     t0 = tcq(lo - 1e-9, setup, work)  # data 1 ns early
     print(f'corner {corner}: {mos}, {vdd} V, {temp} C, '
           f'{cpar:g} fF per internal node')
