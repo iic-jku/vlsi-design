@@ -1,0 +1,84 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-cdc-rst-domains
+#| echo: false
+#| fig-cap: "One reset synchronizer per clock domain. The reset comes from a power-on-reset circuit or from a filtered pin, free of glitches and asynchronous to every clock, and drives the input `rst_ni` of both reset synchronizers. Each synchronizer runs on the clock of its domain, and its output `rst_no` drives the reset inputs `R` of all registers of that domain. The output falls at once when `rst_ni` falls, but rises only at a rising edge of the clock of its domain, so that all registers of the domain leave the reset at the same edge."
+#| fig-alt: "Block diagram. On the left, a gray block power-on reset or pin with filter, labeled asynchronous and free of glitches, drives a wire that splits into two dashed regions, domain A at the top and domain B at the bottom. In each region, the wire enters the input rst_ni of a block rst_sync, whose output rst_no drives the active-low reset input R of a stacked block, all registers of the domain. The clock of the domain, clk_a or clk_b, drives the clock input clk_i of the rst_sync block and the clock input of the registers."
+import schemdraw as sd
+from schemdraw import flow
+from schemdraw import elements as elm
+sd.svgconfig.svg2 = False
+
+BLUE, BLUE_L = '#6c8ebf', '#dae8fc'
+ORANGE, ORANGE_L = '#d79b00', '#ffe6cc'
+RED, GREY, GREY_L = '#b85450', '#666666', '#f5f5f5'
+PIN, PAD, OFF = 0.5, 0.15, 0.38        # pin offset from a box center, text inset from a box edge, pin name above its wire
+XJ = 3.4                               # rst_ni splits into the domains
+XK, XC, XU = 4.2, 4.55, 8.9            # clock start, its branch to the registers, its riser to the registers
+XS, WS, HS = 5.3, 2.4, 1.8             # reset synchronizer
+XR, WR, HR, SH = 9.4, 2.8, 1.8, 0.15   # registers, with two shadows SH apart
+X0, X1 = 3.9, 12.8                     # domain regions
+DOMAINS = (('A', 2.3), ('B', -2.3))
+
+
+def text(p, s, halign='center', color='black'):
+    ''' Text aligned to p in x, with its capitals centered on p in y '''
+    # A free Label sits 0.1 to the right of its anchor with its baseline on it, so shift it back.
+    # theta(0): a label inherits the direction of the last wire, and its alignment turns with it.
+    elm.Label().theta(0).at((p[0] - 0.1, p[1] - 0.1)).label(s, color=color, halign=halign)
+
+
+def clock(x, y):
+    ''' Clock triangle on the left edge x of a box '''
+    flow.Line().at((x, y + 0.2)).to((x + 0.3, y)).color('black')
+    flow.Line().at((x + 0.3, y)).to((x, y - 0.2)).color('black')
+
+
+with sd.Drawing(canvas='svg') as d:
+    d.config(unit=1, fontsize=11, lw=1.5, bgcolor='white', margin=0.2)
+    # ziafont 0.11 drops every space of a line that ends in "in" after a space, so no "filtered pin"
+    src = flow.Box(w=2.8, h=1.4).at((1.4, 0)).anchor('center').fill(GREY_L).color(GREY) \
+        .label('power-on reset\nor pin with filter', color='black')
+    text((1.4, -1.1), 'asynchronous,', color=GREY)
+    text((1.4, -1.47), 'free of glitches', color=GREY)
+    flow.Line().at(src.E).to((XJ, 0))
+    elm.Dot(radius=0.06).at((XJ, 0))
+    for name, y in DOMAINS:
+        top, bot = y + HS/2 + 0.65, y - 1.65
+        flow.Box(w=X1 - X0, h=top - bot).at(((X0 + X1)/2, (top + bot)/2)).anchor('center') \
+            .color(GREY).linestyle('--').linewidth(1)
+        text((X1 - 0.2, bot + 0.3), f'domain {name}', halign='right', color=GREY)
+        # reset synchronizer
+        flow.Box(w=WS, h=HS).at((XS + WS/2, y)).anchor('center').fill(ORANGE_L).color(ORANGE)
+        clock(XS, y - PIN)
+        text((XS + PAD, y + PIN), 'rst_ni', halign='left')
+        text((XS + 0.4, y - PIN), 'clk_i', halign='left')
+        text((XS + WS - PAD, y + PIN), 'rst_no', halign='right')
+        text((XS + WS/2, y + HS/2 + 0.3), 'rst_sync')
+        # all registers of the domain, drawn as a stack
+        for k in (2, 1):
+            flow.Box(w=WR, h=HR).at((XR + WR/2 + k*SH, y + k*SH)).anchor('center').fill(BLUE_L).color(BLUE)
+        flow.Box(w=WR, h=HR).at((XR + WR/2, y)).anchor('center').fill(BLUE_L).color(BLUE) \
+            .label(f'all registers\nof domain {name}', color='black')
+        clock(XR, y - PIN)
+        text((XR + PAD, y + PIN), 'R', halign='left')
+        # the reset: in from the left, out to the active-low reset inputs
+        flow.Line().at((XJ, 0)).to((XJ, y + PIN))
+        flow.Arrow().at((XJ, y + PIN)).to((XS, y + PIN))
+        flow.Arrow().at((XS + WS, y + PIN)).to((XR - 0.16, y + PIN))
+        elm.Dot(radius=0.08, open=True).at((XR - 0.08, y + PIN))
+        # the clock of the domain, to the synchronizer and the registers
+        yk, yb = y - PIN, y - 1.3
+        text((XK, yk + OFF), f'clk_{name.lower()}', halign='left')
+        flow.Line().at((XK, yk)).to((XC, yk)).color(RED)
+        flow.Arrow().at((XC, yk)).to((XS, yk)).color(RED)
+        elm.Dot(radius=0.06).at((XC, yk)).color(RED)
+        flow.Line().at((XC, yk)).to((XC, yb)).color(RED)
+        flow.Line().at((XC, yb)).to((XU, yb)).color(RED)
+        flow.Line().at((XU, yb)).to((XU, yk)).color(RED)
+        flow.Arrow().at((XU, yk)).to((XR, yk)).color(RED)
+```
