@@ -1,0 +1,62 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-cdc-mtbf-corners
+#| echo: false
+#| fig-cap: "MTBF over the resolution time $t_r$ at $f_\\text{clk}$ = 250 MHz and $f_\\text{data}$ = 10 MHz, in the typical and the slow corner of `dfrbpq_1`, with the four cases of steps 2 and 3. The same clocks and data go from 25 failures per second to 1.85 million years, only through the exponent. In the slow corner, each decade of MTBF costs 365 ps of resolution time instead of 198 ps, so two flip-flops give only 8.9 hours."
+#| fig-alt: "Line chart with the resolution time from 0 to 4.2 ns on the horizontal axis and the MTBF on a logarithmic vertical axis labeled from 1 microsecond over 1 second, 1 hour, 1 year and 1 million years to the age of the universe. A dark blue line for the typical corner, tau = 85.9 ps, rises steeply, an orange line for the slow corner, tau = 158.7 ps, rises at about half the slope. Points mark one flip-flop with 3 ns of logic, 0.04 s at 0.666 ns typical and 0.2 ms at 0.487 ns slow, and two flip-flops, 1.85 million years at 3.666 ns typical and 8.9 hours at 3.487 ns slow. Step marks show plus 198 ps per factor of 10 on the typical line and plus 365 ps per factor of 10 on the slow line."
+import math
+import matplotlib.pyplot as plt
+
+FCLK, FDATA = 250e6, 10e6
+TYP = (85.9e-12, 23.5e-12)      # tau, T0 (dff_meta.py)
+SLOW = (158.7e-12, 43.4e-12)    # tau, T0 (dff_meta.py slow)
+YEAR = 365.25 * 86400
+DARK, LATE = '#08306b', '#f47230'
+
+
+def mtbf(t_r, tau, t0):    # t_r in ns
+    return math.exp(t_r * 1e-9 / tau) / (t0 * FCLK * FDATA)
+
+
+plt.rcParams.update({'font.size': 10})
+fig, ax = plt.subplots(figsize=(6.5, 3.5))
+trs = [i / 200 * 4.2 for i in range(201)]
+for (tau, t0), c, label in [(TYP, DARK, 'typical, $\\tau$ = 85.9 ps'),
+                            (SLOW, LATE, 'slow, $\\tau$ = 158.7 ps')]:
+    ax.plot(trs, [mtbf(t, tau, t0) for t in trs], color=c, linewidth=1.8, label=label)
+for t_r, (tau, t0), c, label, xy in [
+        (0.666, TYP, DARK, '1 FF + 3 ns logic:\n0.04 s', (0.15, 3e2)),
+        (3.666, TYP, DARK, '2 FF: 1.85 million years', (1.85, 1e16)),
+        (0.487, SLOW, LATE, '1 FF + 3 ns logic:\n0.2 ms', (0.9, 3e-7)),
+        (3.487, SLOW, LATE, '2 FF: 8.9 hours', (2.85, 3e0))]:
+    m = mtbf(t_r, tau, t0)
+    ax.plot([t_r], [m], 'o', color=c, markersize=6, zorder=3)
+    ax.annotate(label, xy=(t_r, m), xytext=xy, fontsize=9, color=c,
+                arrowprops=dict(arrowstyle='-', color=c, linewidth=0.6))
+# one decade of MTBF per tau ln 10 of resolution time
+for (tau, t0), c, t_a, xy in [(TYP, DARK, 2.2, (2.45, 1e6)), (SLOW, LATE, 1.6, (2.0, 5e-2))]:
+    dt = tau * math.log(10) * 1e9
+    m = mtbf(t_a, tau, t0)
+    ax.plot([t_a, t_a + dt, t_a + dt], [m, m, 10 * m], color=c, linewidth=1)
+    ax.text(*xy, f'+{dt * 1000:.0f} ps: ×10', fontsize=9, color=c)
+ticks = [(1e-6, '1 µs'), (1e-3, '1 ms'), (1, '1 s'), (3600, '1 hour'), (YEAR, '1 year'),
+         (1e3 * YEAR, '1000 years'), (1e6 * YEAR, '1 million years'),
+         (13.8e9 * YEAR, 'age of the universe')]
+for v, _ in ticks:
+    ax.axhline(v, color='#e5e5e5', linewidth=0.8, zorder=0)
+ax.set_yscale('log')
+ax.set_yticks([v for v, _ in ticks], [s for _, s in ticks])
+ax.minorticks_off()
+ax.set_ylim(1e-7, 1e19)
+ax.set_xlim(0, 4.2)
+ax.set_xlabel('resolution time $t_r$ (ns)')
+ax.set_ylabel('MTBF')
+ax.spines[['top', 'right']].set_visible(False)
+ax.legend(frameon=False, loc='upper left')
+fig.tight_layout()
+plt.show()
+```

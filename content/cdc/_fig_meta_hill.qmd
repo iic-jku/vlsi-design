@@ -1,0 +1,74 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-cdc-meta-hill
+#| echo: false
+#| fig-cap: "The master latch as a ball on a hill, a sketch. (a) The loop of the latch has two stable states, the valleys 0 and 1, and the metastable point on the hilltop between them, where both inverters sit at their switching point, at about 0.6 V in `dfrbpq_1`. Where the ball starts when the master closes depends on the data edge: far from the critical point (large $\\delta$), the ball rolls into its valley at once, close to it (small $\\delta$), it starts near the top. (b) Near the top, the difference between the two nodes of the loop grows by $e$ every $\\tau$, a straight line over a logarithmic axis, until the latch has decided. The start is proportional to $\\delta$, so each start 100 times smaller costs the same $2 \\tau \\ln 10$ = 0.40 ns more. Drawn with $\\tau$ = 85.9 ps."
+#| fig-alt: "Two panels. Left: a curve with two valleys, labeled 0 at 0 V and 1 at 1.2 V, and a hilltop between them at 0.6 V, labeled metastable point, over the voltage of net4 of the master latch. A red ball sits just beside the hilltop, labeled small delta, waits on top, and a blue ball sits low on the right slope, labeled large delta, rolls off at once. Right: four straight lines over time on a logarithmic vertical axis from 1e-8 to 1, starting at 1e-2, 1e-4, 1e-6 and 1e-8 at time 0, labeled delta, delta/100, delta/10^4 and delta/10^6, all with the same slope. They end on a dashed line at 1, labeled decided, at about 0.4, 0.8, 1.2 and 1.6 ns. A red double arrow of 0.40 ns spans the ends of two neighboring lines. A note says the difference grows by e every tau = 85.9 ps, by 10 every 198 ps."
+import math
+import matplotlib.pyplot as plt
+
+TAU = 85.9    # ps, typical corner (dff_meta.py)
+EARLY, HIT, INK, LINE = '#257de0', '#b04a46', '#444444', '#08306b'
+
+plt.rcParams.update({'font.size': 10})
+fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.5, 2.8),
+                             gridspec_kw={'width_ratios': [1, 1.15]})
+
+# (a) a double well with the valleys at 0 and 1.2 V and the hilltop at 0.6 V
+xs = [i / 400 * 1.5 - 0.15 for i in range(401)]
+ax.plot(xs, [((x - 0.6) ** 2 - 0.36) ** 2 for x in xs], color=INK, linewidth=1.8)
+ax.text(0.0, 0.012, '0', ha='center', va='bottom', fontsize=12, fontweight='bold', color=INK)
+ax.text(1.2, 0.012, '1', ha='center', va='bottom', fontsize=12, fontweight='bold', color=INK)
+ax.annotate('metastable point', xy=(0.6, 0.1296), xytext=(0.6, 0.205), ha='center',
+            fontsize=9, color=INK,
+            arrowprops=dict(arrowstyle='->', color=INK, linewidth=0.8))
+for x0, c, label, tx, ty in [(0.635, HIT, 'small $\\delta$:\nwaits on top', -0.14, 0.16),
+                             (0.95, EARLY, 'large $\\delta$:\nrolls off at once', 1.09, 0.06)]:
+    y0 = ((x0 - 0.6) ** 2 - 0.36) ** 2
+    ax.plot([x0], [y0 + 0.008], 'o', color=c, markersize=9, zorder=3)
+    ax.text(tx, ty, label, color=c, fontsize=9, ha='left', va='center')
+ax.annotate('', xy=(0.82, 0.075), xytext=(0.68, 0.122),
+            arrowprops=dict(arrowstyle='->', color=HIT, linewidth=1.2))
+ax.set_xlim(-0.15, 1.35)
+ax.set_ylim(-0.02, 0.22)
+ax.set_yticks([])
+ax.set_xticks([0, 0.6, 1.2], ['0 V', '0.6 V', '1.2 V'])
+ax.set_xlabel('net4 (master latch)')
+ax.spines[['top', 'right', 'left']].set_visible(False)
+ax.set_title('(a) the latch as a ball on a hill', fontsize=10, loc='left')
+
+# (b) the difference grows as exp(t/tau) from a start that scales with delta
+t_dec = TAU * math.log(10) / 1000    # ns per decade
+for n, label in [(2, '$\\delta$'), (4, '$\\delta/100$'), (6, '$\\delta/10^4$'),
+                 (8, '$\\delta/10^6$')]:
+    bx.plot([0, n * t_dec], [10.0 ** -n, 1], color=LINE, linewidth=1.6)
+    bx.plot([n * t_dec], [1], 'o', color=LINE, markersize=4)
+    bx.text(-0.04, 10.0 ** -n, label, ha='right', va='center', fontsize=9, color=LINE)
+bx.axhline(1, color=INK, linestyle='--', linewidth=1)
+bx.text(-0.45, 1.3, 'decided', ha='left', va='bottom', fontsize=9, color=INK)
+t2, t4 = 2 * t_dec, 4 * t_dec
+bx.annotate('', xy=(t4, 2.5), xytext=(t2, 2.5),
+            arrowprops=dict(arrowstyle='<->', color=HIT, linewidth=1))
+bx.text((t2 + t4) / 2, 3.2, f'{t4 - t2:.2f} ns', ha='center', va='bottom', fontsize=9,
+        color=HIT)
+bx.text(0.72, 3e-8, f'×$e$ every $\\tau$ = {TAU} ps\n×10 every '
+        f'{TAU * math.log(10):.0f} ps', fontsize=9, color=INK, ha='left')
+bx.set_yscale('log')
+bx.set_xlim(-0.5, 1.8)
+bx.set_xticks([0, 0.5, 1, 1.5])
+bx.set_ylim(3e-9, 40)
+bx.set_yticks([1e-8, 1e-6, 1e-4, 1e-2, 1],
+              ['$10^{-8}$', '$10^{-6}$', '$10^{-4}$', '$10^{-2}$', '1'])
+bx.minorticks_off()
+bx.set_xlabel('time after the master closes (ns)')
+bx.set_ylabel('difference of the\nlatch nodes (rel.)')
+bx.grid(color='#e5e5e5', linewidth=0.8)
+bx.spines[['top', 'right']].set_visible(False)
+bx.set_title('(b) the difference grows exponentially', fontsize=10, loc='left')
+fig.tight_layout(w_pad=2.0)
+plt.show()
+```

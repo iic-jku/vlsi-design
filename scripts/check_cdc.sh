@@ -115,6 +115,11 @@ fi
 check "delay per decade, typical and slow" "$(calc 'printf "%.0f %.0f", 85.9 * log(10), 158.7 * log(10)')" "198 365"
 check "window for 1 ns, light in it (nm)" \
   "$(calc 'w = 23.5e-12 * exp(-1000 / 85.9); printf "%.1e %.0f", w, w * 3e8 * 1e9')" "2.1e-16 62"
+check "two decades of delta (ns), T0/2 (ps)" "$(calc 'printf "%.2f %.0f", 2 * 85.9 * log(10) / 1000, 23.5 / 2')" "0.40 12"
+# a proton is 1.68 fm across (charge radius 0.84 fm)
+check "window table: w (ps), light (mm) for 0 and tau ln 10, w for 3 ns, protons" \
+  "$(calc 'w1 = 23.5e-12 / 10; w3 = 23.5e-12 * exp(-3000 / 85.9); printf "%.1f %.0f %.2f %.1f %.1e %.0f", 23.5, 23.5e-12 * 3e11, w1 * 1e12, w1 * 3e11, w3, 1.68e-15 / (w3 * 3e8)')" \
+  "23.5 7 2.35 0.7 1.6e-26 350"
 cp -r "$W/content/sequential/code/ff" "$W/ffs" && cd "$W/ffs"
 sed 's/set_clock_transition 0.1/set_clock_transition 0.09/; s/set_input_transition 0.1/set_input_transition 0.09/' ff.tcl > ff09.tcl
 sta -no_init -exit ff09.tcl > typ09.log 2>&1

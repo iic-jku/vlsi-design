@@ -1,0 +1,51 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-cdc-meta-darts
+#| echo: false
+#| fig-cap: "The data edges of an asynchronous signal land anywhere in the period $T$ of the receiving clock, like darts thrown blindly at a board. Only an edge inside the window $w$ around the critical point, shortly before a rising edge of `clk`, makes the flip-flop need more than $t_r$ (red). The chance that one data edge hits it is $w/T$. The window is drawn far too wide: for $t_r$ = 1 ns, it is $2.1 \\cdot 10^{-16}$ s wide."
+#| fig-alt: "Timing sketch over four clock periods. Top row: a clock, labeled clk. A narrow red band, the window w, sits shortly before every rising clock edge and spans both rows. Bottom row: thirteen arrows, the data edges, spread unevenly over the four periods. Twelve are blue and miss the bands. One red arrow, labeled hit, lands inside the band before the fourth rising edge. A double arrow between two rising edges is labeled period T = 1/f_clk."
+import matplotlib.pyplot as plt
+
+N_PER = 4               # periods shown
+CRIT, W = 0.04, 0.05    # critical point before the edge, window, in periods (far too wide)
+EARLY, HIT, INK = '#257de0', '#b04a46', '#444444'
+
+plt.rcParams.update({'font.size': 10})
+fig, (ac, ad) = plt.subplots(2, 1, figsize=(6.5, 2.3), sharex=True,
+                             gridspec_kw={'height_ratios': [1, 1.4], 'hspace': 0.08})
+tc, yc = [], []
+for k in range(N_PER):
+    tc += [k, k, k + 0.5, k + 0.5]
+    yc += [0, 1, 1, 0]
+ac.plot(tc + [N_PER, N_PER], yc + [0, 1], color=INK, linewidth=1.5)
+ac.text(-0.06, 0.5, 'clk', ha='right', va='center', color=INK)
+lo = [k - CRIT - W / 2 for k in range(N_PER + 1)]
+for a in (ac, ad):
+    for x in lo:
+        a.axvspan(x, x + W, color=HIT, alpha=0.18, linewidth=0)
+for e in [0.18, 0.47, 0.71, 1.29, 1.58, 1.83, 2.12, 2.38, 2.66, 2.96, 3.22, 3.51, 3.77]:
+    hit = any(x <= e <= x + W for x in lo)
+    ad.annotate('', xy=(e, 0.05), xytext=(e, 0.75),
+                arrowprops=dict(arrowstyle='->', color=HIT if hit else EARLY,
+                                linewidth=2 if hit else 1.2))
+ad.text(2.96, 0.85, 'hit', ha='center', va='bottom', color=HIT, fontsize=9)
+ad.axhline(0, color=INK, linewidth=0.8)
+ad.text(-0.06, 0.4, 'data\nedges', ha='right', va='center', color=INK)
+ad.annotate('', xy=(1, -0.32), xytext=(2, -0.32),
+            arrowprops=dict(arrowstyle='<->', color=INK, linewidth=1))
+ad.text(1.5, -0.38, 'period $T = 1/f_\\mathrm{clk}$', ha='center', va='top', color=INK,
+        fontsize=9)
+ad.annotate('window $w$', xy=(N_PER - CRIT, 0.55), xytext=(3.62, 1.05), color=HIT,
+            fontsize=9, ha='right', va='center',
+            arrowprops=dict(arrowstyle='->', color=HIT, linewidth=0.8))
+ac.set_ylim(-0.2, 1.3)
+ad.set_ylim(-0.75, 1.2)
+ad.set_xlim(-0.08, N_PER + 0.05)
+ac.axis('off')
+ad.axis('off')
+plt.show()
+```

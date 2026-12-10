@@ -49,34 +49,108 @@ A **clock domain crossing** (CDC) is a path that starts at a register of one dom
 
 ## Metastability {#sec-cdc-meta}
 
-The master latch of a flip-flop (@sec-sequential-elements) stores its value in two cross-coupled inverters. This loop has two stable states, 0 and 1, and an unstable balance point in between, like a ball on the top of a hill. If `D` changes just at the moment the master closes, the loop starts close to the balance point, and the flip-flop is **metastable**. The small voltage difference grows exponentially, with a time constant $\tau$ of the loop, until the loop reaches 0 or 1. The closer the data edge was to the critical moment, the smaller the start difference and the longer it takes. Meanwhile, the output may show a voltage between 0 and 1 or switch late, and two flip-flops behind it may see different values. The danger is not the wrong value, since either value is fine for data that changes right at the clock edge, but no valid value in time [@Mangelsdorf_2024].
+What does a flip-flop do when its data changes inside its setup and hold window? In short: it does not give a wrong value, it gives a late one. How late grows only slowly as the data edge comes closer to the worst moment, so the chance that the flip-flop needs more than a given extra time falls exponentially with that time. The mean time between failures of a crossing is then one over the number of data edges per second that land in a window, and this window shrinks exponentially with the time the design grants the flip-flop. This section builds the answer in five steps: the latch as a ball on a hill (@sec-cdc-meta-hill), a late output instead of a wrong one (@sec-cdc-meta-late), how late it comes (@sec-cdc-meta-law), which data edges are too close (@sec-cdc-meta-window), and how often one of them arrives (@sec-cdc-meta-mtbf).
 
-The script `meta/dff_meta.py` measures this with ngspice on the transistor netlist of `dfrbpq_1` from the PDK (`libs.ref/sg13cmos5l_stdcell/spice/sg13cmos5l_stdcell.spice`), with a load of 5 fF and edges of 0.15 ns. It moves a rising `D` toward the rising clock edge and finds, by bisection to $10^{-19}$ s, the latest arrival that the flip-flop still captures. Then it moves the data edge away from that critical point by $\delta$, decade by decade, and measures the clock-to-output delay. The netlist of the PDK is the schematic of the cell, without the wiring capacitance of its layout, so the script adds an estimated 1.5 fF to each of its 15 internal nodes:
+The symbols of this section become clear once you ask who sets each of them (@tbl-cdc-meta-vars). The designer has only one knob, the resolution time $t_r$, and it is the strongest one. The distance $\delta$ appears only in the measurement: the MTBF replaces it by a probability, since nobody knows where the next data edge will land.
+
+| Who sets it | Symbol | Meaning | Value |
+|:-------------|:---------|:------------------------------------------|:----------------|
+| chance | $\delta$ | how far the data edge lands from the critical point, the latest arrival that the flip-flop still captures | fs to ps |
+| the flip-flop | $t_\text{cq0}$ | normal clock-to-output delay, far from the critical point | 220.4 ps |
+| | $\tau$ | time constant of the latch: a small difference grows by $e$ every $\tau$ | 85.9 ps |
+| | $T_0$ | width of the window when the flip-flop gets no extra time, a fit parameter | 23.5 ps |
+| the system | $f_\text{clk}$ | how often the flip-flop samples, $1/T$ | MHz to GHz |
+| | $f_\text{data}$ | how often per second the data changes | kHz to MHz |
+| the designer | $t_r$ | resolution time: the extra time the flip-flop gets before the next flip-flop samples it | up to almost $T$ |
+| the results | $t_\text{cq}$ | clock-to-output delay for a given $\delta$ | @sec-cdc-meta-law |
+| | $w$ | window: a data edge inside it makes the flip-flop need more than $t_r$ | @sec-cdc-meta-window |
+| | MTBF | mean time between two such failures | @sec-cdc-meta-mtbf |
+
+: The quantities of the metastability law, sorted by who sets them, with the values of `sg13cmos5l_dfrbpq_1` in the typical corner {#tbl-cdc-meta-vars}
+
+### A Ball on a Hill {#sec-cdc-meta-hill}
+
+The master latch of a flip-flop (@sec-sequential-elements) stores its value in two cross-coupled inverters. This loop has two stable states, 0 and 1, and an unstable balance point in between, like a landscape with two valleys and a hilltop between them (@fig-cdc-meta-hill a). On the hilltop, both inverters sit at their switching point, where the loop is in balance and amplifies every small difference: this is the **metastable point**. When the master closes, the data edge decides where the ball starts. If `D` changed long before, the ball starts far down a slope and is in its valley at once. If `D` changed just at the moment the master closes, the loop starts close to the top, and the flip-flop is **metastable**.
+
+Near the top, the small difference $\Delta V$ between the two nodes of the loop grows exponentially,
+
+$$\Delta V(t) = \Delta V_0 \, e^{t/\tau},$$
+
+with a time constant $\tau$ of the loop. A steep hill means a small $\tau$ and a fast decision. The start difference $\Delta V_0$ is proportional to the distance $\delta$ of the data edge from the **critical point**, the latest arrival of `D` that the flip-flop still captures. The closer the data edge comes to that moment, the smaller the start and the longer the loop needs until it reaches 0 or 1 (@fig-cdc-meta-hill b).
+
+{{< include /content/cdc/_fig_meta_hill.qmd >}}
+
+### Late, Not Wrong {#sec-cdc-meta-late}
+
+The script `meta/dff_meta_wave.py` shows this in ngspice, on the transistor netlist of `dfrbpq_1` from the PDK (`libs.ref/sg13cmos5l_stdcell/spice/sg13cmos5l_stdcell.spice`), with a load of 5 fF and edges of 0.15 ns. It moves a rising `D` toward the rising clock edge and finds the critical point by bisection to $10^{-19}$ s. Then it moves the data edge away from that point by $\delta$ = $10^{-11}$, $10^{-13}$, $10^{-15}$, and $10^{-17}$ s, before and after, and records `Q` and the node `net4` of the master latch, which is the `qm` of @fig-sequential-master-slave and follows `D` while the master is open (@fig-cdc-meta-wave). The netlist of the PDK is the schematic of the cell, without the wiring capacitance of its layout, so the script adds an estimated 1.5 fF to each of its 15 internal nodes.
+
+When the master closes, `net4` has reached neither side. The loop then holds it at 0.59 V, while the other node of the loop, `net6`, which acts as the $\overline{Q}$ of @fig-sequential-dlatch, sits at 0.60 V. Both inverters are at their switching point: this is the top of the hill. The smaller $\delta$, the longer `net4` waits there, about 0.4 ns longer for every two decades, until it moves to 1 or falls back to the old 0. `Q` stays at 0 V meanwhile and rises only after the master has decided.
+
+{{< include /content/cdc/_fig_meta_wave.qmd >}}
+
+In this cell, metastability shows up as a late edge of `Q`, not as a voltage between 0 and 1. In other cells, the output may also sit between 0 and 1 for a while. Which value the flip-flop finally takes does not matter: the data changed right at the clock edge, so the old and the new value are both correct. The danger is not the wrong value but no valid value in time [@Mangelsdorf_2024]. A late edge leaves less time to the logic behind the flip-flop, and two flip-flops that read it may see different values.
+
+### How Late? The Log Law {#sec-cdc-meta-law}
+
+The latch has decided when the difference reaches a fixed level $V_\text{end}$. With the growth law above, this takes $\tau \ln (V_\text{end} / \Delta V_0)$. Since $\Delta V_0$ is proportional to $\delta$, every time $\delta$ gets 10 times smaller, the flip-flop needs the same time $\tau \ln 10$ more. The script `meta/dff_meta.py` in the same folder measures this with the same bench: it moves the data edge away from the critical point decade by decade and measures the clock-to-output delay:
 
 ```bash
 cd /foss/designs/vlsi-design/content/cdc/code/meta
 python3 dff_meta.py
 ```
 
-The script `meta/dff_meta_wave.py` in the same folder shows the same runs in the time domain (@fig-cdc-meta-wave). It finds the critical point again and records `Q` and the node `net4` of the master latch, which is the `qm` of @fig-sequential-master-slave and follows `D` while the master is open, for data edges $\delta$ = $10^{-11}$, $10^{-13}$, $10^{-15}$, and $10^{-17}$ s before and after the critical point. When the master closes, `net4` has reached neither side. The loop then holds it at 0.59 V, while the other node of the loop, `net6`, which acts as the $\overline{Q}$ of @fig-sequential-dlatch, sits at 0.60 V. Both inverters are at their switching point, where the loop is in balance and amplifies every small difference: this is the metastable point, the top of the hill. The smaller $\delta$, the longer `net4` waits there, about 0.4 ns longer for every two decades, until it moves to 1 or falls back to the old 0. `Q` stays at 0 V meanwhile and rises only after the master has decided. In this cell, metastability shows up as a late edge of `Q`, not as a voltage between 0 and 1.
-
-The decades of $\delta$ make the wait look common, but it is rare. For data edges spread evenly in time, most runs leave the point soon and only a few wait long, and at any moment, the voltages of the waiting runs are spread evenly around the point, not bunched at it [@Mangelsdorf_2024]. A gate that reads the latch with a shifted switching threshold therefore sees an undecided value just as often.
-
-{{< include /content/cdc/_fig_meta_wave.qmd >}}
-
-{{< include /content/cdc/_fig_meta.qmd >}}
-
-@fig-cdc-meta shows the delays that `dff_meta.py` measures. Without metastability, the clock-to-output delay is $t_\text{cq0}$ = 220.4 ps. Near the critical point, every decade adds about 198 ps. The delay follows
+@fig-cdc-meta shows the delays it measures. Near the critical point, every decade adds about 198 ps, so the points lie on a straight line over the logarithmic axis. They follow the log law
 
 $$t_\text{cq} = t_\text{cq0} + \tau \ln \frac{T_0}{2\delta},$$
 
-with $\tau$ = 85.9 ps and $T_0$ = 23.5 ps from a fit from $10^{-17}$ to $10^{-14}$ s. The 198 ps per decade are $\tau \ln 10$. In @fig-cdc-meta-wave, whose runs lie two decades apart, the 0.4 ns between them give $\tau \approx 0.4\,\text{ns} / (2 \ln 10)$ = 87 ps. Farther from the point, the start difference of the latch is no longer small, and the delay approaches its normal value. How good is the estimate of the wiring capacitance? The library gives a clock-to-output delay of 0.202 ns for the same edges, whose slew from 20 to 80 % is 0.09 ns, and the same load, a little less than the 0.207 ns of @tbl-sequential-params at slews of 0.1 ns. With the estimate, $t_\text{cq0}$ is 9 % higher, and the bare schematic (`CPAR=0 python3 dff_meta.py`) gives 190.1 ps, 6 % lower, with $\tau$ = 62.0 ps and $T_0$ = 17.0 ps. The real $\tau$ lies between the two, and the estimate errs on the safe side. Only a netlist extracted from the layout of the cell would give it exactly. Data that arrives by $\delta$ after the critical point behaves about the same way, mirrored: the master latch needs about as long to resolve, but to the old value. So the flip-flop needs more than an additional time $t_r$ whenever the data edge falls into a window of width $T_0 e^{-t_r/\tau}$ around the critical point. To resolve within 1 ns more than $t_\text{cq0}$, the data edge must miss a window of only $2.1 \cdot 10^{-16}$ s, in which light travels 62 nm. But it will hit it sooner or later. No flip-flop can close this window: it maps a continuum of arrival times onto two values, and for an edge right at the critical point, it would need an infinite gain in a finite time. Noise does not help either, since it pushes as many data edges into the window as out of it [@Mangelsdorf_2024].
+whose three parameters come from a fit from $10^{-17}$ to $10^{-14}$ s:
 
-How often? Data that changes $f_\text{data}$ times per second, sampled at $f_\text{clk}$, hits the window with the probability $T_0 e^{-t_r/\tau} f_\text{clk}$ per change. If the flip-flop has the time $t_r$ to resolve before the next flip-flop samples it, the **resolution time**, the **mean time between failures** is
+- $t_\text{cq0}$ = 220.4 ps is the normal clock-to-output delay without metastability, the dashed line.
+- $\tau$ = 85.9 ps sets the slope: the 198 ps per decade are $\tau \ln 10$. In @fig-cdc-meta-wave, whose runs lie two decades apart, the 0.4 ns between them give $\tau \approx 0.4\,\text{ns} / (2 \ln 10)$ = 87 ps.
+- $T_0$ = 23.5 ps sets where the line sits. Extended down, the line meets $t_\text{cq0}$ at $\delta = T_0/2 \approx$ 12 ps.
+- The 2 is there because the data edge can come $\delta$ before or $\delta$ after the critical point. Data that arrives $\delta$ after it behaves about the same way, mirrored: the master latch needs about as long to resolve, but to the old value. So the data edges that make `Q` this late fill a window of width $2\delta$ around the critical point.
 
-$$\text{MTBF} = \frac{e^{t_r/\tau}}{T_0 \, f_\text{clk} \, f_\text{data}}.$$
+Farther from the critical point, the start difference of the latch is no longer small, and the delay approaches its normal value.
 
-$T_0$ and $\tau$ are properties of the flip-flop and its corner, which a circuit simulation or a measurement gives. $T_0$ is a parameter of the law above, not the setup time of the library. The time $t_r$ is what remains of the period after the normal clock-to-output delay, the logic behind the flip-flop, and the setup time of the next one: $t_r = T - t_\text{cq0} - t_\text{logic} - t_\text{su}$. It sits in the exponent, so a few hundred picoseconds more or less change the MTBF by orders of magnitude. The same holds for $\tau$: with $t_r$ = 3.7 ns, about that of a two-flip-flop synchronizer at 250 MHz, the two values of $\tau$ above, 62.0 and 85.9 ps, between which the real one lies, give MTBFs seven orders of magnitude apart. An MTBF is an estimate of its order of magnitude, and a synchronizer needs a margin of several orders [@Mangelsdorf_2024].
+{{< include /content/cdc/_fig_meta.qmd >}}
+
+How good is the estimate of the wiring capacitance? The library gives a clock-to-output delay of 0.202 ns for the same edges, whose slew from 20 to 80 % is 0.09 ns, and the same load, a little less than the 0.207 ns of @tbl-sequential-params at slews of 0.1 ns. With the estimate, $t_\text{cq0}$ is 9 % higher, and the bare schematic (`CPAR=0 python3 dff_meta.py`) gives 190.1 ps, 6 % lower, with $\tau$ = 62.0 ps and $T_0$ = 17.0 ps. The real $\tau$ lies between the two, and the estimate errs on the safe side. Only a netlist extracted from the layout of the cell would give it exactly.
+
+### Which Data Edges Are Too Close? {#sec-cdc-meta-window}
+
+The log law answers the question: the data edge came $\delta$ from the critical point, how late is `Q`? A designer asks the other way round: the flip-flop gets an extra time $t_r$ beyond $t_\text{cq0}$, which data edges are too close? Setting the extra delay $\tau \ln (T_0 / 2\delta)$ equal to $t_r$ and solving for the width $2\delta$ gives the **window**
+
+$$w = T_0 \, e^{-t_r/\tau}.$$
+
+Every data edge inside this window makes the flip-flop need more than $t_r$, and every $\tau \ln 10$ = 198 ps of extra time shrinks it tenfold (@tbl-cdc-meta-window). $T_0$ is the width of the window without any extra time. It is a parameter of the law, not the setup time of the library: setup and hold time bound the arrivals for which the library promises its delays, while the long delays come from a far narrower band around the critical point.
+
+| Extra time $t_r$ | Window $w$ | Light travels in $w$ |
+|:-----------------|:------------------|:-------------------------------|
+| 0 | 23.5 ps | 7 mm |
+| 198 ps | 2.35 ps | 0.7 mm |
+| 1 ns | $2.1 \cdot 10^{-16}$ s | 62 nm |
+| 3 ns | $1.6 \cdot 10^{-26}$ s | a 350th of the diameter of a proton |
+
+: The window of `dfrbpq_1` in the typical corner, $T_0$ = 23.5 ps and $\tau$ = 85.9 ps, for a few resolution times {#tbl-cdc-meta-window}
+
+The window never becomes zero, and a data edge will hit it sooner or later. No flip-flop can close it: a flip-flop maps a continuum of arrival times onto two values, and for an edge right at the critical point, it would need an infinite gain in a finite time. Noise does not help either, since it pushes as many data edges into the window as out of it [@Mangelsdorf_2024]. Metastability cannot be avoided, only made rare.
+
+### How Often? The MTBF {#sec-cdc-meta-mtbf}
+
+The data edges of an asynchronous signal land anywhere in the period $T = 1/f_\text{clk}$ of the receiving clock, like darts thrown blindly at a board (@fig-cdc-meta-darts). The chance that one data edge hits the window is the width of the window over the period, $w/T = w \, f_\text{clk}$. A signal that changes $f_\text{data}$ times per second therefore hits it $f_\text{data} \, f_\text{clk} \, w$ times per second. If the flip-flop has the time $t_r$ to resolve before the next flip-flop samples it, the **resolution time**, the **mean time between failures** is one over that rate:
+
+$$\text{MTBF} = \frac{1}{f_\text{data} \, f_\text{clk} \, w} = \frac{e^{t_r/\tau}}{T_0 \, f_\text{clk} \, f_\text{data}}.$$
+
+{{< include /content/cdc/_fig_meta_darts.qmd >}}
+
+The time $t_r$ is what remains of the period after the normal clock-to-output delay, the logic behind the flip-flop, and the setup time of the next one: $t_r = T - t_\text{cq0} - t_\text{logic} - t_\text{su}$. Read the formula as two levers:
+
+- **In the exponent:** $t_r$ and $\tau$. Every 198 ps more $t_r$ multiplies the MTBF by 10, so a few hundred picoseconds more or less change it by orders of magnitude.
+- **In proportion:** $T_0$, $f_\text{clk}$, and $f_\text{data}$. Twice the data rate halves the MTBF, nothing more. A faster clock hurts twice, though: $f_\text{clk}$ grows in the denominator, and $t_r$ shrinks in the exponent.
+
+$T_0$ and $\tau$ are properties of the flip-flop and its corner, which a circuit simulation or a measurement gives. Since $\tau$ sits in the exponent, it must be known well: with $t_r$ = 3.7 ns, about that of a two-flip-flop synchronizer at 250 MHz, the two values of $\tau$ above, 62.0 and 85.9 ps, between which the real one lies, give MTBFs seven orders of magnitude apart. An MTBF is an estimate of its order of magnitude, and a synchronizer needs a margin of several orders [@Mangelsdorf_2024].
+
+The decades of $\delta$ in @fig-cdc-meta-wave and @fig-cdc-meta make the wait look common, but it is rare. For data edges spread evenly in time, as in @fig-cdc-meta-darts, most runs leave the metastable point soon and only a few wait long, and at any moment, the voltages of the waiting runs are spread evenly around the point, not bunched at it [@Mangelsdorf_2024]. A gate that reads the latch with a shifted switching threshold therefore sees an undecided value just as often.
 
 @fig-cdc-mtbf-law builds the MTBF from its factors, interactively in the HTML version of this book. Move $t_r$ or $\tau$ and watch the window shrink by orders of magnitude, while $T_0$, $f_\text{clk}$, and $f_\text{data}$ change the MTBF only in inverse proportion. The buttons set $\tau$ and $T_0$ to the two measurements above.
 
@@ -141,6 +215,10 @@ Before continuing, please finish the previous exercise. Once you are done, compa
 2. The library gives 0.305 ns and 0.208 ns in the slow corner. With 3 ns of logic, $t_r = 4 - 0.207 - 3 - 0.127 = 0.666$ ns in the typical corner. The denominator is $23.5\,\text{ps} \cdot 250\,\text{MHz} \cdot 10\,\text{MHz} = 58{,}750$ per second, and $e^{666/85.9} = 2.3 \cdot 10^3$, so the MTBF is 0.040 s. In the slow corner, $t_r = 4 - 0.305 - 3 - 0.208 = 0.487$ ns, the denominator is 108,500 per second, and the MTBF is 0.20 ms. The design fails 25 times per second, or about 5000 times per second in the slow corner.
 3. With a second flip-flop right behind the first, $t_r$ = 3.666 ns in the typical corner, and the MTBF is $5.83 \cdot 10^{13}$ s, i.e., $1.85 \cdot 10^{6}$ years. In the slow corner, $t_r$ = 3.487 ns gives $3.21 \cdot 10^{4}$ s, only 8.9 hours.
 4. No, in the slow corner, each synchronizer fails on average every 9 hours. Even the bare schematic, whose $\tau$ is too small, gives only 8.5 years. A third flip-flop gives the second one the same resolution time of 3.487 ns and multiplies the MTBF by $e^{3487/158.7} = 3.5 \cdot 10^{9}$, to $3.5 \cdot 10^{6}$ years. Two flip-flops reach 100 years only at a period of 5.767 ns, i.e., at 173 MHz instead of 250 MHz. Design synchronizers for the slow corner, where $\tau$ is largest, and for the largest $\tau$ the parasitics allow.
+
+@fig-cdc-mtbf-corners puts the cases of steps 2 and 3 on the MTBF curves of both corners.
+
+{{< include /content/cdc/_fig_mtbf_corners.qmd >}}
 :::
 
 @fig-cdc-mtbf-explorer computes the MTBF of a synchronizer in the typical corner, interactively in the HTML version of this book. Change the clock frequency, the data change rate, and the number of flip-flops, and watch the MTBF. A lower clock frequency lengthens the period, and the whole gain goes to the resolution time. With two flip-flops, every 198 ps more of it raises the MTBF tenfold, while the MTBF is only inversely proportional to the data change rate.
