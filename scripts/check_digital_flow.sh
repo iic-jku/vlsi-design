@@ -842,6 +842,55 @@ check "GUI in the slow corner: parasitics of the corner, worst setup slack" \
 check "the selected cell of the figure" "$(grep -c 'sg13cmos5l_buf_1 input1 ' $R/final/nl/bs_reg.nl.v)" "1"
 check "settings of a step after the GUI replaced resolved.json: GRT_ADJUSTMENT" \
   "$(python3 -c "import json; print(json.load(open('$R/39-openroad-globalrouting/config.json'))['GRT_ADJUSTMENT'])")" "0.3"
+echo "== The views and commands of the GUI"
+# The script of the section, taken from the chapter. save_image needs a
+# window, which the GUI lacks without a screen, so a stub prints its file.
+python3 - "$W/content/digital_flow/_sec_digital_flow.qmd" > gui_views_book.tcl << 'EOF'
+import re
+import sys
+s = open(sys.argv[1], encoding='utf-8').read()
+b = [t for t in re.findall(r'```tcl\n(.*?)```', s, re.S) if 'proc save_map' in t]
+print(b[0] if len(b) == 1 else 'error "script of the section not found once"', end='')
+EOF
+printf 'set views %s\n' "$PWD/gui_views_book.tcl" > gui_views.tcl
+cat >> gui_views.tcl << 'EOF'
+puts "PWD [pwd]"
+# An unknown control only warns (GUI-0014), so the last name counts one warning.
+foreach c {"Routing Congestion" "Estimated Congestion (RUDY)" "Placement Density" "Power Density" "Pin Density" "IR Drop" "No Such Map"} {
+  gui::check_display_controls "Heat Maps/$c" visible
+}
+foreach m {Routing RUDY Placement Power Pin IRDrop NoSuchMap} {
+  puts "MAP [expr {[catch {gui::set_heatmap $m ShowLegend 1}] ? "missing" : "ok"}] $m"
+}
+puts "MODULES [llength [[ord::get_db_block] getModInsts]]"
+rename save_image ""
+proc save_image {args} { puts "SAVE [lindex $args end]" }
+if {[catch {source $views} e]} { puts "VIEWS error $e" } else { puts "VIEWS done" }
+puts "IRLAYER [gui::get_heatmap_string IRDrop Layer]"
+report_design_area
+report_worst_slack -max
+report_worst_slack -min
+report_wns
+report_tns
+report_clock_skew
+EOF
+gui gui_views.tcl > gui_views.log
+check "GUI views: unknown display controls of 7 heat maps (1 unknown), short names, an unknown name" \
+  "$(grep -c 'GUI-0014' gui_views.log) $(grep '^MAP ' gui_views.log | awk '{printf "%s:%s ", $3, $2}')" \
+  "1 Routing:ok RUDY:ok Placement:ok Power:ok Pin:ok IRDrop:ok NoSuchMap:missing "
+check "GUI views: the script of the section, its images, the IR drop layer, errors besides the unknown map" \
+  "$(grep -o '^VIEWS .*' gui_views.log) $(grep '^SAVE ' gui_views.log | awk '{printf "%s ", $2}')$(grep -o '^IRLAYER .*' gui_views.log) $(grep '^\[ERROR' gui_views.log | grep -vc GUI-0028)" \
+  "VIEWS done congestion.png rudy.png power.png irdrop.png clocktree.png path.png IRLAYER Metal1 0"
+check "GUI views: working directory of OpenROAD, where save_image writes" \
+  "$(grep -o '^PWD .*' gui_views.log | sed "s|$W/||")" "PWD content/digital_flow/code/bs_reg"
+check "GUI views: the menu of the Clock Tree Viewer (Draw tree, its three choices, color depth)" \
+  "$(for s in 'Draw tree' 'Only show when clock is selected' 'Always show' 'Never show' 'Tree color depth'; do grep -aqF "$s" "$TOOLS/openroad-librelane/bin/openroad" && printf 1; done)" "11111"
+check "GUI views: modules in the database, LibreLane links flat" \
+  "$(grep -o '^MODULES .*' gui_views.log) $(grep -o 'link_design.*' "$(python3 -c 'import librelane, os; print(os.path.dirname(librelane.__file__))')/scripts/openroad/common/io.tcl")" \
+  "MODULES 0 link_design \$::env(DESIGN_NAME)"
+check "GUI views: the reports of the Scripting pane print" \
+  "$(grep -c '^Design area' gui_views.log) $(grep -c '^worst slack' gui_views.log) $(grep -c -e '^wns' -e '^tns' gui_views.log) $(grep -c '^Clock clk' gui_views.log)" \
+  "1 2 2 1"
 check "warning.log after the GUI sessions: lines" "$(wc -l < $WL)" "37"
 echo 'puts "ODB [file tail [file dirname $::env(CURRENT_ODB)]]"' > gui_odb.tcl
 GRT=runs/base/39-openroad-globalrouting/state_out.json

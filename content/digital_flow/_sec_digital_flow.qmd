@@ -64,7 +64,7 @@ librelane config.yaml --pdk ihp-sg13cmos5l --pdk-root $PDK_ROOT \
 
 The step reads the state that the last step of the run handed on, whose layout database equals the one in `final/odb/`, and the Liberty files, the SDC file, and the SPEF file of the default corner, with the propagated clock. The GUI therefore shows the timing of the typical corner only, and `-c DEFAULT_CORNER=nom_slow_1p08V_125C` opens the run in the slow corner instead. The GUI flow writes into the run like any other flow. Each time, it adds a numbered folder for its step, e.g., `77-openroad-opengui/`, appends its log to `flow.log`, saves the state that it opened into `final/` again, and replaces `resolved.json`, the complete configuration of the run, with its own, which no longer shows the settings of the Classic flow. The file `config.json` in the folder of each step keeps the settings that this step used.
 
-@fig-digital-flow-gui shows the window. The layout fills the middle, with a scale bar at the bottom left. The Display Control on the left switches layers, nets, instances, rows, and heat maps on and off, and a double click on an underlined entry opens its settings. On the right, the Inspector shows the properties of the object under the last click, here the input buffer `input1`: its cell, its position, its orientation, and its pins. The tabs next to it hold the Hierarchy Browser, the Timing Report, and the Charts, and the menu `Windows` opens more, such as the Clock Tree Viewer. The Scripting pane at the bottom accepts every command of OpenROAD and OpenSTA, e.g., `report_checks` of @sec-sequential-opensta, and shows the files that the step read.
+@fig-digital-flow-gui shows the window. The layout fills the middle, with a scale bar at the bottom left. The Display Control on the left switches layers, nets, instances, rows, and heat maps on and off, and a double click on an underlined entry opens its settings. On the right, the Inspector shows the properties of the object under the last click, here the input buffer `input1`: its cell, its position, its orientation, and its pins. The tabs next to it hold the Hierarchy Browser, the Timing Report, and the Charts, and the menu `Windows` opens more, such as the Clock Tree Viewer. The Scripting pane at the bottom accepts every command of OpenROAD and OpenSTA, e.g., `report_checks` of @sec-sequential-opensta, and shows the files that the step read. @sec-digital-flow-gui-views collects the views of the GUI with their clicks and commands.
 
 ![The OpenROAD GUI with the run `base` of `bs_reg`, as LibreLane opens it: the Display Control on the left, the layout in the middle, the Inspector with the selected input buffer `input1` on the right, and the Scripting pane with the files that the step read at the bottom.](/figures/digital_flow/gui_overview.png){#fig-digital-flow-gui fig-alt="Screenshot of a desktop application with a menu bar, a list of layers with check boxes on the left, a dense rectangular layout in the middle, a table of properties on the right, and a text console at the bottom."}
 
@@ -432,6 +432,104 @@ The bondpad and the seal ring, in contrast, come from **parameterized cells (PCe
 
 A PCell exists only in the layout tool, because GDSII stores only polygons, paths, texts, and cell references. Saving a layout writes each parameter set as an ordinary cell. KLayout can also store the parameters in the file, and when it reads such a file with the PDK installed, it redraws the PCells. This keeps the devices editable, but after a PDK update, the same file can yield different geometry. A layout for tapeout is exported without the parameters, so every PCell becomes a static cell and the geometry stays fixed. The export itself redraws the PCells with the installed PDK, so DRC and LVS have to run on the exported file. The `inverter` macro of the template keeps both files in `macros/inverter/layout`: `inverter_top.klay.gds` for editing and `inverter_top.gds`, written with `File > Export Layout For Tapeout`, for the flow.
 
+## Views and Commands of the OpenROAD GUI {#sec-digital-flow-gui-views}
+
+The previous sections opened the GUI for one question at a time: the clock tree in @sec-digital-flow-cts, the routing congestion in @sec-digital-flow-route, and the timing paths and the IR drop in @sec-digital-flow-signoff. This section collects the views of a run, where the window keeps them, and the Tcl commands behind them, so that you can recreate every view, and save it as an image, from the Scripting pane. Open the run as in @sec-digital-flow-gui. The commands use the run `base` of `bs_reg`, whose clock is called `clk` in its SDC file.
+
+| Part of the window | What it holds |
+|:---------------------------|:------------------------------------------------------------------|
+| Display Control (left) | The check boxes of `Layers`, `Nets`, `Instances`, `Heat Maps`, `Timing Path`, and `Misc`. A double click on an underlined entry opens its settings. |
+| Right dock | The tabs `Inspector`, `Hierarchy Browser`, `Timing Report`, and `Charts`. |
+| Menu `Windows` | The widgets that the window hides at the start, e.g., the `Clock Tree Viewer`. |
+| Scripting pane (bottom) | Every command of OpenROAD and OpenSTA, and the commands `gui::...` of the GUI. |
+
+: The parts of the OpenROAD GUI. {#tbl-digital-flow-gui-window}
+
+@tbl-digital-flow-gui-views lists the views, with the clicks that show them and their name or command in Tcl. A heat map shows when its check box under `Heat Maps` is set, in Tcl with `gui::set_display_controls`, followed by `Heat Maps/` and the name that the Display Control shows, e.g., `"Heat Maps/Routing Congestion" visible true`. The commands that change a map take its short name from the column Tcl: `gui::set_heatmap <name> <option> <value>` sets an option of its settings, e.g., `Layer` for the routing congestion or `Net` and `Layer` for the IR drop, `gui::set_heatmap <name> ShowLegend 1` adds the legend, `gui::set_heatmap <name> rebuild` computes the map again, and `gui::dump_heatmap <name> <file>` writes the value of every tile into a CSV file. The map `IR Drop` needs the analysis of `analyze_power_grid` for its net first, and the map `Power Density` places the power of each cell, as `report_power` computes it, on the layout.
+
+:::: {#tbl-digital-flow-gui-views}
+
+::: {style="font-size: 80%"}
+
+| View | In the GUI | Tcl |
+|:-------------------------------------------|:-------------------------------------|:--------------------------------------|
+| Routing congestion: share of the tracks in use in each tile of the global router (@fig-digital-flow-gui-congestion) | `Heat Maps` › `Routing Congestion` | `Routing` |
+| Routing density: wire demand estimated from the placement alone (RUDY) | `Heat Maps` › `Estimated Congestion (RUDY)` | `RUDY` |
+| Placement density: share of each bin covered by cells | `Heat Maps` › `Placement Density` | `Placement` |
+| Power density: power per area | `Heat Maps` › `Power Density` | `Power` |
+| Pin density: pins per area | `Heat Maps` › `Pin Density` | `Pin` |
+| IR drop of one net on one layer (@fig-digital-flow-gui-irdrop) | `analyze_power_grid -net VDD`, then `Heat Maps` › `IR Drop` | `IRDrop` |
+| Clock tree in the layout, one color per branch | `Windows` › `Clock Tree Viewer`, `Update`, then the tab of the clock | `gui::select_clockviewer_clock clk` |
+| Worst path in the layout (@fig-digital-flow-gui-timing) | `Timing Report`, `Update`, then a click on the path | `gui::show_worst_path -setup` |
+
+:::
+
+The views of the OpenROAD GUI. For a heat map, the column Tcl gives its short name for `gui::set_heatmap` and `gui::dump_heatmap`.
+
+::::
+
+Besides the tree of @fig-digital-flow-gui-cts-bs, the Clock Tree Viewer draws the tree of the selected clock into the layout, each branch in a color of its own. A right click in the viewer chooses when it draws the tree, under `Draw tree`: `Only show when clock is selected` (the default), `Always show`, or `Never show`. The number next to it sets how many levels of branches get colors of their own, from 0 to 5, 1 by default. With the nets and the instances hidden in the Display Control, only the colored tree remains.
+
+The following script saves six of the views as images. Paste it into the Scripting pane. `save_image` writes the layout as it appears in the window. A relative path starts in the working directory of OpenROAD, which `pwd` prints: the folder of the design, here `content/digital_flow/code/bs_reg`, so the images land next to `config.yaml`.
+
+```tcl
+gui::clear_highlights -1
+gui::clear_selections
+gui::fit
+# hide the signal and clock wires
+gui::set_display_controls "Nets/*" visible false
+
+proc save_map {ctrl file} {
+  gui::set_display_controls "Heat Maps/$ctrl" visible true
+  save_image -width 1200 $file
+  gui::set_display_controls "Heat Maps/$ctrl" visible false
+}
+foreach m {Routing RUDY Power IRDrop} {
+  gui::set_heatmap $m ShowLegend 1
+}
+save_map "Routing Congestion" congestion.png
+save_map "Estimated Congestion (RUDY)" rudy.png
+save_map "Power Density" power.png
+analyze_power_grid -net VDD
+gui::set_heatmap IRDrop Net VDD
+gui::set_heatmap IRDrop Layer Metal1
+save_map "IR Drop" irdrop.png
+
+# the clock tree alone, without the cells
+gui::set_display_controls "Instances/*" visible false
+gui::show_widget "Clock Tree Viewer"
+gui::select_clockviewer_clock clk
+save_image -width 1200 clocktree.png
+gui::set_display_controls "Instances/*" visible true
+
+# the worst setup path, without the wires
+gui::set_display_controls "Shape Types/Routing/*" visible false
+gui::set_display_controls "Timing Path/*" visible true
+gui::show_worst_path -setup
+save_image -width 1200 path.png
+```
+
+The Scripting pane also prints the numbers behind the views (@tbl-digital-flow-gui-reports). Like the views, they hold for the corner of the GUI only, the default corner, while the reports of the run cover every corner (@tbl-digital-flow-reports).
+
+| Command | What it prints |
+|:-------------------------------------------|:-------------------------------------------------------------|
+| `report_design_area` | The area of the cells and the utilization of the core. |
+| `report_power` | The internal, switching, and leakage power per group of cells, with the default activity unless `set_power_activity` or `read_vcd` sets one (@sec-synth-opt-sta-power). |
+| `report_worst_slack -max`, `-min` | The worst setup or hold slack. |
+| `report_wns`, `report_tns` | The worst and the total negative slack. |
+| `report_checks -path_delay max` | The worst setup path pin by pin, with `-format full_clock_expanded` also the clock paths (@sec-sequential-opensta). |
+| `report_clock_skew` | The skew of each clock (@sec-digital-flow-cts). |
+| `analyze_power_grid -net VDD` | The worst IR drop of the net, and the data of the map `IR Drop`. |
+
+: Commands for the Scripting pane of the GUI. {#tbl-digital-flow-gui-reports}
+
+Four things limit what the views show:
+
+- **One corner.** The timing, the power, and the clock tree hold for the default corner. To see another corner, open the run with the option `-c DEFAULT_CORNER=<corner>` (@sec-digital-flow-gui).
+- **The congestion of the final layout.** When the antenna repair inserts diodes, it reroutes and rewrites the stored grid of the global router. For the map that the global router left, open the state after global routing under a run tag of its own (@sec-digital-flow-route).
+- **No modules.** `Misc` › `Module view` colors the cells of each module of the hierarchy. LibreLane links the netlist flat (`link_design` without `-hier`), so the layout database holds no modules, and the view colors nothing.
+- **Hardened macros.** The timing model of a macro that LibreLane hardened holds no power, so the power density and the IR drop count such a macro with 0 W (@sec-digital-flow-chip).
+
 ## LibreLane and the Commands of This Course {#sec-digital-flow-commands}
 
 LibreLane synthesizes, places, and routes nothing itself. Each step runs a script from the folder `scripts` of LibreLane, which reads the values of the step's variables and passes them to the commands of its tool. The folder of the step keeps the call of the tool in `COMMANDS`, the values in `config.json`, and the log of the tool. The log of an OpenROAD step prints every command with its values on a line that starts with `+`, e.g., `+ global_placement -density 0.6` in the run `base`. Most commands that you typed in the previous chapters therefore run again inside the flow, with a variable in place of the option. @tbl-digital-flow-cmd-synth, @tbl-digital-flow-cmd-sta, and @tbl-digital-flow-cmd-pnr list the most important ones, for the lint and the synthesis, for STA, and for the layout, with the section that explains each command or its step. In a row without a variable, the column Default says whether the flow runs the command always or not at all.
@@ -528,7 +626,7 @@ The search finds the variable in `steps/openroad.py`, which declares it and comp
 ## Summary {#sec-digital-flow-summary}
 
 - LibreLane runs the flow as a list of steps, each with its own folder of logs and reports in the run folder, and collects GDSII, LEF, netlists, SPEF, SDF, and metrics in `final/`. A YAML file sets what the defaults of LibreLane and the PDK do not.
-- The flow `OpenInOpenROAD` opens a run in the OpenROAD GUI, with the timing of the default corner only, and an earlier state under a run tag of its own. The Clock Tree Viewer shows when the clock edge reaches each buffer and flip-flop, the heat maps show the routing congestion after global routing and the IR drop after `analyze_power_grid`, and the Timing Report draws the worst paths into the layout.
+- The flow `OpenInOpenROAD` opens a run in the OpenROAD GUI, with the timing of the default corner only, and an earlier state under a run tag of its own. The Clock Tree Viewer shows when the clock edge reaches each buffer and flip-flop, the heat maps show the routing congestion after global routing and the IR drop after `analyze_power_grid`, and the Timing Report draws the worst paths into the layout. Every view has a Tcl command, so a script in the Scripting pane recreates the views and saves them as images.
 - The floorplan sizes the core from the cell area and a utilization, divides it into rows of 3.78 µm, and builds the power grid from Metal1 rails and Metal4 and TopMetal1 straps.
 - Placement spreads the cells and buffers every net beyond the limits of slew, capacitance, and fanout, e.g., the reset net. CTS builds an H-tree of `buf_8` with a small skew and balances clock gates, but not divided clocks. The timing repair fixes setup and hold with the propagated clock.
 - Routing assigns and draws every wire, repairs antenna violations, and fill insertion adds decaps and fillers.
