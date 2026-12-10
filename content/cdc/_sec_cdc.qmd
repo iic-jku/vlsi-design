@@ -175,7 +175,10 @@ Before continuing, please finish the previous exercise. Once you are done, compa
 
 ::: {.callout-tip title="Solution: Count Across Clock Domains" collapse="true"}
 1. With `rtl/sync_2ff.sv`, the testbench reports `5000 cycles of domain B, 0 errors`. In an RTL simulation, every bit that changes at an edge of `clk_a` is sampled consistently by the next edge of `clk_b`, so the binary crossing looks correct. With the model, it reports 224 errors, and in 334 of 5001 samples, at least one bit took its old value. The first wrong counts are 7 after 4 at 90.0 ns, 12 after 14 at 350.4 ns, and 1 after 12 at 364.1 ns. One cycle of domain B earlier, at 335.65 ns, FF1 sampled the counter 0.65 ns after it had stepped from 15 (`1111`) to 0 (`0000`), and all four bits changed. The two upper bits resolved to their old, the two lower ones to their new value, `1100`, i.e., 12, a value the counter had four counts earlier. The count 1 at 364.1 ns is correct again, but it is flagged because it follows the wrong 12. At 90.0 ns, the step from 5 (`0101`) to 6 (`0110`) arrived as `0111`, i.e., 7: bit 0 kept its old 1, and bit 1 took its new 1.
-2. In domain A, the counter `cnt_a_q` and a register `gray_a_q` that holds its Gray code. The register is the source of the synchronizers, so the XOR gates in front of it cannot reach domain B with a glitch. In domain B, the four synchronizers and the combinational conversion back to binary behind them. The Gray register delays the count by one cycle of domain A, which does not matter for a counter that crosses domains.
+2. The block diagram is @fig-cdc-gray-cross. In domain A, the counter `cnt_a_q` and a register `gray_a_q` that holds its Gray code. The register is the source of the synchronizers, so the XOR gates in front of it cannot reach domain B with a glitch. In domain B, the four synchronizers and the combinational conversion back to binary behind them. The Gray register delays the count by one cycle of domain A, which does not matter for a counter that crosses domains.
+
+{{< include /content/cdc/_fig_gray_cross.qmd >}}
+
 3. The reference solution:
 
 ```{.systemverilog filename="gray/rtl/cnt_cross_gray.sv"}

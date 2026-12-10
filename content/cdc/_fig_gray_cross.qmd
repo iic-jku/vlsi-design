@@ -1,0 +1,115 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-cdc-gray-cross
+#| echo: false
+#| fig-cap: "A counter that crosses in Gray code, the module `cnt_cross_gray`, with the registers in blue and the combinational logic in green. A slash marks a bus with its width. In domain A, the counter `cnt_a_q` loads its value plus 1 at every rising edge of `clk_a_i`, and the register `gray_a_q` holds its Gray code, so that only a register drives the synchronizers. In domain B, the synchronizer `sync_2ff`, in orange, holds two flip-flops per bit (@fig-cdc-sync), and the conversion back to binary behind it is combinational. The resets `rst_a_ni` and `rst_b_ni` are not drawn."
+#| fig-alt: "Block diagram split by a vertical dashed line into domain A on the left and domain B on the right. In domain A, the 4-bit register cnt_a_q returns its output Q through a +1 block over its top to its input D. Its output also drives a block to Gray, whose 4-bit output enters the register gray_a_q. clk_a_i drives the clock inputs of both registers. The 4-bit output of gray_a_q crosses the dashed line into the input d_i of the synchronizer sync_2ff, clocked by clk_b_i. Its output q_o, the 4-bit signal gray_b, enters a block to binary, which drives the 4-bit output cnt_b_o."
+import schemdraw as sd
+from schemdraw import flow
+from schemdraw import elements as elm
+sd.svgconfig.svg2 = False
+
+BLUE, BLUE_L = '#6c8ebf', '#dae8fc'
+GREEN, GREEN_L = '#82b366', '#d5e8d4'
+ORANGE, ORANGE_L = '#d79b00', '#ffe6cc'
+RED, GREY = '#b85450', '#666666'
+YD, YCK, YLT, YK = 0.0, -0.7, 1.5, -1.6   # D and Q pins, clock pins, feedback through +1, clock lanes
+TOP, BOT = YD + 0.85, YCK - 0.45          # register edges
+RW, CW, SW = 1.5, 1.4, 1.6                # width of a register, a conversion, and the synchronizer
+XC, XG, XA = 1.1, 4.1, 6.5                # left edges of cnt_a_q, to Gray, gray_a_q
+XB = 8.6                                  # the domain boundary
+XS, XN = 9.6, 12.6                        # left edges of sync_2ff and to binary
+XO = 15.5                                 # tip of cnt_b_o
+PAD, OFF, RISE = 0.15, 0.38, 0.4          # text inset from a box edge, text offset from a wire, clock riser before a pin
+
+
+def line(*pts):
+    for a, b in zip(pts, pts[1:]):
+        flow.Line().at(a).to(b)
+
+
+def dot(p, color='black'):
+    elm.Dot(radius=0.06).at(p).color(color)
+
+
+def text(p, s, halign='center', color='black'):
+    ''' Text aligned to p in x, with its capitals centered on p in y '''
+    # A free Label sits 0.1 to the right of its anchor with its baseline on it, so shift it back.
+    # theta(0): a label inherits the direction of the last wire, and its alignment turns with it.
+    elm.Label().theta(0).at((p[0] - 0.1, p[1] - 0.1)).label(s, color=color, halign=halign)
+
+
+def slash(p, s):
+    ''' Bus mark across a wire at p, with its width s above it '''
+    flow.Line().at((p[0] - 0.12, p[1] - 0.18)).to((p[0] + 0.12, p[1] + 0.18)).color('black')
+    text((p[0], p[1] + 0.33), s)
+
+
+def block(xl, w, name, pins=('D', 'Q'), fill=BLUE_L, color=BLUE):
+    ''' Clocked box with its left edge at xl, the name at the top and the clock pin bottom left '''
+    flow.Box(w=w, h=TOP - BOT).at((xl + w/2, (TOP + BOT)/2)).anchor('center').fill(fill).color(color)
+    text((xl + w/2, YD + 0.5), name)
+    text((xl + PAD, YD), pins[0], halign='left')
+    text((xl + w - PAD, YD), pins[1], halign='right')
+    flow.Line().at((xl, YCK + 0.2)).to((xl + 0.3, YCK)).color('black')
+    flow.Line().at((xl + 0.3, YCK)).to((xl, YCK - 0.2)).color('black')
+
+
+def comb(xl, s):
+    return flow.Box(w=CW, h=1.0).at((xl + CW/2, YD)).anchor('center').fill(GREEN_L).color(GREEN) \
+        .label(s, color='black')
+
+
+def clock(x0, xs, name):
+    ''' Clock lane from x0, with a riser to the clock pin of each box whose left edge is in xs '''
+    text((x0, YK - OFF), name, halign='left')
+    flow.Line().at((x0, YK)).to((xs[-1] - RISE, YK)).color(RED)
+    for x in xs:
+        flow.Line().at((x - RISE, YK)).to((x - RISE, YCK)).color(RED)
+        flow.Arrow().at((x - RISE, YCK)).to((x, YCK)).color(RED)
+    for x in xs[:-1]:
+        dot((x - RISE, YK), RED)
+
+
+with sd.Drawing(canvas='svg') as d:
+    d.config(unit=1, fontsize=11, lw=1.5, bgcolor='white', margin=0.2)
+
+    # domain A: the counter, its Gray code, and the register that holds it
+    block(XC, RW, 'cnt_a_q')
+    xq, xp, xl = XC + RW + 0.7, XC + RW/2, XC - 0.8
+    line((XC + RW, YD), (xq, YD), (xq, YLT), (xp + 0.4, YLT))
+    slash((XC + RW + 0.35, YD), '4')
+    flow.Box(w=0.8, h=0.6).at((xp, YLT)).anchor('center').fill(GREEN_L).color(GREEN).label('+1', color='black')
+    line((xp - 0.4, YLT), (xl, YLT), (xl, YD))
+    flow.Arrow().at((xl, YD)).to((XC, YD))
+    dot((xq, YD))
+    flow.Arrow().at((xq, YD)).to((XG, YD))
+    comb(XG, 'to Gray')
+    flow.Arrow().at((XG + CW, YD)).to((XA, YD))
+    slash((XG + CW + 0.35, YD), '4')
+    block(XA, RW, 'gray_a_q')
+    clock(0.0, (XC, XA), 'clk_a_i')
+
+    # domain B: the synchronizers and the conversion back to binary
+    flow.Arrow().at((XA + RW, YD)).to((XS, YD))
+    slash(((XA + RW + XB)/2, YD), '4')
+    block(XS, SW, 'sync_2ff', ('d_i', 'q_o'), ORANGE_L, ORANGE)
+    flow.Arrow().at((XS + SW, YD)).to((XN, YD))
+    slash((XS + SW + 0.35, YD), '4')
+    # between the slash and the arrow tip, clear of the lower end of the slash
+    text(((XS + SW + 0.35 + XN)/2, YD - OFF), 'gray_b')
+    comb(XN, 'to binary')
+    flow.Arrow().at((XN + CW, YD)).to((XO, YD))
+    slash((XN + CW + 0.35, YD), '4')
+    text((XO, YD - OFF), 'cnt_b_o', halign='right')
+    clock(XB + 0.2, (XS,), 'clk_b_i')
+
+    # the domain boundary
+    elm.Line().at((XB, 2.6)).to((XB, -2.4)).color(GREY).linestyle('--').linewidth(1)
+    text((XB - 0.2, 2.35), 'domain A', halign='right', color=GREY)
+    text((XB + 0.2, 2.35), 'domain B', halign='left', color=GREY)
+```
