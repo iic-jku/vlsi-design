@@ -277,6 +277,10 @@ A **reset synchronizer** asserts the reset of a clock domain at once, asynchrono
 
 {{< include /content/cdc/_fig_rst_domains.qmd >}}
 
+@fig-cdc-rst-domains-timing shows their timing. Both domains enter the reset at the same moment, but each leaves it at a rising edge of its own clock, so the two domains leave it at different times.
+
+{{< include /content/cdc/_fig_rst_domains_timing.qmd >}}
+
 ::: {.callout-tip title="Exercise: Release the Reset"}
 All commands start in the folder `content/cdc/code/reset`. It holds the reference solution `rtl/rst_sync.sv`, so move it out of the way first: `cd /foss/designs/vlsi-design/content/cdc/code/reset`, then `mv rtl/rst_sync.sv rst_sync_solution.sv`.
 

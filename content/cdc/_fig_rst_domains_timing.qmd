@@ -1,0 +1,87 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-cdc-rst-domains-timing
+#| echo: false
+#| fig-cap: "Timing of the two reset synchronizers of @fig-cdc-rst-domains, with `clk_b` from another oscillator, here with $T_b$ = 1.37 $T_a$. `rst_ni` falls between the clock edges of both domains, and the `rst_no` of both domains falls at the same moment, without waiting for a clock edge (dashed). When `rst_ni` rises, neither `rst_no` follows at once. The `rst_no` of domain A rises at a later rising edge of `clk_a`, and that of domain B later still, at a rising edge of `clk_b` (dashed). All registers of a domain leave the reset at the same edge, but the two domains leave it at different times. No delays are drawn."
+#| fig-alt: "Timing diagram with five rows: rst_ni at the top, then clk_a and rst_no in a dashed box labeled domain A, then clk_b and rst_no in a dashed box labeled domain B. clk_b has a longer period than clk_a and is not aligned with it. rst_ni falls between two clock edges, and both rst_no rows fall at the same moment, marked by a dashed line through all rows. rst_ni rises a few periods later. The rst_no of domain A rises at a later rising edge of clk_a, the rst_no of domain B rises later still, at a rising edge of clk_b, each marked by a dashed line through its domain."
+import schemdraw as sd
+from schemdraw import elements as elm
+sd.svgconfig.svg2 = False
+
+GRAY = '#666666'
+MARK = '#A6A6A6'   # the dashed markers, as in fig-cdc-rst-timing
+
+# times in units of the period T_a of clk_a, whose rising edges lie at 0, 1, 2, ...
+TB, TB0 = 1.37, 0.3      # period and first rising edge of clk_b
+T_SET, T_REL = 1.25, 3.3   # rst_ni falls and rises, away from every clock edge
+T_A, T_B = 5.0, 5.78     # rst_no rises at these edges of clk_a and clk_b
+T0, T1 = -0.25, 6.45     # time axis
+K = 1.6      # drawing units per T_a
+RISE = 0.1   # drawn width of an edge
+HW = 0.3     # half height of a wave
+YR = 0.0                       # rst_ni
+DOMAINS = (('A', -1.35, 1.0, T_A), ('B', -4.1, TB, T_B))   # name, y of the clock row, period, release edge
+ROW = 1.0                      # clock row to its rst_no row
+BOX = 0.4                      # domain box beyond the waves of its rows
+XL, XD = 1.35, 1.65            # domain box left of T0 and right of T1
+
+
+def x(t):
+    return (t - T0)*K
+
+
+def line(p, q, color='black', lw=1.5, ls='-'):
+    elm.Line().at(p).to(q).color(color).linewidth(lw).linestyle(ls)
+
+
+def label(xc, y, text, color='black', halign='center'):
+    ''' Text with its capitals centered on y. A free label sits 0.1 right of its anchor
+    with the baseline on it '''
+    elm.Label().at((xc - 0.1, y - 0.1)).theta(0).label(text, color=color, halign=halign, valign='base')
+
+
+def clock(y, period, first):
+    ''' Clock with 50 % duty cycle, rising at first + k*period '''
+    edges = []
+    t = first - period*int((first - T0)/period + 1)
+    while t < T1:
+        edges += [(t, 1), (t + period/2, 0)]
+        t += period
+    edges = [(t, v) for t, v in edges if T0 < t - RISE/K and t + RISE/K < T1]
+    level(y, 1 - edges[0][1], edges)
+
+
+def level(y, v, edges, color='black'):
+    ''' One-bit wave from T0 to T1 at value v, edges as (time, new value) '''
+    xa = x(T0)
+    for t, nv in edges:
+        ya, yb = y + (HW if v else -HW), y + (HW if nv else -HW)
+        line((xa, ya), (x(t) - RISE/2, ya), color)
+        line((x(t) - RISE/2, ya), (x(t) + RISE/2, yb), color)
+        xa, v = x(t) + RISE/2, nv
+    line((xa, y + (HW if v else -HW)), (x(T1), y + (HW if v else -HW)), color)
+
+
+with sd.Drawing(canvas='svg') as dr:
+    dr.config(fontsize=11, lw=1.5, bgcolor='white', margin=0.15)
+    ybot = DOMAINS[-1][1] - ROW - HW - BOX
+    # the boxes and markers first, so that they stay behind the waves and keep theta 0
+    for name, yc, _, t_rel in DOMAINS:
+        top, bot = yc + HW + BOX, yc - ROW - HW - BOX
+        elm.Rect(corner1=(x(T0) - XL, top), corner2=(x(T1) + XD, bot), lw=1).color(GRAY) \
+            .linestyle('--').at((0, 0)).theta(0)
+        label(x(T1) + XD - 0.2, yc - ROW/2, f'domain {name}', GRAY, halign='right')
+        line((x(t_rel), yc + HW + 0.15), (x(t_rel), yc - ROW - HW - 0.15), MARK, 1, '--')
+    line((x(T_SET), YR + HW + 0.15), (x(T_SET), ybot + BOX - 0.15), MARK, 1, '--')
+    label(x(T0) - 0.25, YR, 'rst_ni', halign='right')
+    level(YR, 1, [(T_SET, 0), (T_REL, 1)])
+    for name, yc, period, t_rel in DOMAINS:
+        label(x(T0) - 0.25, yc, f'clk_{name.lower()}', halign='right')
+        label(x(T0) - 0.25, yc - ROW, 'rst_no', halign='right')
+        clock(yc, period, 0.0 if name == 'A' else TB0)
+        level(yc - ROW, 1, [(T_SET, 0), (t_rel, 1)])
+```
