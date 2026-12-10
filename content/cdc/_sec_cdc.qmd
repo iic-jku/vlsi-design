@@ -110,6 +110,12 @@ A **pulse synchronizer** solves the problem of the short pulse in the fourth rul
 {{< include /content/cdc/code/sync/rtl/pulse_sync.sv >}}
 ```
 
+@fig-cdc-pulse-sync shows the circuit that the code describes, and @fig-cdc-pulse-timing follows two pulses from domain A into domain B.
+
+{{< include /content/cdc/_fig_pulse_sync.qmd >}}
+
+{{< include /content/cdc/_fig_pulse_timing.qmd >}}
+
 Each toggled level must then obey the level rule above, so two pulses must be more than about 1.5 destination periods apart. The testbench `sync/tb/tb_pulse_sync.sv` sends 1000 one-cycle pulses from a 10 ns into a 14.3 ns domain, five cycles apart, i.e., 50 ns, well above 1.5 periods of the destination (about 21 ns). All 1000 arrive through `pulse_sync`. A plain synchronizer of the pulse itself, with an edge detector behind it, catches only 699, about 10/14.3 of them, the chance that an edge of `clk_b` falls inside the 10 ns pulse:
 
 ```bash

@@ -1,0 +1,116 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-cdc-pulse-timing
+#| echo: false
+#| fig-cap: "Timing of the pulse synchronizer of @fig-cdc-pulse-sync for a 10 ns `clk_a`, a 14.3 ns `clk_b`, and two pulses five periods of `clk_a` apart, as in `tb_pulse_sync.sv`. The dashed lines mark the rising edges of `clk_b`. The first pulse of `pulse_a_i` lies between two of them, so a flip-flop clocked by `clk_b` would miss it. `tgl_a_q` changes at the edge of `clk_a` that samples the pulse and then holds its level. FF1 takes the new level at the next edge of `clk_b`, as `meta_q`, and FF2 one period later, as `tgl_b`. `tgl_b_q` follows one period later still, so `pulse_b_o`, the XOR of `tgl_b` and `tgl_b_q`, is 1 for one period of `clk_b` per pulse, whether `tgl_a_q` rose or fell. `pulse_b_o` rises one to two periods of `clk_b` after `tgl_a_q` changes, depending on where the change falls between two edges of `clk_b`. A change close to an edge may leave FF1 metastable, and `pulse_b_o` may then come one period later, but it still comes exactly once. Every register output, `pulse_a_i` included, changes a clock-to-output delay after its clock edge, drawn exaggerated. The XOR is drawn without delay, so `pulse_b_o` changes together with `tgl_b` and `tgl_b_q`."
+#| fig-alt: "Timing diagram over about eight periods of clk_b with eight rows: clk_a, pulse_a_i and tgl_a_q of domain A, then clk_b, meta_q, tgl_b, tgl_b_q and pulse_b_o of domain B. Dashed vertical lines mark the rising edges of clk_b. pulse_a_i is high for one period of clk_a twice, the first time between the first two dashed lines. tgl_a_q rises at the end of the first pulse and falls at the end of the second. meta_q follows tgl_a_q at the next dashed line, tgl_b one line later, and tgl_b_q one more line later. pulse_b_o is high between the rise of tgl_b and the rise of tgl_b_q, and again between their falls."
+import schemdraw as sd
+from schemdraw import elements as elm
+sd.svgconfig.svg2 = False
+
+GREY = '#A6A6A6'
+# times in periods of clk_b, whose rising edges lie at 0, 1, 2, ...
+TA = 10/14.3           # period of clk_a, as in tb_pulse_sync.sv
+A0 = 0.08              # the rising edge of clk_a that launches the first pulse
+GAP = 5                # periods of clk_a from one pulse to the next
+TCQ = 0.1              # clock-to-output delay of every register, exaggerated
+T0, T1 = -0.4, 7.45    # time axis
+K = 1.8                # drawing units per period of clk_b
+RISE = 0.1             # drawn width of an edge
+HW = 0.3               # half height of a wave
+ROW, SEP = 0.9, 0.35   # row pitch, extra space between the domains
+
+
+def value(wave, t):
+    ''' Value at time t of wave = (initial value, [(time, new value), ...]) '''
+    v, edges = wave
+    for te, nv in edges:
+        if te <= t:
+            v = nv
+    return v
+
+
+def register(d, clock_edges, nxt=lambda q, d: d):
+    ''' Output of a register that takes nxt(q, d) at each clock edge, TCQ later, reset to 0 '''
+    q, out = 0, []
+    for te in clock_edges:
+        n = nxt(q, value(d, te))
+        if n != q:
+            out.append((te + TCQ, n))
+            q = n
+    return (0, out)
+
+
+def xor(a, b):
+    ''' XOR of two waves, without delay '''
+    v, out = 0, []
+    for t in sorted({te for te, _ in a[1] + b[1]}):
+        n = value(a, t) ^ value(b, t)
+        if n != v:
+            out.append((t, n))
+            v = n
+    return (0, out)
+
+
+def clock(period, first):
+    ''' Clock with 50 % duty cycle, rising at first + k*period '''
+    k0 = int((T0 - first)//period)
+    edges = [(first + k*period + h*period/2, 1 - h) for k in range(k0, k0 + int((T1 - T0)/period) + 2)
+             for h in (0, 1)]
+    return (value((0, edges), T0), [(t, v) for t, v in edges if T0 < t <= T1])
+
+
+ca, cb = clock(TA, A0), clock(1.0, 0.0)
+ca_edges = [t for t, v in ca[1] if v]
+cb_edges = [t for t, v in cb[1] if v]
+p1, p2 = A0 + TCQ, A0 + GAP*TA + TCQ
+pulse_a = (0, [(p1, 1), (p1 + TA, 0), (p2, 1), (p2 + TA, 0)])
+tgl_a = register(pulse_a, ca_edges, lambda q, p: q ^ p)
+meta = register(tgl_a, cb_edges)
+tgl_b = register(meta, cb_edges)
+tgl_b_q = register(tgl_b, cb_edges)
+pulse_b = xor(tgl_b, tgl_b_q)
+ROWS = [('clk_a', ca), ('pulse_a_i', pulse_a), ('tgl_a_q', tgl_a),
+        ('clk_b', cb), ('meta_q', meta), ('tgl_b', tgl_b), ('tgl_b_q', tgl_b_q), ('pulse_b_o', pulse_b)]
+
+
+def x(t):
+    return (t - T0)*K
+
+
+def text(p, s, halign='center', color='black'):
+    ''' Text aligned to p in x, with its capitals centered on p in y '''
+    # A free Label sits 0.1 to the right of its anchor, and with valign='base' its baseline 0.1 above it.
+    elm.Label().theta(0).at((p[0] - 0.1, p[1] - 0.2)).label(s, color=color, halign=halign, valign='base')
+
+
+def line(p, q, color='black', lw=1.5, ls='-'):
+    elm.Line().at(p).to(q).color(color).linewidth(lw).linestyle(ls)
+
+
+def wave(y, w):
+    ''' One-bit wave from T0 to T1, with slanted edges '''
+    v, xa = w[0], x(T0)
+    for t, nv in w[1]:
+        if x(t) + RISE/2 > x(T1):   # an edge at the very end would draw backwards
+            break
+        ya, yb = y + (HW if v else -HW), y + (HW if nv else -HW)
+        line((xa, ya), (x(t) - RISE/2, ya))
+        line((x(t) - RISE/2, ya), (x(t) + RISE/2, yb))
+        xa, v = x(t) + RISE/2, nv
+    line((xa, y + (HW if v else -HW)), (x(T1), y + (HW if v else -HW)))
+
+
+with sd.Drawing(canvas='svg') as dr:
+    dr.config(fontsize=11, lw=1.5, bgcolor='white', margin=0.15)
+    ys = [-i*ROW - (SEP if i >= 3 else 0) for i in range(len(ROWS))]
+    for t in cb_edges:   # the rising edges of clk_b, behind the waves of all rows but clk_a
+        line((x(t), ys[1] + HW + 0.15), (x(t), ys[-1] - HW - 0.15), GREY, 1, '--')
+    for (name, w), y in zip(ROWS, ys):
+        text((x(T0) - 0.25, y), name, halign='right')
+        wave(y, w)
+```

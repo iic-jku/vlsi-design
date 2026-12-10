@@ -1,0 +1,126 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-cdc-pulse-sync
+#| echo: false
+#| fig-cap: "The pulse synchronizer `pulse_sync`. In domain A, the register `tgl_a_q` takes the XOR of `pulse_a_i` and its own output, so it inverts at each rising edge of `clk_a` at which `pulse_a_i` is 1. The level `tgl_a_q` crosses into domain B through the two-flip-flop synchronizer `sync_2ff` of @fig-cdc-sync. In domain B, the register `tgl_b_q` holds the value of `tgl_b` from one period of `clk_b` earlier, so their XOR, `pulse_b_o`, is 1 for one period of `clk_b` after each change of `tgl_b`. The resets are not drawn."
+#| fig-alt: "Block diagram split by a vertical dashed line into domain A on the left and domain B on the right. In domain A, pulse_a_i enters the lower input of an XOR gate, whose output drives the D input of a register clocked by clk_a. The register output tgl_a_q is fed back over the top to the upper input of the XOR and crosses the domain line to FF1, the first of two flip-flops inside a dashed box labeled sync_2ff, both clocked by clk_b. FF1 drives FF2 through meta_q. The output of FF2, tgl_b, drives the D input of a third register clocked by clk_b and, over the top, the upper input of a second XOR gate. The output of the third register, tgl_b_q, drives the lower input of that XOR, whose output is pulse_b_o."
+import schemdraw as sd
+from schemdraw import flow, logic
+from schemdraw import elements as elm
+sd.svgconfig.svg2 = False
+
+BLUE, BLUE_L = '#6c8ebf', '#dae8fc'
+ORANGE, ORANGE_L = '#d79b00', '#ffe6cc'
+RED, GREY = '#b85450', '#666666'
+W, H = 1.3, 1.8               # register box
+YD, YC = 0.4, -0.5            # D and Q pins, clock pin
+OFF, OFB = 0.3, 0.4           # net name above and below its wire
+YF = 1.5                      # wires over the top of a register
+YK = -2.1                     # clock wires
+XS = 0.8                      # scale of the XOR gates, 1.52 long with inputs 0.2 off their axis
+XF, XA = 1.15, 1.45           # domain A: feedback riser, XOR inputs
+XT = XA + 1.52 + 0.7          # toggle register
+XB = 6.95                     # domain boundary
+X1 = XB + 1.0                 # FF1
+X2 = X1 + W + 1.4             # FF2
+XN = X2 + W + 0.7             # tgl_b branches to the edge detector
+X3 = XN + 0.7                 # register tgl_b_q
+XG = X3 + W + 1.4             # domain B: riser to the XOR
+XE = XG + 0.3                 # its inputs
+HEAD = 0.25                   # arrowhead length, no label above it
+LOUT = 1.7                    # output arrow
+
+
+def text(p, s, halign='center', color='black'):
+    ''' Text aligned to p in x, with its capitals centered on p in y '''
+    # A free Label sits 0.1 to the right of its anchor, and with valign='base' its baseline 0.1 above it.
+    # theta(0): a label inherits the direction of the last wire, and its alignment turns with it.
+    elm.Label().theta(0).at((p[0] - 0.1, p[1] - 0.2)).label(s, color=color, halign=halign, valign='base')
+
+
+def register(xl, name='', fill=BLUE_L, color=BLUE):
+    ''' Register box with its left edge at xl, returns (D, Q, clock pin) '''
+    flow.Box(w=W, h=H).at((xl + W/2, 0)).anchor('center').fill(fill).color(color)
+    flow.Line().at((xl, YC + 0.2)).to((xl + 0.3, YC)).color('black')
+    flow.Line().at((xl + 0.3, YC)).to((xl, YC - 0.2)).color('black')
+    text((xl + 0.25, YD), 'D')
+    text((xl + W - 0.25, YD), 'Q')
+    if name:
+        text((xl + W/2, H/2 + 0.35), name)
+    return (xl, YD), (xl + W, YD), (xl, YC)
+
+
+def xor(x_in, y_out):
+    ''' XOR gate with its inputs at x_in and its output at y_out '''
+    return logic.Xor().right().scale(XS).at((x_in + 1.52, y_out)).anchor('out')
+
+
+def wire(*pts, arrow=False, color='black'):
+    ''' Wire through pts, with one arrowhead at the last point if arrow '''
+    for p, q in zip(pts[:-2], pts[1:-1]):
+        flow.Line().at(p).to(q).color(color)
+    (flow.Arrow if arrow else flow.Line)().at(pts[-2]).to(pts[-1]).color(color)
+
+
+def clock_pin(x_bus, c):
+    ''' Riser from the clock wire at x_bus to the clock pin c '''
+    wire((x_bus, YK), (x_bus, c[1]), c, arrow=True, color=RED)
+
+
+with sd.Drawing(canvas='svg') as d:
+    d.config(unit=1, fontsize=11, lw=1.5, bgcolor='white', margin=0.2)
+
+    # domain A: each pulse toggles tgl_a_q
+    ga = xor(XA, YD)
+    dt, qt, ct = register(XT)
+    wire((0, ga.in2[1]), ga.in2)
+    text((0, ga.in2[1] - OFB), 'pulse_a_i', halign='left')
+    wire(ga.out, dt, arrow=True)
+    xq = qt[0] + 0.4
+    wire(qt, (xq, YD))
+    elm.Dot(radius=0.06).at((xq, YD))
+    wire((xq, YD), (xq, YF), (XF, YF), (XF, ga.in1[1]), ga.in1)
+    text((xq + 0.7, YD + OFF), 'tgl_a_q')
+
+    # the boundary between the domains
+    elm.Line().at((XB, 2.7)).to((XB, -2.65)).color(GREY).linestyle('--').linewidth(1)
+    text((XB - 0.25, 2.45), 'domain A', halign='right', color=GREY)
+    text((XB + 0.25, 2.45), 'domain B', halign='left', color=GREY)
+
+    # domain B: the two-flip-flop synchronizer
+    flow.Box(w=X2 + W + 0.3 - (X1 - 0.7), h=3.3).at(((X1 - 0.7 + X2 + W + 0.3)/2, 0.35)).anchor('center') \
+        .color(GREY).linestyle('--').linewidth(1)
+    text(((X1 + X2 + W)/2, 1.7), 'sync_2ff', color=GREY)
+    d1, q1, c1 = register(X1, 'FF1', fill=ORANGE_L, color=ORANGE)
+    d2, q2, c2 = register(X2, 'FF2')
+    wire((xq, YD), d1, arrow=True)
+    wire(q1, d2, arrow=True)
+    text(((q1[0] + d2[0] - HEAD)/2, YD + OFF), 'meta_q', color=ORANGE)
+
+    # domain B: each change of tgl_b gives a pulse
+    d3, q3, c3 = register(X3)
+    gb = xor(XE, YD + 0.2)
+    elm.Dot(radius=0.06).at((XN, YD))
+    wire(q2, (XN, YD), d3, arrow=True)
+    wire((XN, YD), (XN, YF), (XG, YF), (XG, gb.in1[1]), gb.in1)
+    text(((XN + XG)/2, YF + OFF), 'tgl_b')
+    wire(q3, gb.in2)
+    text(((q3[0] + XG)/2, YD - OFB), 'tgl_b_q')
+    wire(gb.out, (gb.out[0] + LOUT, gb.out[1]), arrow=True)
+    text((gb.out[0] + (LOUT - HEAD)/2, gb.out[1] + OFF), 'pulse_b_o')
+
+    # clocks
+    wire((0, YK), (ct[0] - 0.45, YK), color=RED)
+    clock_pin(ct[0] - 0.45, ct)
+    text((0, YK - OFB), 'clk_a', halign='left')
+    wire((XB + 0.25, YK), (c3[0] - 0.45, YK), color=RED)
+    for c in (c1, c2, c3):
+        clock_pin(c[0] - 0.45, c)
+    for c in (c1, c2):
+        elm.Dot(radius=0.06).at((c[0] - 0.45, YK)).color(RED)
+    text((XB + 0.25, YK - OFB), 'clk_b', halign='left')
+```
