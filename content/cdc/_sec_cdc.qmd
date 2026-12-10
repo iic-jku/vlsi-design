@@ -88,6 +88,10 @@ Only two things help against metastability: more time to resolve and a smaller $
 {{< include /content/cdc/code/sync/rtl/sync_2ff.sv >}}
 ```
 
+@fig-cdc-sync-timing shows the timing of `sync_2ff`. A change of `d_i` inside the window of FF1 makes `meta_q` metastable. If `meta_q` resolves within $t_r$, FF2 samples a stable value, and `q_o` changes cleanly, whether `meta_q` took the new or the old value. In the second case, FF1 takes the new value one edge later, and `q_o` follows one period later as well. A synchronizer therefore passes a change on at the second or the third rising edge of its clock after the change, and which one cannot be predicted.
+
+{{< include /content/cdc/_fig_sync_timing.qmd >}}
+
 A synchronizer works only under a few rules:
 
 - **The signal leaves its domain from a register.** Combinational logic in front of FF1 can glitch, and FF1 may capture the glitch.

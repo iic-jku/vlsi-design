@@ -1,0 +1,114 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-cdc-sync-timing
+#| echo: false
+#| fig-cap: "Timing of the two-flip-flop synchronizer of @fig-cdc-sync. The shaded bands are the windows of FF1 and FF2, from $t_\\text{su}$ before to $t_\\text{hold}$ after each rising edge of `clk_b`, and every register output changes $t_\\text{cq0}$ after its clock edge. `d_i` comes from the register on `clk_a` and changes inside the window of FF1 (red), so `meta_q`, the output of FF1, becomes metastable (crossed). It has $t_r$ to resolve, the period minus $t_\\text{cq0}$ and $t_\\text{su}$. As in @fig-cdc-meta-wave, it resolves either to the new value (blue) or back to the old one (orange). Here it resolves within $t_r$, so FF2 samples a stable value either way, and `q_o` changes cleanly after the next edge (blue). In the orange case, FF1 takes the new value at that edge, and `q_o` follows one period later. The window and $t_\\text{cq0}$ are drawn exaggerated."
+#| fig-alt: "Timing diagram over four periods of clk_b with five rows: clk_a, d_i, clk_b, meta_q and q_o. Shaded bands around every rising edge of clk_b span the rows d_i to meta_q. d_i rises shortly after a rising edge of clk_a, inside the band of the second rising edge of clk_b, which is drawn red. Shortly after that edge, meta_q enters a crossed region and leaves it before the next band, a blue line going high and an orange line staying low. A gray bracket labeled t_r runs from the start of the crossed region to the next band. The orange meta_q rises shortly after the third edge. q_o rises shortly after the third edge in blue and shortly after the fourth edge in orange."
+import schemdraw as sd
+from schemdraw import elements as elm
+from schemdraw.segments import SegmentPoly
+sd.svgconfig.svg2 = False
+
+BLUE, ORANGE = '#6c8ebf', '#d79b00'   # resolved to the new and to the old value, as in fig-cdc-meta-wave
+RED, GRAY = '#b85450', '#666666'
+SHADE, SHADE_RED = '#eaf1fb', '#f8cecc'
+
+# times in units of the period of clk_b, whose rising edges lie at 0, 1, 2, 3
+TCQ = 0.15             # clock-to-output delay of every register
+SU, HO = 0.12, 0.05    # window of FF1 and FF2 around each rising edge of clk_b
+TA, TA0 = 1.37, 0.81   # period and one rising edge of clk_a
+TD = TA0 + TCQ         # d_i changes inside the window of the edge at 1
+TRES = 1.55            # meta_q leaves the metastable point
+T0, T1 = -0.35, 3.65   # time axis
+K = 3.0      # drawing units per period of clk_b
+RISE = 0.1   # drawn width of an edge
+HW = 0.3     # half height of a wave
+ROW = 1.0    # row pitch
+YQ = -4.6    # q_o, lower than the pitch to leave room for t_r
+
+
+def x(t):
+    return (t - T0)*K
+
+
+def line(p, q, color='black', lw=1.5):
+    elm.Line().at(p).to(q).color(color).linewidth(lw)
+
+
+def label(xc, y, text, color='black', halign='center'):
+    ''' Text with its capitals centered on y. A free label sits 0.1 right of its anchor
+    with the baseline on it '''
+    elm.Label().at((xc - 0.1, y - 0.1)).theta(0).label(text, color=color, halign=halign, valign='base')
+
+
+def clock(y, period, first):
+    ''' Clock with 50 % duty cycle, rising at first + k*period '''
+    edges = []
+    t = first - period*int((first - T0)/period + 1)
+    while t < T1:
+        edges += [(t, 1), (t + period/2, 0)]
+        t += period
+    edges = [(t, v) for t, v in edges if T0 < t - RISE/K and t + RISE/K < T1]
+    level(y, 1 - edges[0][1], edges)
+
+
+def level(y, v, edges, color='black', start=T0, end=T1):
+    ''' One-bit wave from start to end at value v, edges as (time, new value) '''
+    xa = x(start)
+    for t, nv in edges:
+        ya, yb = y + (HW if v else -HW), y + (HW if nv else -HW)
+        if x(t) - RISE/2 > xa:
+            line((xa, ya), (x(t) - RISE/2, ya), color)
+        line((x(t) - RISE/2, ya), (x(t) + RISE/2, yb), color)
+        xa, v = x(t) + RISE/2, nv
+    if x(end) > xa + 1e-9:
+        line((xa, y + (HW if v else -HW)), (x(end), y + (HW if v else -HW)), color)
+
+
+def crossed(y, ta, tb):
+    ''' Unknown value from 0 at ta until tb, hatched like an x phase of logic.TimingDiagram '''
+    pts = [(x(ta) - RISE/2, y - HW), (x(ta) + RISE/2, y + HW), (x(tb), y + HW), (x(tb), y - HW)]
+    e = elm.Element()
+    e.segments.append(SegmentPoly(pts, hatch=True, color='black', lw=1.5))
+    e.at((0, 0)).theta(0)
+
+
+with sd.Drawing(canvas='svg') as dr:
+    dr.config(fontsize=11, lw=1.5, bgcolor='white', margin=0.15)
+    names = ('clk_a', 'd_i', 'clk_b', 'meta_q')
+    ya, yd, yb, ym = (-i*ROW for i in range(len(names)))
+    for e in range(4):   # the windows of FF1 (d_i) and FF2 (meta_q), behind the waves
+        fill = SHADE_RED if e - SU < TD < e + HO else SHADE
+        rect = elm.Rect(corner1=(x(e - SU), yd + HW + 0.1), corner2=(x(e + HO), ym - HW - 0.1),
+                        fill=fill, lw=0).color(fill)
+        rect.at((0, 0)).theta(0)
+        rect.segments[0].zorder = 1
+    for name, y in zip(names + ('q_o',), (ya, yd, yb, ym, YQ)):
+        label(x(T0) - 0.25, y, name, halign='right')
+    clock(ya, TA, TA0)
+    level(yd, 0, [(TD, 1)])
+    clock(yb, 1.0, 0.0)
+    r = RISE/(2*K)   # half an edge in units of the period
+    # meta_q: black while both cases agree, then blue (new value) and orange (old value)
+    level(ym, 0, [], end=1 + TCQ - r)
+    crossed(ym, 1 + TCQ, TRES)
+    level(ym, 1, [], BLUE, start=TRES, end=2 + TCQ + r)
+    level(ym, 0, [(2 + TCQ, 1)], ORANGE, start=TRES, end=2 + TCQ + r)
+    level(ym, 1, [], start=2 + TCQ + r)
+    # q_o: FF2 takes the new value one edge later in the orange case
+    level(YQ, 0, [], end=2 + TCQ - r)
+    level(YQ, 0, [(2 + TCQ, 1)], BLUE, start=2 + TCQ - r, end=3 + TCQ + r)
+    level(YQ, 0, [(3 + TCQ, 1)], ORANGE, start=2 + TCQ - r, end=3 + TCQ + r)
+    level(YQ, 1, [], start=3 + TCQ + r)
+    # the time FF1 has to resolve
+    yr = ym - HW - 0.4
+    xa, xb = x(1 + TCQ), x(2 - SU)
+    line((xa, yr), (xb, yr), GRAY, 1)
+    for xe in (xa, xb):
+        line((xe, yr + 0.12), (xe, yr - 0.12), GRAY, 1)
+    label((xa + xb)/2, yr - 0.35, '$t_r$', GRAY)
+```
