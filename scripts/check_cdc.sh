@@ -108,6 +108,8 @@ else
     "581.6 577.6 983.1 981.3 1385.1 1385.4 "
   check "waveforms: Q at VDD/2, 1e-11 to 1e-17 s early" \
     "$(for e in 11 13 15 17; do awk -v r=early_1e-$e '$1 == r { printf "%s ", $3 }' wave.log; done)" "297.3 635.3 1024.4 1421.2 "
+  check "waveforms: time between those Q edges (ns)" \
+    "$(for e in 11 13 15 17; do awk -v r=early_1e-$e '$1 == r { print $3 }' wave.log; done | awk 'NR > 1 { printf "%.2f ", ($1 - p) / 1000 } { p = $1 }')" "0.34 0.39 0.40 "
   check "waveforms: the figure's data" "$(cmp -s meta_wave.csv "$REPO/content/cdc/code/meta/meta_wave.csv" && echo same)" "same"
 fi
 check "delay per decade, typical and slow" "$(calc 'printf "%.0f %.0f", 85.9 * log(10), 158.7 * log(10)')" "198 365"
