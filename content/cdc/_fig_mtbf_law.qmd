@@ -1,0 +1,274 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+::: {.content-visible when-format="html"}
+::: {#fig-cdc-mtbf-law}
+
+```{=html}
+<!--| quarto-html-table-processing: none -->
+<style>
+/* Symbols in the TeX fonts of the book's equations: the files MathJax 3 loads itself, so the browser takes them from its cache.
+   Without a network they fall back to a serif. */
+@font-face { font-family: "Fig TeX Math"; font-style: italic; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff") format("woff"); }
+@font-face { font-family: "Fig TeX Main"; font-style: normal; src: url("https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff") format("woff"); }
+/* a tint behind figure and caption sets the interactive figure apart from the text of the book; a translucent grey suits the light and the dark theme */
+#fig-cdc-mtbf-law { padding: 0.8em 1em 0.2em; border-radius: 0.4em; background: rgba(128, 128, 128, 0.08); }
+#mlaw-root { text-align: left; container-type: inline-size; }
+#mlaw-root .mlaw-controls { display: grid; grid-template-columns: max-content minmax(8em, 16em) 5.5em; gap: 0.25em 0.8em; align-items: center; margin-bottom: 0.5em; font-size: 0.9em; }
+#mlaw-root .mlaw-controls label, #mlaw-root .mlaw-pre-l { margin: 0; }
+#mlaw-root .mlaw-controls input[type=number] { padding: 0.1em 0.3em; }
+#mlaw-root .mlaw-pre { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 0.4em; }
+#mlaw-root .mlaw-pre button { padding: 0.1em 0.6em; border: 1px solid #6c8ebf; border-radius: 0.3em; background: transparent; color: inherit; font: inherit; }
+#mlaw-root .mlaw-pre button[aria-pressed="true"] { background: #3c5f92; border-color: #3c5f92; color: #fff; font-weight: 600; }
+#mlaw-root .mlaw-pre button:focus-visible { outline: 2px solid #6c8ebf; outline-offset: 2px; }
+#mlaw-root .mlaw-table { table-layout: fixed; width: 100%; margin-bottom: 0.4em; }
+#mlaw-root .mlaw-table td:first-child { width: 16em; }
+#mlaw-root .mlaw-readout p { margin-bottom: 0.4em; }
+@container (max-width: 575.98px) {
+  #mlaw-root .mlaw-controls { grid-template-columns: 1fr 5.5em; }
+  #mlaw-root .mlaw-controls label, #mlaw-root .mlaw-pre-l { grid-column: 1 / -1; margin-top: 0.3em; }
+  #mlaw-root .mlaw-pre { grid-column: 1 / -1; }
+  #mlaw-root .mlaw-table td:first-child { width: 38%; }
+}
+#mlaw-root svg text { font-family: Arial, Helvetica, sans-serif; }
+#mlaw-root .mlaw-diagram { overflow-x: auto; }
+#mlaw-root .mlaw-diagram svg { min-width: 560px; }
+#mlaw-root .mlaw-readout { font-size: 0.9em; margin-top: 0.5em; }
+#mlaw-root .mlaw-note { color: #b04a46; }
+body.quarto-dark #mlaw-root .mlaw-note { color: #f08a80; }
+/* An italic symbol, scaled by about 1.1 to the x-height of the text as MathJax does, with an upright subscript */
+#mlaw-root i { font-family: "Fig TeX Math", serif; font-style: italic; font-weight: normal; font-size: 1.1em; line-height: 0; }
+#mlaw-root i + sub, #mlaw-root i + sup, #mlaw-root .mlaw-tm { font-family: "Fig TeX Main", serif; line-height: 0; }
+</style>
+<div id="mlaw-root">
+<div class="mlaw-controls"></div>
+<div class="mlaw-diagram"></div>
+<div class="mlaw-readout"></div>
+<p class="mlaw-live visually-hidden" aria-live="polite"></p>
+<noscript>This figure needs JavaScript.</noscript>
+</div>
+<script>
+(() => {
+  // tau and T0 of dfrbpq_1 in the typical corner from the measurement of fig-cdc-meta, with the wiring estimate and bare.
+  // t_cq0, t_su and the critical point only place the window in the period and bound t_r by one period.
+  const PRESETS = [["with the wiring estimate", 85.9, 23.5], ["bare schematic", 62.0, 17.0]];
+  const tcq = 207, tsu = 127, tcrit = 135.2;                      // ps: library (tbl-sequential-params), dff_meta_wave.py
+  const YEAR = 365.25 * 86400, AGE = 13.8e9 * YEAR;               // s
+  const LMIN = -6, LMAX = 42;                                     // MTBF axis, log10 of seconds
+  const WTOP = -10, WBOT = -46;                                   // window axis, log10 of seconds
+  const root = document.getElementById("mlaw-root");
+  // The r of t_r stays italic, as in the chapter's equations
+  const sub = s => `<i>t</i><sub>${s === "r" ? "<i>r</i>" : s}</sub>`;
+  const minus = s => String(s).replace("-", "−");
+  const desc = "Top: one clock period as a bar between two clock edges, with data changes at random moments and the window around the critical point, " +
+               "magnified in a box that gives its width. Middle: the width of the window over the resolution time on a logarithmic axis, a straight line that starts at T0 " +
+               "and falls tenfold every tau times ln 10, with a dot at the selected resolution time. Bottom: the MTBF on a logarithmic axis in seconds, " +
+               "with marks at 1 second, 1 day, 1 year, and the age of the universe.";
+  const controls = [
+    ["tr", `Resolution time ${sub("r")} (ns)`, 0, 10, 0.01, 1],
+    ["tau", `Time constant <i>τ</i> (ps)`, 20, 200, 0.1, PRESETS[0][1]],
+    ["T0", `Window <i>T</i><sub>0</sub> (ps)`, 1, 100, 0.1, PRESETS[0][2]],
+    ["fMHz", `Clock frequency <i>f</i><sub>clk</sub> (MHz)`, 10, 2000, 10, 500],
+    ["fdata", `Data change rate <i>f</i><sub>data</sub> (MHz)`, 0.1, 100, 0.1, 1]
+  ];
+
+  // log10 of the window w in s, of the hit probability per data change, of the failures per second, and of the MTBF in s
+  function calc(p) {
+    const tr = Math.round(p.tr * 1000), T = Math.round(1e6 / p.fMHz);   // ps
+    const Lw = Math.log10(p.T0 * 1e-12) - tr / p.tau / Math.LN10;
+    const Lp = Lw + Math.log10(p.fMHz * 1e6), Lf = Lp + Math.log10(p.fdata * 1e6);
+    return {tr, T, Lw, Lp, Lf, L: -Lf, trMax: T - tcq - tsu};
+  }
+  const ns = ps => (ps / 1000).toFixed(3);
+
+  // Mantissa with 3 significant digits and exponent of 10^L
+  function sci(L) {
+    let e = Math.floor(L), m = Math.round(Math.pow(10, L - e) * 100) / 100;
+    if (m >= 10) { m /= 10; e += 1; }
+    return [m.toFixed(2), e];
+  }
+  // From 0.01 to 999, a plain number with 3 significant digits reads better than a power of ten
+  const plain = (m, e) => e >= -2 && e <= 2 ? (Number(m) * Math.pow(10, e)).toPrecision(3) : null;
+  const sciHtml = L => { const [m, e] = sci(L); return plain(m, e) || `${m} · 10<sup>${minus(e)}</sup>`; };
+  const sciSvg = (L, unit) => { const [m, e] = sci(L); const p = plain(m, e), u = unit ? ` ${unit}` : "";
+    return p ? `${p}${u}` : `${m} · 10<tspan dy="-5" font-size="9">${minus(e)}</tspan><tspan dy="5">${u || "​"}</tspan>`; };
+  const sciSpeech = L => { const [m, e] = sci(L); return plain(m, e) || `${m} times 10 to the ${e < 0 ? "minus " + -e : e}`; };
+
+  // The MTBF in the largest unit it fills, e.g. "37.6 min" or "1.85 million years", as HTML and as speech
+  const UNITS = [[1e-9, "ns"], [1e-6, "µs"], [1e-3, "ms"], [1, "s"], [60, "min"], [3600, "hours", "hour"], [86400, "days", "day"],
+                 [YEAR, "years", "year"], [1e3 * YEAR, "thousand years"], [1e6 * YEAR, "million years"], [1e9 * YEAR, "billion years"]];
+  function human(L) {
+    const Ly = L - Math.log10(YEAR), s = Math.pow(10, L);
+    let i = 0;
+    while (i + 1 < UNITS.length && s >= UNITS[i + 1][0]) i++;
+    if (i + 1 < UNITS.length && Number((s / UNITS[i][0]).toPrecision(3)) * UNITS[i][0] >= UNITS[i + 1][0]) i++;
+    const v = (s / UNITS[i][0]).toPrecision(3);
+    if (L >= Math.log10(1e12 * YEAR) || v.includes("e")) return {html: `${sciHtml(Ly)} years`, speech: `${sciSpeech(Ly)} years`, unit: "years"};
+    const u = UNITS[i], name = v === "1.00" && u[2] ? u[2] : u[1];
+    return {html: `${v} ${name}`, speech: `${v} ${name}`, unit: u[1]};
+  }
+
+  function draw(p, c) {
+    const W = 760, X0 = 116, X1 = 744, HT = 446;
+    const BLUE = "#6c8ebf", BLUE_L = "#dae8fc", INK = "#3c5f92", GRAY = "#a6a6a6", GRAY_L = "#e6e6e6", DARK = "#595959";
+    const line = (xa, ya, xb, yb, col, dash, w) =>
+      `<line x1="${xa.toFixed(1)}" y1="${ya.toFixed(1)}" x2="${xb.toFixed(1)}" y2="${yb.toFixed(1)}" stroke="${col}" stroke-width="${w || 1}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
+    const text = (x, y, s, anchor, col, size, halo) =>
+      `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor || "middle"}" fill="${col || "black"}" font-size="${size || 12}"` +
+      (halo ? ` stroke="white" stroke-width="4" paint-order="stroke"` : "") + `>${s}</text>`;
+    const rect = (xa, y, xb, h, fill, stroke) =>
+      `<rect x="${xa.toFixed(1)}" y="${y}" width="${Math.max(xb - xa, 0).toFixed(1)}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
+    // Symbols in the TeX fonts of the book's equations, 1.17 times the Arial text around them, which matches the x-heights.
+    // sym: a symbol with an upright subscript (the r of t_r italic), then the rest of the text back on the baseline.
+    const TI = `font-family="'Fig TeX Math', serif" font-style="italic"`, TM = `font-family="'Fig TeX Main', serif"`;
+    const mi = s => `<tspan ${TI} font-size="117%">${s}</tspan>`;
+    const sym = (b, s, rest) => `${mi(b)}<tspan ${s === "r" ? TI : TM} dy="3" font-size="85%">${s}</tspan><tspan dy="-3">${rest || "​"}</tspan>`;
+    let s = `<rect x="0" y="0" width="${W}" height="${HT}" fill="white"/>`;
+
+    // One clock period with data changes at random moments, folded into it, and the window around the critical point
+    const yBar = 80, hBar = 14, xp = f => X0 + f * (X1 - X0);
+    s += rect(X0, yBar, X1, hBar, GRAY_L, GRAY);
+    let seed = 11;
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 64; i++) { const x = xp(rnd()); s += line(x, yBar - 5, x, yBar + hBar + 5, "#8c8c8c"); }
+    for (const x of [X0, X1]) s += line(x, yBar - 10, x, yBar + hBar + 10, "black", "", 1.5);
+    s += text(X0 - 10, yBar + 11, "one clock period", "end", "black", 12);
+    s += text(X0, yBar + hBar + 24, "clock edge", "middle", DARK, 11) + text(X1, yBar + hBar + 24, "next clock edge", "end", DARK, 11);
+    s += text((X0 + X1) / 2, yBar + hBar + 24, `a data change hits the window with ${mi("p")} = ${mi("w")} / ${mi("T")} = ${sciSvg(c.Lp)}`, "middle", "black", 12);
+    const xc = xp(1 - tcrit / c.T), px = Math.pow(10, c.Lw) / (c.T * 1e-12) * (X1 - X0);
+    s += px >= 2 ? `<rect x="${(xc - px / 2).toFixed(1)}" y="${yBar - 10}" width="${px.toFixed(1)}" height="${hBar + 20}" fill="${BLUE_L}" stroke="${BLUE}"/>`
+                 : line(xc, yBar - 10, xc, yBar + hBar + 10, BLUE, "", 2);
+    // The magnifier: the window drawn 24 px wide, at its right end and above the critical point where the period allows
+    const bw = 300, bh = 40, by = 14, bx = Math.min(Math.max(xc - bw + 26, X0), X1 - bw), rx = bx + bw - 38, zoom = 24 / px;
+    s += line(xc, yBar - 10, rx, by + bh, GRAY, "3 3") + line(xc, yBar - 10, rx + 24, by + bh, GRAY, "3 3");
+    s += `<rect x="${bx.toFixed(1)}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="white" stroke="${GRAY}"/>`;
+    s += `<rect x="${rx.toFixed(1)}" y="${by + 8}" width="24" height="${bh - 16}" fill="${BLUE_L}" stroke="${BLUE}"/>`;
+    s += text(bx + 12, by + 17, `window ${mi("w")} = ${sciSvg(c.Lw, "s")}`, "start", "black", 12);
+    s += text(bx + 12, by + 33, zoom > 1.5 ? `drawn ${sciSvg(Math.log10(zoom))} times wider` : "drawn to scale", "start", DARK, 11);
+
+    // The window over t_r: a straight line on a logarithmic axis
+    const yB0 = 150, yB1 = 320;
+    const xr = t => X0 + t / 10000 * (X1 - X0), yl = L => yB0 + (WTOP - L) / (WTOP - WBOT) * (yB1 - yB0);
+    const LT0 = Math.log10(p.T0 * 1e-12), k = 1 / (p.tau * Math.LN10);          // decades per ps
+    for (let L = -12; L >= WBOT; L -= 6) {
+      const lab = L === -12 ? "1 ps" : L === -18 ? "1 as" : `10<tspan dy="-5" font-size="9">${minus(L)}</tspan><tspan dy="5"> s</tspan>`;
+      s += line(X0, yl(L), X1, yl(L), GRAY_L) + text(X0 - 6, yl(L) + 4, lab, "end", "black", 11);
+    }
+    s += line(X0, yB0, X0, yB1, "black") + line(X0, yB1, X1, yB1, "black");
+    for (let t = 0; t <= 10; t++) s += line(xr(1000 * t), yB1, xr(1000 * t), yB1 + 4, "black") + text(xr(1000 * t), yB1 + 16, String(t), "middle", "black", 11);
+    s += text(X0 - 10, yB0 - 8, `window ${mi("w")} (s)`, "end", "black", 12) + text(X0 - 10, yB1 + 16, sym("t", "r", " (ns)"), "end", "black", 12);
+    if (c.trMax > 0 && c.trMax <= 10000) {
+      const x = xr(c.trMax), right = x < X1 - 200;
+      s += line(x, yB0, x, yB1, GRAY, "4 3") + text(right ? x + 5 : x - 5, yB1 - 7,
+        `${mi("T")} − ${sym("t", "cq0", " − ")}${sym("t", "su", ` at ${p.fMHz} MHz`)}`, right ? "start" : "end", DARK, 11, true);
+    }
+    const tEnd = Math.min(10000, (LT0 - WBOT) / k);
+    s += `<polyline points="${xr(0).toFixed(1)},${yl(LT0).toFixed(1)} ${xr(tEnd).toFixed(1)},${yl(LT0 - k * tEnd).toFixed(1)}" fill="none" stroke="${BLUE}" stroke-width="2"/>`;
+    if (xr(c.tr) > X0 + 40) s += text(X0 + 6, yl(LT0) - 7, sym("T", "0"), "start", "black", 12, true);
+    s += text(X1, yB0 + 14, `tenfold smaller every ${mi("τ")} ln 10 = ${Math.round(p.tau * Math.LN10)} ps`, "end", "black", 12, true);
+    if (c.Lw >= WBOT) {
+      const x = xr(c.tr), y = yl(c.Lw), right = x < X1 - 190;
+      s += line(x, y, x, yB1, BLUE, "2 3") + line(X0, y, x, y, BLUE, "2 3");
+      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${INK}" stroke="white" stroke-width="2"/>`;
+      s += text(right ? x + 10 : x - 10, right ? y - 9 : y + 20, `<tspan font-weight="bold">${mi("w")} = ${sciSvg(c.Lw, "s")}</tspan>`, right ? "start" : "end", INK, 12, true);
+    } else {
+      s += text(X1, yB1 - 22, `${mi("w")} = ${sciSvg(c.Lw, "s")}, below the axis ↓`, "end", INK, 12, true);
+    }
+
+    // MTBF on a logarithmic axis
+    const yA = 418, xl = L => X0 + (Math.min(Math.max(L, LMIN), LMAX) - LMIN) / (LMAX - LMIN) * (X1 - X0);
+    const refs = [[0, "1 s", 0], [Math.log10(86400), "1 day", 1], [Math.log10(YEAR), "1 year", 0], [Math.log10(AGE), "age of the universe", 1]];
+    for (const [L, name, row] of refs) {
+      const y = 356 + 12 * row;
+      s += line(xl(L), y + 4, xl(L), yA, GRAY, "4 3") + text(xl(L), y, name, "middle", DARK, 11, true);
+    }
+    s += line(X0, yA, X1, yA, "black");
+    for (let L = LMIN; L <= LMAX; L++) {
+      const major = L % 6 === 0;
+      s += line(xl(L), yA, xl(L), yA + (major ? 6 : 3), "black");
+      if (major) s += text(xl(L), yA + 19, `10<tspan dy="-5" font-size="9">${minus(L)}</tspan>`, "middle", "black", 11);
+    }
+    s += text(X0 - 10, yA + 4, "MTBF (s)", "end", "black", 12);
+    const x = xl(c.L), off = c.L > LMAX ? " →" : c.L < LMIN ? " ←" : "";
+    const [xLab, anchor] = x < X0 + 90 ? [x - 6, "start"] : x > X1 - 90 ? [x + 6, "end"] : [x, "middle"];
+    s += `<polygon points="${(x - 6).toFixed(1)},${yA - 12} ${(x + 6).toFixed(1)},${yA - 12} ${x.toFixed(1)},${yA}" fill="${BLUE}"/>`;
+    s += text(xLab, yA - 18, `<tspan font-weight="bold">MTBF = ${sciSvg(c.L, "s")}${off}</tspan>`, anchor, INK, 12, true);
+    const aria = `Window ${sciSpeech(c.Lw)} seconds, MTBF ${sciSpeech(c.L)} seconds`;
+    return `<svg viewBox="0 0 ${W} ${HT}" role="img" aria-label="${aria}" style="width: 100%; height: auto; max-width: ${W}px;"><desc>${desc}</desc>${s}</svg>`;
+  }
+
+  function readout(p, c) {
+    const h = human(c.L), tau = p.tau.toFixed(1), T0 = p.T0.toFixed(1), fd = p.fdata.toFixed(1);
+    // The note keeps its line while hidden, so the text below does not jump while a slider moves
+    const long = c.tr > c.trMax;
+    const note = `<p class="mlaw-note"${long ? "" : ` style="visibility: hidden" aria-hidden="true"`}>One period at ${p.fMHz} MHz leaves at most ` +
+                 `<i>T</i> &minus; ${sub("cq0")} &minus; ${sub("su")} = ${ns(c.T)} &minus; ${ns(tcq)} &minus; ${ns(tsu)} = ${ns(c.trMax)} ns for ${sub("r")}, ` +
+                 `with the library values of the typical corner. A longer ${sub("r")} needs a second flip-flop.</p>`;
+    return `<table class="table table-sm mlaw-table">
+      <tbody>
+        <tr><td>Window around the critical point</td><td><i>w</i> = <i>T</i><sub>0</sub> <i>e</i><sup>&minus;${sub("r")}/<i>τ</i></sup> = ${T0} ps · <i>e</i><sup>&minus;${c.tr}/${tau}</sup> = ${sciHtml(c.Lw)} s</td></tr>
+        <tr><td>Probability that a data change hits it</td><td><i>p</i> = <i>w</i> <i>f</i><sub>clk</sub> = ${sciHtml(c.Lw)} s · ${p.fMHz} MHz = ${sciHtml(c.Lp)}</td></tr>
+        <tr><td>Failures per second</td><td><i>p</i> <i>f</i><sub>data</sub> = ${sciHtml(c.Lp)} · ${fd} MHz = ${sciHtml(c.Lf)}</td></tr>
+        <tr><td>Mean time between failures</td><td>MTBF = <span class="mlaw-tm">1/(</span><i>p</i> <i>f</i><sub>data</sub><span class="mlaw-tm">)</span> = <b>${sciHtml(c.L)} s</b>${h.unit === "s" ? "" : `, about ${h.html}`}</td></tr>
+      </tbody>
+    </table><p>Every <i>τ</i> ln 10 = ${Math.round(p.tau * Math.LN10)} ps more of ${sub("r")} multiplies the MTBF by 10. ` +
+      `A tenfold <i>T</i><sub>0</sub>, <i>f</i><sub>clk</sub>, or <i>f</i><sub>data</sub> divides it by 10 only once, since they are not in the exponent.</p>${note}`;
+  }
+
+  // The range inputs hold the values, each number input mirrors its range input.
+  const box = root.querySelector(".mlaw-controls");
+  box.innerHTML = controls.map(([k, label, lo, hi, step, v]) =>
+    `<label for="mlaw-${k}">${label}</label>` +
+    `<input type="range" class="form-range" id="mlaw-${k}" data-k="${k}" min="${lo}" max="${hi}" step="${step}" value="${v}">` +
+    `<input type="number" class="form-control form-control-sm" data-k="${k}" min="${lo}" max="${hi}" step="${step}" value="${v}" aria-label="${label.replace(/<[^>]+>/g, "")}">`).join("") +
+    `<span class="mlaw-pre-l" id="mlaw-pre-l"><i>τ</i> and <i>T</i><sub>0</sub> measured</span>` +
+    `<div class="mlaw-pre" role="group" aria-labelledby="mlaw-pre-l">` +
+    PRESETS.map(([name], i) => `<button type="button" data-p="${i}">${name}</button>`).join("") + `</div>`;
+  const range = k => box.querySelector(`input[type=range][data-k="${k}"]`);
+  const setVal = (k, v) => { for (const el of box.querySelectorAll(`input[data-k="${k}"]`)) el.value = v; };
+  function update(ev) {
+    const src = ev && ev.target;
+    if (src && src.dataset.k) {
+      if (!Number.isFinite(parseFloat(src.value))) return;
+      for (const el of box.querySelectorAll(`input[data-k="${src.dataset.k}"]`)) if (el !== src) el.value = src.value;
+    }
+    const p = {};
+    for (const [k] of controls) p[k] = parseFloat(range(k).value);
+    for (const b of box.querySelectorAll("button[data-p]")) {
+      const [, tau, T0] = PRESETS[b.dataset.p];
+      b.setAttribute("aria-pressed", String(p.tau === tau && p.T0 === T0));
+    }
+    const c = calc(p);
+    root.querySelector(".mlaw-diagram").innerHTML = draw(p, c);
+    root.querySelector(".mlaw-readout").innerHTML = readout(p, c);
+    const h = human(c.L);
+    root.querySelector(".mlaw-live").textContent =
+      `Window ${sciSpeech(c.Lw)} seconds. MTBF ${sciSpeech(c.L)} seconds${h.unit === "s" ? "" : `, about ${h.speech}`}.`;
+  }
+  box.addEventListener("input", update);
+  box.addEventListener("change", ev => { if (ev.target.type === "number") ev.target.value = range(ev.target.dataset.k).value; });
+  box.addEventListener("click", ev => {
+    const b = ev.target.closest("button[data-p]");
+    if (!b) return;
+    const [, tau, T0] = PRESETS[b.dataset.p];
+    setVal("tau", tau); setVal("T0", T0);
+    update();
+  });
+  update();
+})();
+</script>
+```
+
+Interactive mean time between failures of one flip-flop, built from its factors. Top: data changes land at random moments of the clock period, and a change hits the window $T_0 e^{-t_r/\tau}$ around the critical point with the probability $p$, the width of the window divided by the period. The window is far too narrow to see, so the box magnifies it. Middle: on a logarithmic axis, the width of the window is a straight line over $t_r$. It starts at $T_0$ and falls tenfold every $\tau \ln 10$. Bottom: the MTBF $1/(p f_\text{data})$. The buttons set $\tau$ and $T_0$ to the measurements of @fig-cdc-meta in the typical corner.
+:::
+:::
+
+::: {.content-visible unless-format="html"}
+::: {#fig-cdc-mtbf-law}
+The interactive MTBF figure is part of the HTML version of this book: <https://iic-jku.github.io/vlsi-design/vlsi.html#fig-cdc-mtbf-law>.
+
+Interactive mean time between failures of one flip-flop, built from its factors, with sliders for the resolution time $t_r$, the time constant $\tau$, the window $T_0$, the clock frequency, and the data change rate, and the window and the MTBF on logarithmic axes.
+:::
+:::
