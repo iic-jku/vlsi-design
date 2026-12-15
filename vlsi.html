@@ -10284,7 +10284,7 @@ Table&nbsp;36: Timing parameters of <code>sg13cmos5l_dfrbpq_1</code> in the typi
 </div>
 </figure>
 </div>
-<p>What happens when <code>D</code> changes inside the window? If it changes less than <span class="math inline">\(t_\text{su}\)</span> before the edge, the new value arrives too late for this edge, a <strong>setup violation</strong> (<a href="#fig-sequential-setup-violation" class="quarto-xref">Figure&nbsp;43</a>). If it changes less than <span class="math inline">\(t_\text{hold}\)</span> after the edge, the next value arrives too early, a <strong>hold violation</strong> (<a href="#fig-sequential-hold-violation" class="quarto-xref">Figure&nbsp;44</a>). In both cases, the master latch may capture a voltage between 0 and 1, and the flip-flop can become <strong>metastable</strong>: its output hangs at an invalid level for an unpredictable time before it settles to 0 or 1, and either value is possible.</p>
+<p>What happens when <code>D</code> changes inside the window? If it changes less than <span class="math inline">\(t_\text{su}\)</span> before the edge, the new value arrives too late for this edge, a <strong>setup violation</strong> (<a href="#fig-sequential-setup-violation" class="quarto-xref">Figure&nbsp;43</a>). If it changes less than <span class="math inline">\(t_\text{hold}\)</span> after the edge, the next value arrives too early, a <strong>hold violation</strong> (<a href="#fig-sequential-hold-violation" class="quarto-xref">Figure&nbsp;44</a>). In both cases, the master latch may capture a voltage between 0 and 1, and the flip-flop can become <strong>metastable</strong>: the latch needs an unpredictable time to settle to 0 or 1, and either value is possible. In <code>dfrbpq_1</code>, <code>Q</code> keeps its old value until the latch has settled, so it changes late or not at all. In other cells, <code>Q</code> may also sit between 0 and 1 for a while (<a href="#sec-cdc-meta-late" class="quarto-xref">Section&nbsp;8.3.2</a>).</p>
 <div id="cell-fig-sequential-setup-violation" class="cell" data-execution_count="36">
 <div class="cell-output cell-output-display">
 <div id="fig-sequential-setup-violation" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Timing diagram with the rows clk, D, and Q around one rising clock edge, marked by a dashed line. A shaded window starts t_su before the edge and ends t_hold after it. D holds the value a and changes to b inside the window, two steps before the edge. A red arrow from this change to the edge is labeled less than t_su. Q shows the old value and becomes undefined, drawn hatched, t_cq after the edge. Blue arrows below the rows mark t_su and t_hold.">
@@ -18553,11 +18553,12 @@ Note
 <li><p>A register output clocks other registers. What does STA do with the paths behind it if the constraints do not mention this clock, and how does <code>check_setup</code> reveal it? Which constraint fixes the analysis, and which paths does the tool time once it knows the generated clock?</p></li>
 <li><p>What are false paths and multicycle paths? Why does a multicycle path with 2 cycles for setup also need an exception of 1 cycle for hold? Why should a design have few timing exceptions?</p></li>
 <li><p>How are setup and hold violations fixed, and on which paths do hold violations typically appear? The capturing flip-flop of a shift register of two flip-flops gets its clock through four buffers, and the analysis uses no clock uncertainty. Why can its hold check be worst in the slow corner?</p></li>
+<li><p>What is time borrowing? A latch sits in the middle of a path between two flip-flops. Why can the logic in front of it take longer than half a clock period, while the path would fail with a flip-flop on the falling clock edge in place of the latch? Where does the borrowed time come from, how much can the first stage borrow at most, and which price do latch-based designs pay?</p></li>
 </ol>
 </section>
 <section id="sec-app-exam-opt" class="level2" data-number="12.7">
 <h2 data-number="12.7" class="anchored" data-anchor-id="sec-app-exam-opt"><span class="header-section-number">12.7</span> Synthesis Optimizations and Low-Power Design</h2>
-<ol start="38" type="1">
+<ol start="39" type="1">
 <li><p>Explain the generate and the propagate signal of an adder, its carry recursion, and the prefix operator. Compare the ripple-carry, Brent-Kung, and Kogge-Stone adders by the number of levels and of prefix operators, and draw the prefix graph of an 8-bit Kogge-Stone adder.</p></li>
 <li><p>A prefix adder written with <code>+</code> comes out of synthesis with almost as many gates on its worst path as a ripple-carry adder. Why, and what follows for writing arithmetic in RTL?</p></li>
 <li><p>Why does a pipeline raise the throughput but not shorten the latency, and what limits the gain of more stages? Which signals must pass through the pipeline as well? What is retiming, and why does it complicate the equivalence check?</p></li>
@@ -18567,7 +18568,7 @@ Note
 </section>
 <section id="sec-app-exam-cdc" class="level2" data-number="12.8">
 <h2 data-number="12.8" class="anchored" data-anchor-id="sec-app-exam-cdc"><span class="header-section-number">12.8</span> Clock Domains, Metastability, and Resets</h2>
-<ol start="43" type="1">
+<ol start="44" type="1">
 <li><p>What is a clock domain, and when are two clocks synchronous or asynchronous? What is a clock domain crossing, why can static timing analysis not check it, and which SDC command removes the paths between two asynchronous clocks from the analysis?</p></li>
 <li><p>Explain metastability with the cross-coupled inverters of a latch and its time constant <span class="math inline">\(\tau\)</span>. Write the formula for the mean time between failures (MTBF) of a synchronizer, explain each term, and say why a synchronizer is designed for the slow corner.</p></li>
 <li><p>Draw a two-flip-flop synchronizer and explain why it raises the MTBF. Which rules must a synchronizer follow, and by which factor does a third flip-flop raise the MTBF?</p></li>
@@ -18579,7 +18580,7 @@ Note
 </section>
 <section id="sec-app-exam-dft" class="level2" data-number="12.9">
 <h2 data-number="12.9" class="anchored" data-anchor-id="sec-app-exam-dft"><span class="header-section-number">12.9</span> Design for Test (DFT)</h2>
-<ol start="50" type="1">
+<ol start="51" type="1">
 <li><p>Why must every manufactured die be tested, and how do catastrophic and parametric yield loss differ? Name the three tests that a die can go through between the wafer and the shipment, and what each of them catches. Sketch the bathtub curve of the failure rate, and explain with it what a burn-in does.</p></li>
 <li><p>What are yield, fault coverage, test coverage, and defect level? Write the model of Williams and Brown, and explain why a defect level of a few ppm needs a fault coverage close to 100 %. What is overkill, and what does it cost?</p></li>
 <li><p>Explain the chain of defect, fault, error, and failure. What is the stuck-at fault model, and what are the stem and the branches of a net? How many single stuck-at faults does a netlist with <span class="math inline">\(n\)</span> fault sites have? What are equivalent and untestable faults, and what does fault collapsing do?</p></li>
@@ -18593,7 +18594,7 @@ Note
 </section>
 <section id="sec-app-exam-flow" class="level2" data-number="12.10">
 <h2 data-number="12.10" class="anchored" data-anchor-id="sec-app-exam-flow"><span class="header-section-number">12.10</span> The RTL-to-GDSII Flow with LibreLane</h2>
-<ol start="59" type="1">
+<ol start="60" type="1">
 <li><p>What are the die and the core of a floorplan? How does the utilization set the size of the core, and why is the core not filled with cells completely? How are the rows, the power grid, and the pins arranged, and what does a denser core gain and cost?</p></li>
 <li><p>What do global placement, the repair of the design, and detailed placement do? Which limits does the repair of the design enforce, what happens to the timing of a net that exceeds them, and why does the reset net need the repair?</p></li>
 <li><p>What is a clock tree, and what is it used for? How does TritonCTS build an H-tree, and what is a dummy load?</p></li>
@@ -18608,7 +18609,7 @@ Note
 </section>
 <section id="sec-app-exam-calc" class="level2" data-number="12.11">
 <h2 data-number="12.11" class="anchored" data-anchor-id="sec-app-exam-calc"><span class="header-section-number">12.11</span> Calculation Problems</h2>
-<ol start="69" type="1">
+<ol start="70" type="1">
 <li><p><strong>Delay Table</strong>: Around an input slew of 0.2 ns and a load of 0.03 pF, the table <code>cell_rise</code> of a cell holds four entries: 0.10 ns at a slew of 0.1 ns and a load of 0.02 pF, 0.20 ns at 0.1 ns and 0.06 pF, 0.14 ns at 0.3 ns and 0.02 pF, and 0.26 ns at 0.3 ns and 0.06 pF. Compute the delay by linear interpolation, first along the load and then along the slew.</p></li>
 <li><p><strong>Setup and Hold Slack</strong>: A path between two flip-flops on the same clock has a clock-to-output delay of 0.2 ns, a longest logic delay of 1.5 ns, a shortest logic delay of 0.02 ns, a setup time of 0.1 ns, and a hold time of 0.05 ns. The clock reaches the capturing flip-flop 0.1 ns later than the launching one, and the clock uncertainty is 0.1 ns for both checks. Compute the setup slack at a clock period of 2 ns, the minimum period, and the hold slack. Which check fails, does a slower clock help, and how do you fix it?</p></li>
 <li><p><strong>Switching Power</strong>: The data nets of a block have a total capacitance of 20 pF and an average activity of 0.1 transitions per clock cycle, and its clock net has 2 pF. Compute the switching power of the data nets and of the clock net at 1.2 V and 250 MHz. By which factor does the switching power grow at 1.5 V and the same clock frequency?</p></li>
@@ -18623,7 +18624,7 @@ Note
 </section>
 <section id="sec-app-exam-code" class="level2" data-number="12.12">
 <h2 data-number="12.12" class="anchored" data-anchor-id="sec-app-exam-code"><span class="header-section-number">12.12</span> Reading, Writing, and Fixing Code</h2>
-<ol start="79" type="1">
+<ol start="80" type="1">
 <li><p><strong>Find the Bugs</strong>: The following module should add <code>d_i</code> to an 8-bit sum in every clock cycle in which <code>en_i</code> is high and keep the sum otherwise. The sum wraps around at 256. Find the three mistakes. For each one, explain what Verilator or Yosys reports or which hardware results, and write the corrected module.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb186"><pre class="sourceCode systemverilog code-with-copy"><code class="sourceCode systemverilog"><span id="cb186-1"><a href="#cb186-1" aria-hidden="true" tabindex="-1"></a><span class="kw">module</span> acc (</span>
 <span id="cb186-2"><a href="#cb186-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">input</span>  <span class="kw">logic</span>       clk_i,</span>
