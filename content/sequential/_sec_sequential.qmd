@@ -96,7 +96,7 @@ sta -no_init -exit ff.tcl
 
 : Timing parameters of `sg13cmos5l_dfrbpq_1` in the typical corner, with clock and data slews of 0.1 ns and a load of 5 fF {#tbl-sequential-params}
 
-What happens when `D` changes inside the window? If it changes less than $t_\text{su}$ before the edge, the new value arrives too late for this edge, a **setup violation** (@fig-sequential-setup-violation). If it changes less than $t_\text{hold}$ after the edge, the next value arrives too early, a **hold violation** (@fig-sequential-hold-violation). In both cases, the master latch may capture a voltage between 0 and 1, and the flip-flop can become **metastable**: its output hangs at an invalid level for an unpredictable time before it settles to 0 or 1, and either value is possible.
+What happens when `D` changes inside the window? If it changes less than $t_\text{su}$ before the edge, the new value arrives too late for this edge, a **setup violation** (@fig-sequential-setup-violation). If it changes less than $t_\text{hold}$ after the edge, the next value arrives too early, a **hold violation** (@fig-sequential-hold-violation). In both cases, the master latch may capture a voltage between 0 and 1, and the flip-flop can become **metastable**: the latch needs an unpredictable time to settle to 0 or 1, and either value is possible. In `dfrbpq_1`, `Q` keeps its old value until the latch has settled, so it changes late or not at all. In other cells, `Q` may also sit between 0 and 1 for a while (@sec-cdc-meta-late).
 
 {{< include /content/sequential/_fig_setup_violation.qmd >}}
 
