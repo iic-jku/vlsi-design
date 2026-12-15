@@ -34,7 +34,7 @@ Please use the IIC-OSIC-TOOLS image with tag `2026.10` or later. It contains all
 
 Artificial intelligence offers impressive possibilities today: it can explain how things are connected, provide examples, help with debugging, or point out different ways to solve a problem. Precisely for this reason, however, there is a risk of relying too heavily on such tools while learning, and thereby not practicing enough of exactly those skills that this course is meant to build.
 
-In the written exam, you will have to solve problems without any technical aids. There, the only thing that counts is which concepts, methods, and skills you have mastered yourself. Likewise, in the oral presentation of your project, you have to be able to explain what you did and why you did it.
+In the written exam, you will have to solve problems without any technical aids except a non-programmable calculator. There, the only thing that counts is which concepts, methods, and skills you have mastered yourself. Likewise, in the oral presentation of your project, you have to be able to explain what you did and why you did it.
 
 If you want to complete a long-distance run in a few months, you have to build up your own endurance. You could, of course, cover your weekly training route faster on an e-scooter, but that does not train your ability to run the distance yourself. The same holds for your studies: if AI regularly does the actual thinking for you, you will not sufficiently build up the skills you need.
 
@@ -106,7 +106,7 @@ These notes are self-contained but kept concise. For depth we recommend:
 
 The grade consists of two equally weighted parts:
 
-- **Part 1, Theory (50 %)**: The theoretical lectures are mixed with small examples. This part is assessed by a **written exam before Christmas, on December 17, 2026**. The exam is closed book, allows no technical aids, and is based on the questions in @sec-app-exam, partly with other numbers, circuits, or code.
+- **Part 1, Theory (50 %)**: The theoretical lectures are mixed with small examples. This part is assessed by a **written exam before Christmas, on December 17, 2026**. The exam is closed book, allows a non-programmable calculator as the only technical aid, and is based on the questions in @sec-app-exam, partly with other numbers, circuits, or code.
 - **Part 2, Project (50 %)**: You implement a complete, **tapeout-ready RISC-V SoC** with your **own extension** (analog or digital) and present your work in an **oral presentation** (@sec-project).
 
 ::: {.callout-tip}

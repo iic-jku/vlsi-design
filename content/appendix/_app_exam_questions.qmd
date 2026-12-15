@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 This appendix collects possible questions for the written exam (@sec-intro-grading), grouped by the chapters of the course. The last two sections hold calculation problems and problems in which you read, write, or fix code, constraints, and reports. The exam is based on these questions, partly with other numbers, circuits, or code.
 
-The written exam is closed book and allows no technical aids. Most questions therefore ask for an explanation, often with a sketch, and the calculations need only simple arithmetic, with every value and constant given in the question. If you have worked through the exercises of the chapters, you have practiced most of what these questions ask. The practical work with the tools is assessed in the project (@sec-project).
+The written exam is closed book, and the only technical aid allowed is a non-programmable calculator. Most questions therefore ask for an explanation, often with a sketch, and the calculations need only simple arithmetic, with every value and constant given in the question. If you have worked through the exercises of the chapters, you have practiced most of what these questions ask. The practical work with the tools is assessed in the project (@sec-project).
 
 ## Introduction {#sec-app-exam-intro}
 
