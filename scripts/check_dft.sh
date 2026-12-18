@@ -36,6 +36,16 @@ zcat "$LIB" > "$LIBT"
 
 source "$REPO/scripts/lib_check.sh"
 
+# IIC-OSIC-TOOLS left Fault out from image 2027.01 on (end of life). Without
+# it in the image, install the version of the chapter from PyPI into a venv
+# of the work copy, as the chapter tells the students.
+if ! command -v fault > /dev/null; then
+  python3 -m venv --system-site-packages "$W/fault-venv" > "$W/fault-pip.log" 2>&1 &&
+    "$W/fault-venv/bin/pip" install fault-dft==0.9.4 >> "$W/fault-pip.log" 2>&1
+  must "fault-dft 0.9.4 from PyPI (the image has no Fault): exit status" "$?" "0"
+  export PATH=$W/fault-venv/bin:$PATH
+fi
+
 calc() { awk "BEGIN { $1 }"; }
 
 area() {  # area <log>: the chip area of the last stat -liberty
