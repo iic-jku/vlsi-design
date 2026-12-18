@@ -31,6 +31,14 @@ export SWIFT_DETERMINISTIC_HASHING=1 FAULT_THREADS=4
 
 Fault is written in Swift, whose hash tables take a new random seed in every run, so its compaction keeps a different set of vectors from run to run. The first variable fixes the seed, so that your results match those of the book. The second limits Fault to four threads. Fault 0.9.4 still stops now and then with `Illegal instruction`, a race between its threads that hits more often the busier the machine is: on an idle machine, none of 20 runs with four threads crashed, on a machine loaded three times over, 18 of 20 did. Run the command again, the vectors do not change.
 
+IIC-OSIC-TOOLS images newer than `2026.12` no longer contain Fault, which has reached its end of life. In such an image, install Fault 0.9.4 once into a virtual environment in your designs folder, which keeps it across restarts of the container. Put it first in the `PATH` in every new terminal:
+
+```bash
+python3 -m venv --system-site-packages /foss/designs/fault-venv
+/foss/designs/fault-venv/bin/pip install fault-dft==0.9.4
+export PATH=/foss/designs/fault-venv/bin:$PATH
+```
+
 ## Learning Objectives {#sec-dft-objectives}
 
 After this chapter, you will be able to:
@@ -166,7 +174,7 @@ Modern tools often hand this search to a SAT solver, the same kind of solver as 
 
 Applying all input vectors would detect every detectable fault, but as in @sec-verification-exhaustive, their number explodes. The combinational 32-bit barrel shifter of @sec-verification has 39 input bits, i.e., $2^{39} \approx 5.5 \cdot 10^{11}$ vectors, which take 1.5 hours per die at 100 MHz. Fortunately, most faults are easy to detect, and a few random vectors find them. **Fault simulation** determines which faults a vector detects: it simulates the netlist with each fault injected and compares the outputs with those of the good netlist. ATPG tools therefore start with random vectors, drop the faults these detect, and search deterministically only for the rest. Some faults resist random vectors. The output of a 16-bit comparator with a constant is 1 for one of $2^{16}$ input values, so 1000 random vectors detect its stuck-at-0 with a probability of only 1.5 %, and a probability of 99 % would take $3.0 \cdot 10^5$ vectors. The deterministic search finds the single test at once. Finally, **compaction** removes vectors whose faults other vectors detect as well.
 
-The IIC-OSIC-TOOLS image contains **Fault** [@Fault] 0.9.4, an open-source DFT tool chain. `fault atpg` generates random vectors in batches, `-v` vectors at first and `-r` more in each further batch, simulates all faults with Icarus Verilog, and continues until it reaches the coverage that `-m` demands or the number of vectors that `--ceiling` allows. Then it compacts the vectors. It injects each fault with a `force` on a cell pin. Fault can also call deterministic ATPG programs, but none of them is available in the image, so here it relies on random vectors, and `sat_test.tcl` handles single faults.
+The IIC-OSIC-TOOLS image `2026.10` contains **Fault** [@Fault] 0.9.4, an open-source DFT tool chain (newer images need the installation at the start of this chapter). `fault atpg` generates random vectors in batches, `-v` vectors at first and `-r` more in each further batch, simulates all faults with Icarus Verilog, and continues until it reaches the coverage that `-m` demands or the number of vectors that `--ceiling` allows. Then it compacts the vectors. It injects each fault with a `force` on a cell pin. Fault can also call deterministic ATPG programs, but none of them is available in the image, so here it relies on random vectors, and `sat_test.tcl` handles single faults.
 
 ::: {.callout-tip title="Exercise: Find the Test"}
 All commands start in the folder `content/dft/code/atpg`, which holds the gate-level netlist `cons.v` of SG13CMOS5L cells.
