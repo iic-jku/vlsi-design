@@ -3,10 +3,9 @@
 // Description: Scan test of a netlist with the ports of bs_reg
 // (WIDTH = 8) and one scan chain. The chain test shifts 0011...
 // through the chain and checks what comes out. The scan test loads
-// patterns, captures, and compares the unloaded responses with those
-// of a fault-free copy of the same netlist. Defines: TOP (default
-// bs_reg), LEN (chain length, default 21), PATTERNS (file of
-// scan_patterns.py, default: random patterns), NPAT (number of
+// random patterns, captures, and compares the unloaded responses with
+// those of a fault-free copy of the same netlist. Defines: TOP
+// (default bs_reg), LEN (chain length, default 21), NPAT (number of
 // patterns, default 32), TEST_MODE (the netlist has the input
 // test_mode_i, held at 1), FAULT and SA (a net of the netlist and its
 // stuck-at value).
@@ -63,11 +62,7 @@ module tb_scan;
 
   // All inputs change and all outputs are compared at falling edges
   initial begin
-`ifdef PATTERNS
-    $readmemb(`PATTERNS, mem);
-`else
     foreach (mem[p]) mem[p] = {$urandom, $urandom};
-`endif
     repeat (2) @(negedge clk);
     rst_n = 1'b1;
 

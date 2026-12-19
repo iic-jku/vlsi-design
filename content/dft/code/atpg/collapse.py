@@ -4,8 +4,8 @@
 # netlist of inv, and, or cells for all input vectors and groups the
 # faults whose outputs are equal for every vector. The fault sites
 # are the nets and, for a net with several loads, each branch to a
-# cell input. Unused ports (clk_i, rst_ni) have no fault sites. The
-# netlist must list its cells in the order of the signal flow.
+# cell input. Unused ports have no fault sites. The netlist must list
+# its cells in the order of the signal flow.
 # Usage: python3 collapse.py cons.v
 
 import itertools

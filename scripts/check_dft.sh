@@ -18,7 +18,6 @@ W=${CHECK_DIR:-/tmp/vlsi_check_dft}
 D=$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell
 LIB=$D/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib.gz
 CELLS=$D/verilog
-export SWIFT_DETERMINISTIC_HASHING=1 FAULT_THREADS=4  # as in the chapter
 
 rm -rf "$W" && mkdir -p "$W/content"
 for ch in dft sequential verification synthesis_lib cdc synth_opt; do
@@ -59,45 +58,11 @@ satest() {  # satest <netlist> <top> <pins> <sa>: the test as (a, b, c) or none
           else if (n > 0) print "found" }'
 }
 
-uncovered() {  # uncovered <yml> <sa0|sa1>: faults not covered, names without backslash
-  python3 - "$1" "$2" << 'EOF'
-import sys, yaml
-y = yaml.safe_load(open(sys.argv[1]))
-n = lambda s: s.lstrip('\\').strip()
-print(' '.join(sorted(set(map(n, y['faultPoints']))
-                      - set(map(n, y[sys.argv[2] + 'Covered'])))))
-EOF
-}
-
 tb() {  # tb <netlist> <iverilog options...>: the two result lines of tb_scan
   local nl=$1; shift
   iverilog -g2012 -gno-specify "$@" -o tb.vvp "$CELLS/sg13cmos5l_udp.v" \
     "$CELLS/sg13cmos5l_stdcell.v" "$nl" "$S/tb/tb_scan.sv" > /dev/null 2>&1
   vvp -n tb.vvp | grep -E '^(chain|scan) test' | tr '\n' ';'
-}
-
-atpg() {  # atpg <log> <fault atpg arguments>: Fault ATPG, rerun after a crash
-  # Fault 0.9.4 dies with "Illegal instruction" (exit status 132) when the
-  # terminationStatus of a finished simulator process traps in Swift
-  # Foundation, a race between its threads. On an idle machine, no run of 20
-  # crashed at FAULT_THREADS=4. On a machine loaded three times over, 18 of
-  # 20 crashed at 4 threads and 10 of 20 at 1 thread. So the first run uses
-  # the setting of the chapter, the reruns use 1 thread. The vectors do not
-  # depend on it.
-  local log=$1 n rc
-  shift
-  for n in 1 2 3 4 5 6 7 8 9 10; do
-    if [ "$n" -eq 1 ]; then
-      fault atpg "$@" > "$log" 2>&1
-    else
-      FAULT_THREADS=1 fault atpg "$@" > "$log" 2>&1
-    fi
-    rc=$?
-    [ $rc -le 128 ] && return $rc
-    echo "  info  fault atpg for $log crashed with exit status $rc (run $n of 10)"
-    rm -rf thr0x*
-  done
-  return $rc
 }
 
 verdict() {  # verdict <tb output>: the result of tb with the pattern count left out
@@ -108,7 +73,6 @@ echo "== Versions"
 check "Yosys" "$(yosys -V | awk '{print $2}')" "0.70"
 check "OpenSTA" "$(sta -version)" "3.1.0"
 check "Icarus Verilog" "$(iverilog -V 2>&1 | head -1 | awk '{print $4}')" "14.0"
-check "Fault" "$(fault --version 2>/dev/null)" "0.9.4"
 check "ngspice" "$(ngspice -v 2>&1 | grep -o 'ngspice-[0-9]*' | head -1)" "ngspice-47"
 
 echo "== Defect level and the cost of exhaustive and random tests"
@@ -252,41 +216,6 @@ check "SAT: ab s-a-0, a_n s-a-1, bc s-a-1, bc s-a-0" \
 check "SAT: b_i s-a-0, b_i s-a-1, u_bc.A s-a-0" \
   "$(satest cons.v cons 'u_ab/B u_bc/A' 0) $(satest cons.v cons 'u_ab/B u_bc/A' 1) $(satest cons.v cons u_bc/A 0)" \
   "(1, 1, 1) (1, 0, 0) none"
-cat > force.sv << 'EOF'
-module force_tb;
-  logic a = 1'b0, b = 1'b0, c = 1'b1, y;
-  cons dut (.clk_i(1'b0), .rst_ni(1'b1), .a_i(a), .b_i(b), .c_i(c),
-            .y_o(y));
-  initial begin
-    force dut.u_bc.B = 1'b0;
-    #1 $display("%b %b %b", dut.c_i, dut.u_anc.B, y);
-  end
-endmodule
-EOF
-iverilog -g2012 -gno-specify -o force.vvp "$CELLS/sg13cmos5l_udp.v" \
-  "$CELLS/sg13cmos5l_stdcell.v" cons.v force.sv > /dev/null 2>&1
-check "force on u_bc.B reaches c_i, u_anc.B, and y" "$(vvp -n force.vvp)" "0 0 0"
-atpg cons.log cons.v -c "$CELLS/sg13cmos5l_stdcell.v" \
-  -I "$CELLS/sg13cmos5l_udp.v" --clock clk_i --reset rst_ni \
-  --activeLow -v 8 -m 100 --ceiling 32 -o cons.tv.json \
-  --output-coverage-metadata cons.cov.yml
-must "Fault on cons: exit status, vectors written" "$? $(test -s cons.tv.json && echo yes)" "0 yes"
-check "Fault on cons: sites, coverage, compacted vectors" \
-  "$(grep -o 'Found [0-9]* fault sites' cons.log | awk '{print $2}') $(grep -o 'Coverage [0-9.]*' cons.log | awk '{printf "%.2f", $2}') $(grep -o 'Compacted TV Count: [0-9]*' cons.log | awk '{print $4}')" \
-  "19 94.74 4"
-check "Fault on cons: undetected s-a-0, s-a-1" \
-  "$(uncovered cons.cov.yml sa0) / $(uncovered cons.cov.yml sa1)" "u_bc.X u_or.C / "
-check "Fault on cons: sa0Uncovered, sa1Uncovered as written" \
-  "$(python3 -c "import yaml; y = yaml.safe_load(open('cons.cov.yml')); print(sorted(y['sa0Uncovered']), sorted(y['sa1Uncovered']))")" \
-  "['u_bc.X', 'u_or.C'] ['u_bc.X', 'u_or.C']"
-check "Fault on cons: the compacted vectors (a, b, c)" \
-  "$(python3 -c "import json; d = json.load(open('cons.tv.json')); print(' '.join('(%d, %d, %d)' % tuple(v[1] for v in e['vector']) for e in d['coverageList']))")" \
-  "(0, 0, 1) (1, 0, 1) (0, 1, 0) (1, 1, 0)"
-atpg cons2.log cons.v -c "$CELLS/sg13cmos5l_stdcell.v" \
-  -I "$CELLS/sg13cmos5l_udp.v" --clock clk_i --reset rst_ni \
-  --activeLow -v 8 -m 100 --ceiling 32 -o cons2.tv.json
-check "Fault on cons: the same vectors in a second run" \
-  "$(python3 -c "import json; a, b = (json.load(open(f))['coverageList'] for f in ('cons.tv.json', 'cons2.tv.json')); print([e['vector'] for e in a] == [e['vector'] for e in b])")" "True"
 check "collapsing rule on cons: P_O F_O G_I N_I, faults left" \
   "$(python3 - << 'EOF'
 import re
@@ -310,7 +239,7 @@ check "collapse.py: the groups of more than one fault" \
   "$(tail -n +3 collapse.log | grep ',' | sed 's/^ *//' | tr '\n' ';')" \
   "b_i s-a-1, u_ab.B s-a-1;c_i s-a-1, u_anc.B s-a-1;a_n s-a-0, anc s-a-0, u_inv.A s-a-1, u_anc.B s-a-0;a_n s-a-1, u_inv.A s-a-0, u_bc.A s-a-1;ab s-a-0, u_ab.A s-a-0, u_ab.B s-a-0;ab s-a-1, anc s-a-1, bc s-a-1, y_o s-a-1;untestable: bc s-a-0, u_bc.A s-a-0, u_bc.B s-a-0;u_ab.A s-a-1, u_bc.B s-a-1;"
 
-echo "== bs_reg with 8 bits: synthesis and ATPG"
+echo "== bs_reg with 8 bits: synthesis"
 cd "$S"
 yosys -p "read_verilog -sv \
   ../../../verification/code/barrel_shift/rtl/barrel_shift.sv \
@@ -320,44 +249,6 @@ yosys -p "read_verilog -sv \
   opt_clean; stat -liberty $LIB; write_verilog -noattr bs_reg.nl.v" > syn.log 2>&1
 must "bs_reg: Yosys exit status" "$?" "0"
 check "bs_reg: flip-flops, area" "$(ctype syn.log sg13cmos5l_dfrbpq_1) $(area syn.log)" "21 2543.448600"
-fault cut bs_reg.nl.v --sclConfig scl.yml --clock clk_i \
-  --reset rst_ni --activeLow -o bs_reg.cut.v > cut.log 2>&1
-must "fault cut: exit status, netlist" "$? $(test -s bs_reg.cut.v && echo yes)" "0 yes"
-atpg atpg.log bs_reg.cut.v -c "$CELLS/sg13cmos5l_stdcell.v" \
-  -I "$CELLS/sg13cmos5l_udp.v" --clock clk_i --reset rst_ni \
-  --activeLow -v 100 -r 100 -m 100 --ceiling 1000 \
-  -o bs_reg.tv.json --output-coverage-metadata bs_reg.cov.yml
-must "Fault on bs_reg: exit status, vectors written" "$? $(test -s bs_reg.tv.json && echo yes)" "0 yes"
-cov() { grep -oE '\(([0-9.]+)%' "$1" | tr -d '(%' | awk '{printf "%.2f ", $1}'; }
-check "fault sites, faults" "$(grep -o 'Found [0-9]* fault sites' atpg.log | awk '{print $2, 2 * $2}')" "580 1160"
-check "coverage after 100, 200, ..., 900 vectors" "$(cov atpg.log)" \
-  "97.84 99.40 99.40 99.66 99.66 99.66 99.66 99.66 99.66 "
-check "final coverage, detected faults, compacted vectors" \
-  "$(grep -o 'Coverage [0-9.]*' atpg.log | awk '{printf "%.2f %.0f", $2, $2 / 100 * 1160}') $(grep -o 'Compacted TV Count: [0-9]*' atpg.log | awk '{print $4}')" \
-  "99.66 1156 32"
-check "undetected faults: s-a-0 / s-a-1" \
-  "$(uncovered bs_reg.cov.yml sa0) / $(uncovered bs_reg.cov.yml sa1)" "_253_.B / _253_.B _253_.Y _254_.A2"
-check "_253_ drives only _254_.A2" "$(grep -c '(_008_)' bs_reg.nl.v) $(grep -B3 '\.A2(_008_)' bs_reg.nl.v | grep -o 'a21oi_1 _254_')" "2 a21oi_1 _254_"
-check "SAT: _253_.B s-a-0, s-a-1, _254_.A2 s-a-1, _254_.A1 s-a-1" \
-  "$(satest bs_reg.cut.v bs_reg _253_/B 0) $(satest bs_reg.cut.v bs_reg _253_/B 1) $(satest bs_reg.cut.v bs_reg _254_/A2 1) $(satest bs_reg.cut.v bs_reg _254_/A1 1)" \
-  "none none none found"
-atpg curve.log bs_reg.cut.v -c "$CELLS/sg13cmos5l_stdcell.v" \
-  -I "$CELLS/sg13cmos5l_udp.v" --clock clk_i --reset rst_ni \
-  --activeLow -v 10 -r 10 -m 100 --ceiling 500 -o curve.json
-check "coverage curve in steps of 10 equals the figure" \
-  "$(python3 - << 'EOF'
-import re
-log = open('curve.log').read()
-got = [float(x) for x in re.findall(r'\(([0-9.]+)%', log)]
-got.append(float(re.search(r'Coverage ([0-9.]+)', log).group(1)))
-fig = open('../../_fig_coverage.qmd').read()
-m = re.search(r'cov = \[(.*?)\] \+ \[99.397\] \* 16 \+ \[99.655\] \* 16', fig, re.S)
-want = [float(x) for x in m.group(1).split(',')] + [99.397] * 16 + [99.655] * 16
-print(len(got), all(abs(a - b) < 0.001 for a, b in zip(got, want)))
-EOF
-)" "50 True"
-check "first vector count with 99.66 %" \
-  "$(grep -oE '\(([0-9.]+)%' curve.log | tr -d '(%' | awk '$1 > 99.6 {print NR * 10; exit}')" "350"
 
 echo "== Timing of bs_reg before and after scan insertion"
 TOP=bs_reg openroad -no_init -exit dft.tcl > dft.log 2>&1
@@ -393,8 +284,8 @@ check "Q of _288_, scan_out_0" \
   "$(grep -A1 'sdfrbpq_1 _288_' bs_reg_scan.nl.v | grep -o 'Q([^)]*)') $(grep -o 'assign scan_out_0 = .*;' bs_reg_scan.nl.v)" \
   "Q(mode_q[1]) assign scan_out_0 = data_q[0];"
 check "chain of registers from scan_in_0" \
-  "$(python3 scan_patterns.py bs_reg_scan.nl.v bs_reg.tv.json 2>&1 > bs_reg.pat | awk '{print $3}') $(for i in _288_ _284_ _283_ _276_ _275_ _268_; do grep -A1 "sdfrbpq_1 $i " bs_reg_scan.nl.v | grep -o 'Q([^)]*)'; done | tr '\n' ' ')" \
-  "21 Q(mode_q[1]) Q(shamt_q[0]) Q(out_q[7]) Q(out_q[0]) Q(data_q[7]) Q(data_q[0]) "
+  "$(for i in _288_ _284_ _283_ _276_ _275_ _268_; do grep -A1 "sdfrbpq_1 $i " bs_reg_scan.nl.v | grep -o 'Q([^)]*)'; done | tr '\n' ' ')" \
+  "Q(mode_q[1]) Q(shamt_q[0]) Q(out_q[7]) Q(out_q[0]) Q(data_q[7]) Q(data_q[0]) "
 yosys -p "read_liberty -lib $LIB; read_verilog bs_reg_scan.nl.v; stat -liberty $LIB" > scanstat.log 2>&1
 check "after insertion: scan flip-flops, area" "$(ctype scanstat.log sg13cmos5l_sdfrbpq_1) $(area scanstat.log)" "21 2848.267800"
 check "added area, percent, per flip-flop" \
@@ -402,66 +293,41 @@ check "added area, percent, per flip-flop" \
   "304.8 12.0 14.5"
 check "only the flip-flops changed" \
   "$(diff <(grep -E '^ +[0-9]+ .*sg13cmos5l_' syn.log | grep -v dfrbpq | awk '{print $1, $NF}') <(grep -E '^ +[0-9]+ .*sg13cmos5l_' scanstat.log | grep -v sdfrbpq | awk '{print $1, $NF}') > /dev/null && echo same)" "same"
-st=$(tb bs_reg_scan.nl.v -DPATTERNS=\"bs_reg.pat\")
-must "scan test with the vectors of Fault: chain, responses" "$(verdict "$st")" \
-  "chain test: 0 of 21 bits wrong;scan test: N patterns, 0 bits differ;"
-check "scan test with the vectors of Fault" "$st" \
+st=$(tb bs_reg_scan.nl.v)
+must "scan test with random patterns: chain, responses" "$st" \
   "chain test: 0 of 21 bits wrong;scan test: 32 patterns, 0 bits differ;"
 check "end of the testbench: (2 + 2 * 21 + 725) cycles of 100 ns" \
   "$(vvp -n tb.vvp | grep -o 'finish called at [0-9]*' | awk '{print $4 / 1e3 " ns"}') $(calc 'printf "%d ns", (2 + 42 + 33 * 21 + 32) * 100')" \
   "76900 ns 76900 ns"
-check "_007_ s-a-0, s-a-1 with the vectors of Fault" \
-  "$(tb bs_reg_scan.nl.v -DPATTERNS=\"bs_reg.pat\" -DFAULT=_007_ -DSA=0 | grep -o '[0-9]* bits differ') / $(tb bs_reg_scan.nl.v -DPATTERNS=\"bs_reg.pat\" -DFAULT=_007_ -DSA=1 | grep -o '[0-9]* bits differ')" \
-  "1 bits differ / 1 bits differ"
-check "_008_ s-a-1 with the vectors of Fault" \
-  "$(tb bs_reg_scan.nl.v -DPATTERNS=\"bs_reg.pat\" -DFAULT=_008_ -DSA=1)" \
-  "chain test: 0 of 21 bits wrong;scan test: 32 patterns, 0 bits differ;"
-check "random patterns: fault-free, _007_ s-a-0" \
-  "$(tb bs_reg_scan.nl.v | grep -o '[0-9]* bits differ') / $(tb bs_reg_scan.nl.v -DFAULT=_007_ -DSA=0 | grep -o '[0-9]* bits differ')" \
+check "_007_ lines, _252_, _253_, _254_: type and pins" \
+  "$(grep -c '(_007_)' bs_reg_scan.nl.v) $(python3 - << 'EOF'
+import re
+s = open('bs_reg_scan.nl.v').read()
+for t, c, b in re.findall(r'sg13cmos5l_(\w+)\s+(\S+)\s*\((.*?)\);', s, re.S):
+    if c in ('_252_', '_253_', '_254_'):
+        pins = sorted(f'{p}={n.strip()}' for p, n in re.findall(r'\.(\w+)\(([^()]*)\)', b))
+        print(c, t, *pins, end='; ')
+EOF
+)" \
+  "2 _252_ nand2_1 A=_064_ B=data_q[5] Y=_007_; _253_ nand2b_1 A_N=_064_ B=data_q[6] Y=_008_; _254_ a21oi_1 A1=_007_ A2=_008_ B1=_076_ Y=_009_; "
+first() {  # first <fault> <sa>: the first of 32, 64, ..., 4096 random patterns that detects it
+  local n
+  for n in 32 64 128 256 512 1024 2048 4096; do
+    case "$(tb bs_reg_scan.nl.v -DNPAT=$n -DFAULT=$1 -DSA=$2)" in
+      *"patterns, 0 bits differ"*) ;;
+      *) echo "$n $(vvp -n tb.vvp | grep -o '[0-9]* bits differ')"; return ;;
+    esac
+  done
+  echo none
+}
+check "_007_ s-a-0, s-a-1 with 32 random patterns" \
+  "$(tb bs_reg_scan.nl.v -DFAULT=_007_ -DSA=0 | grep -o '[0-9]* bits differ') / $(tb bs_reg_scan.nl.v -DFAULT=_007_ -DSA=1 | grep -o '[0-9]* bits differ')" \
   "0 bits differ / 0 bits differ"
+check "_007_ s-a-0, s-a-1: first number of patterns that detects it, bits" \
+  "$(first _007_ 0) / $(first _007_ 1)" "64 4 bits differ / 128 1 bits differ"
 check "test time with one chain, three chains of 7 (cycles, us at 10 MHz)" \
   "$(calc 'a = 33 * 21 + 32; b = 33 * 7 + 32; printf "%d %.1f %d %.1f", a, a / 10, b, b / 10')" "725 72.5 263 26.3"
-python3 - << 'EOF'
-import re
-s = open('bs_reg_scan.nl.v').read()
-cases, n = [], 0
-for typ, name, pins in re.findall(r'\n\s*(sg13cmos5l_\w+)\s+(\S+)\s*\((.*?)\);', s, re.S):
-    if 'sdf' in typ:
-        continue
-    for pin in re.findall(r'\.(\w+)\(', pins):
-        for v in (0, 1):
-            cases.append(f'      {n}: force dut.{name}.{pin} = {v};  // {name}.{pin} sa{v}')
-            n += 1
-open('faults.svh', 'w').write('initial begin\n  int f;\n  if ($value$plusargs("f=%d", f))\n'
-                              '    case (f)\n' + '\n'.join(cases) + '\n    endcase\nend\n')
-EOF
-sed 's|^`ifdef FAULT$|`include "faults.svh"\n`ifdef FAULT|' "$S/tb/tb_scan.sv" > tb_faults.sv
-iverilog -g2012 -gno-specify -DPATTERNS=\"bs_reg.pat\" -o faults.vvp "$CELLS/sg13cmos5l_udp.v" \
-  "$CELLS/sg13cmos5l_stdcell.v" bs_reg_scan.nl.v tb_faults.sv > /dev/null 2>&1
-nf=$(grep -c 'force dut' faults.svh)
-missed=$(for i in $(seq 0 $((nf - 1))); do
-  r=$(vvp -n faults.vvp +f=$i | grep -E '^(chain|scan) test' | tr '\n' ' ')
-  case "$r" in
-    *"0 of 21 bits wrong"*"patterns, 0 bits differ"*) grep " $i: " faults.svh | awk '{print $NF, $(NF-1)}' ;;
-  esac
-done | awk '{print $2 "_" $1}' | LC_ALL=C sort | tr '\n' ' ')
-check "cell-pin faults through the chain: number, undetected" "$nf $missed" \
-  "1034 _253_.B_sa0 _253_.B_sa1 _253_.Y_sa1 _254_.A2_sa1 "
-
-echo "== The same faults at the pin level: a wire of its own for every cell input"
-check "inputs of logic cells on nets of one bit, on bits of vectors" \
-  "$(python3 - << 'EOF'
-import re
-s = open('bs_reg_scan.nl.v').read()
-n = [0, 0]
-for typ, name, body in re.findall(r'(sg13cmos5l_\w+)\s+(\S+)\s*\((.*?)\);', s, re.S):
-    if 'sdf' not in typ:
-        for p, net in re.findall(r'\.(\w+)\(([^()]*)\)', body):
-            if p not in ('X', 'Y'):
-                n['[' in net] += 1
-print(n[0], n[1])
-EOF
-)" "300 79"
+echo "== Random patterns against the faults at the cell pins, each on a wire of its own"
 python3 - << 'EOF'
 import re
 s = open('bs_reg_scan.nl.v').read()
@@ -487,10 +353,11 @@ open('faults_br.svh', 'w').write('initial begin\n  int f;\n  if ($value$plusargs
                                  '    case (f)\n' + '\n'.join(cases) + '\n    endcase\nend\n')
 EOF
 sed 's|^`ifdef FAULT$|`include "faults_br.svh"\n`ifdef FAULT|' "$S/tb/tb_scan.sv" > tb_br.sv
-iverilog -g2012 -gno-specify -DPATTERNS=\"bs_reg.pat\" -o br.vvp "$CELLS/sg13cmos5l_udp.v" \
+iverilog -g2012 -gno-specify -o br.vvp "$CELLS/sg13cmos5l_udp.v" \
   "$CELLS/sg13cmos5l_stdcell.v" bs_reg_br.nl.v tb_br.sv > /dev/null 2>&1
-check "pin-level netlist: scan test without a fault" "$(vvp -n br.vvp | grep -E '^(chain|scan) test' | tr '\n' ';')" \
-  "chain test: 0 of 21 bits wrong;scan test: 32 patterns, 0 bits differ;"
+check "logic cells, pin-level netlist: scan test without a fault" \
+  "$(grep -cE '^ +sg13cmos5l_[a-z0-9]+_[0-9]+ ' bs_reg.nl.v | awk '{print $1 - 21}') $(vvp -n br.vvp | grep -E '^(chain|scan) test' | tr '\n' ';')" \
+  "138 chain test: 0 of 21 bits wrong;scan test: 32 patterns, 0 bits differ;"
 nb=$(grep -c 'force dut' faults_br.svh)
 for i in $(seq 0 $((nb - 1))); do
   r=$(vvp -n br.vvp +f=$i | grep -E '^(chain|scan) test' | tr '\n' ' ')
@@ -498,13 +365,35 @@ for i in $(seq 0 $((nb - 1))); do
     *"0 of 21 bits wrong"*"patterns, 0 bits differ"*) grep " $i: " faults_br.svh | awk '{print $NF, $(NF-1)}' ;;
   esac
 done > missed_br.txt
+python3 - << 'EOF'  # bs_reg_cut.v: each Q a new input, each D a new output
+import re
+s = open('bs_reg.nl.v').read()
+ports, assigns = [], []
+def ff(m):
+    if 'dfrbpq' not in m.group(1):
+        return m.group(0)
+    pin = {p: n.strip() for p, n in re.findall(r'\.(\w+)\(([^()]*)\)', m.group(3))}
+    q, d = (f'cut{m.group(2)}{x}' for x in ('q', 'd'))
+    ports.extend([f'  input {q};', f'  output {d};'])
+    assigns.append(f'  assign {pin["Q"]} = {q};\n  assign {d} = {pin["D"]};')
+    return ''
+s = re.sub(r'(sg13cmos5l_\w+)\s+(\S+)\s*\((.*?)\);', ff, s, flags=re.S)
+hdr = re.search(r'module bs_reg\((.*?)\);', s, re.S)
+s = s[:hdr.end(1)] + ', ' + ', '.join(p.split()[1].rstrip(';') for p in ports) + s[hdr.end(1):]
+k = s.index(');', hdr.start()) + 2
+s = s[:k] + '\n' + '\n'.join(ports) + s[k:]
+e = s.rindex('endmodule')
+open('bs_reg_cut.v', 'w').write(s[:e] + '\n'.join(assigns) + '\n' + s[e:])
+EOF
+check "cut netlist: flip-flops left, new ports" \
+  "$(grep -c dfrbpq bs_reg_cut.v) $(grep -cE '^ +(input|output) cut_' bs_reg_cut.v)" "0 42"
 untestable=""
 while read -r sa ref; do
   c=${ref%%.*}; p=${ref#*.}
   if [ "$p" == X ] || [ "$p" == Y ]; then  # an output: all loads of its net
     pins=$(python3 - "$c" "$p" << 'EOF'
 import re, sys
-s = open('bs_reg.cut.v').read()
+s = open('bs_reg_cut.v').read()
 cells = re.findall(r'(sg13cmos5l_\w+)\s+(\S+)\s*\((.*?)\);', s, re.S)
 pins = lambda b: re.findall(r'\.(\w+)\(([^()]*)\)', b)
 net = [n for t, c, b in cells if c == sys.argv[1] for p, n in pins(b) if p == sys.argv[2]][0].strip()
@@ -514,16 +403,17 @@ EOF
   else
     pins="$c/$p"
   fi
-  NETLIST=bs_reg.cut.v TOP=bs_reg PINS="$pins" SA=${sa#sa} yosys -q -c "$A/sat_test.tcl" | grep -q 'NO TEST' \
+  NETLIST=bs_reg_cut.v TOP=bs_reg PINS="$pins" SA=${sa#sa} yosys -q -c "$A/sat_test.tcl" | grep -q 'NO TEST' \
     && untestable="$untestable ${ref}_$sa"
 done < missed_br.txt
 nmiss=$(wc -l < missed_br.txt)
 nunt=$(echo $untestable | wc -w)
-check "pin-level faults: number, missed by the 32 vectors" "$nb $nmiss" "1034 59"
+check "pin-level faults: number, missed by the 32 random patterns" "$nb $nmiss" "1034 233"
 check "missed and untestable (SAT)" "$(echo $untestable | tr ' ' '\n' | LC_ALL=C sort | tr '\n' ' ')" \
   "_157_.B1_sa1 _158_.A_sa1 _209_.C_sa1 _220_.B1_sa1 _223_.B_sa1 _252_.A_sa1 _253_.A_N_sa1 _253_.B_sa0 _253_.B_sa1 _253_.Y_sa1 _254_.A2_sa1 _265_.B1_sa0 "
-check "testable but missed, test coverage at the cell pins" \
-  "$((nmiss - nunt)) $(calc "printf \"%.1f\", 100 * ($nb - $nmiss) / ($nb - $nunt)")" "47 95.4"
+check "detected, fault coverage, testable but missed, test coverage" \
+  "$((nb - nmiss)) $(calc "printf \"%.1f\", 100 * ($nb - $nmiss) / $nb") $((nmiss - nunt)) $(calc "printf \"%.1f\", 100 * ($nb - $nmiss) / ($nb - $nunt)")" \
+  "801 77.5 221 78.4"
 
 echo "== Equivalence after scan insertion"
 eq0=$(TOP=bs_reg yosys -q -c scan_eq.tcl)
@@ -651,6 +541,6 @@ check "bs_reg_rs_tm: scan test" "$st" \
 
 echo "== Code listings"
 check "longest line of the code files" \
-  "$(cd "$REPO/content/dft/code" && cat atpg/*.v atpg/*.tcl atpg/*.py scan/*.tcl scan/*.py scan/*.yml scan/tb/*.sv reset/rtl/*.sv transistor/*.py | awk '{ if (length > m) m = length } END { print (m <= 70) ? "<= 70" : m }')" "<= 70"
+  "$(cd "$REPO/content/dft/code" && cat atpg/*.v atpg/*.tcl atpg/*.py scan/*.tcl scan/tb/*.sv reset/rtl/*.sv transistor/*.py | awk '{ if (length > m) m = length } END { print (m <= 70) ? "<= 70" : m }')" "<= 70"
 
 finish
