@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 ```{python}
 #| label: fig-dft-flow
 #| echo: false
-#| fig-cap: "Scan insertion and the scan test with the tools of this chapter. `scan_replace` turns the flip-flops into scan flip-flops before the placement, and `execute_dft_plan` stitches the chains after it. The layout flow then continues with the clock tree and the routing. `tb_scan.sv` applies scan patterns to the netlist with the scan chains in a simulation, random ones, because the image has no ATPG tool. `scan_eq.tcl` checks that the scan insertion did not change the function."
+#| fig-cap: "Scan insertion and the scan test with the tools of this chapter. `scan_replace` turns the flip-flops into scan flip-flops before the placement, and `execute_dft_plan` stitches the chains after it. The layout flow then continues with the clock tree and the routing. `tb_scan.sv` applies scan patterns to the netlist with the scan chains in a simulation, random ones, because this chapter uses no ATPG tool. `scan_eq.tcl` checks that the scan insertion did not change the function."
 #| fig-alt: "Flow diagram in three rows. Middle row from left to right: netlist from Yosys, scan_replace in OpenROAD, placement in OpenROAD, execute_dft_plan in OpenROAD, and the netlist with scan chains. Top row: the equivalence check scan_eq.tcl, fed by arrows from the netlist and from the netlist with scan chains. Bottom row on the right: random scan patterns and the simulation tb_scan.sv, fed by the patterns and by the netlist with scan chains. Tools are green boxes, design data blue boxes."
 import schemdraw as sd
 from schemdraw import flow

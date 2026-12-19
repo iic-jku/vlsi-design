@@ -60,6 +60,7 @@ satest() {  # satest <netlist> <top> <pins> <sa>: the test as (a, b, c) or none
 
 tb() {  # tb <netlist> <iverilog options...>: the two result lines of tb_scan
   local nl=$1; shift
+  rm -f tb.vvp
   iverilog -g2012 -gno-specify "$@" -o tb.vvp "$CELLS/sg13cmos5l_udp.v" \
     "$CELLS/sg13cmos5l_stdcell.v" "$nl" "$S/tb/tb_scan.sv" > /dev/null 2>&1
   vvp -n tb.vvp | grep -E '^(chain|scan) test' | tr '\n' ';'
@@ -327,7 +328,7 @@ check "_007_ s-a-0, s-a-1: first number of patterns that detects it, bits" \
   "$(first _007_ 0) / $(first _007_ 1)" "64 4 bits differ / 128 1 bits differ"
 check "test time with one chain, three chains of 7 (cycles, us at 10 MHz)" \
   "$(calc 'a = 33 * 21 + 32; b = 33 * 7 + 32; printf "%d %.1f %d %.1f", a, a / 10, b, b / 10')" "725 72.5 263 26.3"
-echo "== Random patterns against the faults at the cell pins, each on a wire of its own"
+echo "== Random patterns against the faults at the cell pins, each forced on its pin alone"
 python3 - << 'EOF'
 import re
 s = open('bs_reg_scan.nl.v').read()
@@ -338,6 +339,7 @@ def cell(m):
         return m.group(0)
     def pin(pm):
         p, net = pm.group(1), pm.group(2).strip()
+        # Icarus applies a force on an input to its whole net if the net has one bit
         if p not in ('X', 'Y') and '[' not in net:
             w = f'br_{len(decls)}'
             decls.append(f'  wire {w};\n  assign {w} = {net};')
@@ -353,6 +355,7 @@ open('faults_br.svh', 'w').write('initial begin\n  int f;\n  if ($value$plusargs
                                  '    case (f)\n' + '\n'.join(cases) + '\n    endcase\nend\n')
 EOF
 sed 's|^`ifdef FAULT$|`include "faults_br.svh"\n`ifdef FAULT|' "$S/tb/tb_scan.sv" > tb_br.sv
+rm -f br.vvp
 iverilog -g2012 -gno-specify -o br.vvp "$CELLS/sg13cmos5l_udp.v" \
   "$CELLS/sg13cmos5l_stdcell.v" bs_reg_br.nl.v tb_br.sv > /dev/null 2>&1
 check "logic cells, pin-level netlist: scan test without a fault" \
@@ -387,28 +390,46 @@ open('bs_reg_cut.v', 'w').write(s[:e] + '\n'.join(assigns) + '\n' + s[e:])
 EOF
 check "cut netlist: flip-flops left, new ports" \
   "$(grep -c dfrbpq bs_reg_cut.v) $(grep -cE '^ +(input|output) cut_' bs_reg_cut.v)" "0 42"
-untestable=""
-while read -r sa ref; do
-  c=${ref%%.*}; p=${ref#*.}
-  if [ "$p" == X ] || [ "$p" == Y ]; then  # an output: all loads of its net
-    pins=$(python3 - "$c" "$p" << 'EOF'
-import re, sys
+python3 - << 'EOF'  # outnets.txt: each cell output with the input pins on its net, or PORT
+import re
 s = open('bs_reg_cut.v').read()
 cells = re.findall(r'(sg13cmos5l_\w+)\s+(\S+)\s*\((.*?)\);', s, re.S)
-pins = lambda b: re.findall(r'\.(\w+)\(([^()]*)\)', b)
-net = [n for t, c, b in cells if c == sys.argv[1] for p, n in pins(b) if p == sys.argv[2]][0].strip()
-print(' '.join(f'{c}/{p}' for t, c, b in cells for p, n in pins(b) if n.strip() == net and p not in ('X', 'Y')))
+pins = [(c, p, n.strip()) for t, c, b in cells for p, n in re.findall(r'\.(\w+)\(([^()]*)\)', b)]
+outs = {o.strip() for d in re.findall(r'^\s*output\s+(?:\[[^\]]*\]\s*)?([^;]+);', s, re.M) for o in d.split(',')}
+ported = {r.strip() for l, r in re.findall(r'assign\s+([^=]+?)\s*=\s*([^;]+);', s) if l.split('[')[0].strip() in outs}
+with open('outnets.txt', 'w', encoding='utf-8') as f:
+    for c, p, n in pins:
+        if p in ('X', 'Y'):
+            port = n.split('[')[0] in outs or n in ported
+            f.write(f'{c}.{p} ' + ('PORT' if port else ' '.join(
+                f'{c2}/{p2}' for c2, p2, n2 in pins if n2 == n and p2 not in ('X', 'Y'))) + '\n')
 EOF
-)
+satverdict() {  # satverdict <sa0|sa1> <cell.pin>: untestable, testable, or port (no verdict)
+  local sa=$1 ref=$2 c=${2%%.*} p=${2#*.} pins
+  if [ "$p" == X ] || [ "$p" == Y ]; then  # an output: all loads of its net
+    pins=$(awk -v r="$ref" '$1 == r { $1 = ""; print substr($0, 2) }' outnets.txt)
   else
     pins="$c/$p"
   fi
-  NETLIST=bs_reg_cut.v TOP=bs_reg PINS="$pins" SA=${sa#sa} yosys -q -c "$A/sat_test.tcl" | grep -q 'NO TEST' \
-    && untestable="$untestable ${ref}_$sa"
+  # sat_test.tcl ties the listed pins only, so it would miss the port and call the fault untestable
+  case "$pins" in PORT|"") echo port; return ;; esac
+  NETLIST=bs_reg_cut.v TOP=bs_reg PINS="$pins" SA=${sa#sa} yosys -q -c "$A/sat_test.tcl" \
+    | grep -q 'NO TEST' && echo untestable || echo testable
+}
+untestable=""
+ported=""
+while read -r sa ref; do
+  case $(satverdict "$sa" "$ref") in
+    untestable) untestable="$untestable ${ref}_$sa" ;;
+    port) ported="$ported ${ref}_$sa" ;;
+  esac
 done < missed_br.txt
 nmiss=$(wc -l < missed_br.txt)
 nunt=$(echo $untestable | wc -w)
 check "pin-level faults: number, missed by the 32 random patterns" "$nb $nmiss" "1034 233"
+check "cell outputs on a net to a port, missed faults there, verdict for the first of them" \
+  "$(grep -c ' PORT$' outnets.txt) $(echo $ported | wc -w) $(satverdict sa0 "$(awk '$2 == "PORT" { print $1; exit }' outnets.txt)")" \
+  "8 0 port"
 check "missed and untestable (SAT)" "$(echo $untestable | tr ' ' '\n' | LC_ALL=C sort | tr '\n' ' ')" \
   "_157_.B1_sa1 _158_.A_sa1 _209_.C_sa1 _220_.B1_sa1 _223_.B_sa1 _252_.A_sa1 _253_.A_N_sa1 _253_.B_sa0 _253_.B_sa1 _253_.Y_sa1 _254_.A2_sa1 _265_.B1_sa0 "
 check "detected, fault coverage, testable but missed, test coverage" \
