@@ -1,12 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Simon Dorrer
 // SPDX-License-Identifier: Apache-2.0
 // Description: A small gate-level netlist of SG13CMOS5L cells for
-// test generation by hand. Fault needs a clock and a reset input, so
-// the netlist has two that nothing uses.
+// test generation by hand.
 
 module cons (
-  input  wire clk_i,   // unused
-  input  wire rst_ni,  // unused
   input  wire a_i,
   input  wire b_i,
   input  wire c_i,

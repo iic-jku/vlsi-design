@@ -30,7 +30,6 @@ check "Verilator" "$(verilator --version | awk '{print $2}')" "5.052"
 check "Icarus Verilog" "$(iverilog -V 2>&1 | head -1 | awk '{print $4}')" "14.0"
 check "Yosys" "$(yosys -V | awk '{print $2}')" "0.70"
 check "OpenSTA" "$(sta -version)" "3.1.0"
-check "Fault" "$(fault --version)" "0.9.4"
 check "OpenCDC" "$(opencdc --version | head -1)" "OpenCDC v0.4.1"
 
 echo "== Lint"

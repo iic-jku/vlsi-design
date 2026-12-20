@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 A chip that passed every simulation, every timing check, and the equivalence check can still fail on the bench: a particle on the wafer shorted two wires, a via did not open, a transistor does not switch. Verification checks that the design is right (@sec-verification). The **test** checks that a manufactured die equals the design. It runs on every die, it may take a few seconds at most, and it must find almost every defect. For a design with thousands of flip-flops, this is only possible if the design was prepared for it, which is called **design for test** (DFT). This chapter introduces the fault models that turn defects into something a tool can count, the generation of tests, scan chains, which make every flip-flop accessible to the tester, and the design rules that keep a design testable.
 
 ::: {.callout-note}
-All code of this chapter is available in the folder [`content/dft/code`]({{< meta var.url-repo >}}/tree/main/content/dft/code) of the course repository: transistor faults of a NOR gate in ngspice in `transistor/`, a small gate-level netlist, its fault classes, and the test generation with a SAT solver in `atpg/`, the scan insertion with and without placement, the conversion of test vectors into scan patterns, the scan testbench, and the equivalence check after scan insertion in `scan/`, and the barrel shifter with a reset synchronizer and a test mode in `reset/`. All numbers in this chapter come from the IIC-OSIC-TOOLS image `2026.10` (ngspice 47, Yosys 0.70, OpenROAD 26Q4 as the standalone `openroad`, OpenSTA 3.1.0, Fault 0.9.4, Icarus Verilog 14.0) and SG13CMOS5L, in the typical corner. The script [`scripts/check_dft.sh`]({{< meta var.url-repo >}}/blob/main/scripts/check_dft.sh) reproduces all of them: run `bash scripts/check_dft.sh` in the container from the root of the repository.
+All code of this chapter is available in the folder [`content/dft/code`]({{< meta var.url-repo >}}/tree/main/content/dft/code) of the course repository: transistor faults of a NOR gate in ngspice in `transistor/`, a small gate-level netlist, its fault classes, and the test generation with a SAT solver in `atpg/`, the scan insertion with and without placement, the scan testbench, and the equivalence check after scan insertion in `scan/`, and the barrel shifter with a reset synchronizer and a test mode in `reset/`. All numbers in this chapter come from the IIC-OSIC-TOOLS image `2026.10` (ngspice 47, Yosys 0.70, OpenROAD 26Q4 as the standalone `openroad`, OpenSTA 3.1.0, Icarus Verilog 14.0) and SG13CMOS5L, in the typical corner. With another image, Yosys can map and name the cells differently, so the net names and counts in the solutions can differ. The script [`scripts/check_dft.sh`]({{< meta var.url-repo >}}/blob/main/scripts/check_dft.sh) reproduces all of them: run `bash scripts/check_dft.sh` in the container from the root of the repository.
 :::
 
 For the exercises, clone the course repository into your designs folder once, if you have not done so yet:
@@ -18,7 +18,7 @@ cd /foss/designs
 git clone https://github.com/iic-jku/vlsi-design.git
 ```
 
-In every new terminal, define the paths of the typical-corner library, of the ABC constraint file of @sec-synthesis-lib-yosys, and of the Verilog models of the cells, and set two variables for the tool Fault of @sec-dft-atpg:
+In every new terminal, define the paths of the typical-corner library, of the ABC constraint file of @sec-synthesis-lib-yosys, and of the Verilog models of the cells:
 
 ```bash
 LIB=$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib
@@ -26,10 +26,7 @@ LIB=$LIB/sg13cmos5l_stdcell_typ_1p20V_25C.lib.gz
 CONSTR=/foss/designs/vlsi-design/content/synthesis_lib/code
 CONSTR=$CONSTR/synth/abc.constr
 CELLS=$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog
-export SWIFT_DETERMINISTIC_HASHING=1 FAULT_THREADS=4
 ```
-
-Fault is written in Swift, whose hash tables take a new random seed in every run, so its compaction keeps a different set of vectors from run to run. The first variable fixes the seed, so that your results match those of the book. The second limits Fault to four threads. Fault 0.9.4 still stops now and then with `Illegal instruction`, a race between its threads that hits more often the busier the machine is: on an idle machine, none of 20 runs with four threads crashed, on a machine loaded three times over, 18 of 20 did. Run the command again, the vectors do not change.
 
 ## Learning Objectives {#sec-dft-objectives}
 
@@ -39,7 +36,7 @@ After this chapter, you will be able to:
 - model defects as stuck-at, transition, bridging, and transistor faults, collapse equivalent faults, and explain IDDQ testing
 - find a test for a fault by hand with the D-algorithm and with a SAT solver, and recognize untestable faults
 - explain how scan makes a sequential circuit testable, insert scan chains with OpenROAD with and without a placement, and compute the test time
-- generate test vectors with Fault and apply them through a scan chain in simulation
+- apply scan patterns through a scan chain in simulation and check which defects they detect
 - apply the design rules for testability to clocks, clock gates, resets, clock domains, and the scan chain itself
 - name the tests beyond scan: at-speed test, built-in self-test, and boundary scan
 
@@ -65,7 +62,7 @@ With 80 % yield and 99 % coverage, 0.22 % of the shipped dies are defective, 222
 
 A test cannot target physical defects directly: their number is endless, and their effect depends on the layout. Instead, it targets **faults**, models of defects on the netlist that a tool can list and simulate [@Bushnell_Agrawal]. The terms form a chain. A **defect** is the physical flaw, e.g., a short between two wires. A **fault** models it on the netlist, e.g., as a net stuck at 0. For some inputs, the fault causes an **error**, a wrong value at an output, and an error that reaches the application becomes a **failure** of the system. The test looks for errors at the outputs of the die, long before any failure.
 
-The **stuck-at fault** model assumes that a net or a pin of a cell is fixed at 0 (stuck-at-0, s-a-0) or at 1 (stuck-at-1, s-a-1), while all cells keep their functions. The **single** stuck-at model assumes one fault at a time, so $n$ fault sites give $2n$ faults, whereas multiple faults would give $3^n - 1$ combinations. The model is simple, yet a test that detects all single stuck-at faults also detects many other defects, because a short or an open usually forces some net to a wrong value for some input. The tool Fault of @sec-dft-atpg counts every pin of every cell and every port bit, except the clock and the reset input, as a fault site.
+The **stuck-at fault** model assumes that a net or a pin of a cell is fixed at 0 (stuck-at-0, s-a-0) or at 1 (stuck-at-1, s-a-1), while all cells keep their functions. The **single** stuck-at model assumes one fault at a time, so $n$ fault sites give $2n$ faults, whereas multiple faults would give $3^n - 1$ combinations. The model is simple, yet a test that detects all single stuck-at faults also detects many other defects, because a short or an open usually forces some net to a wrong value for some input.
 
 Many faults are **equivalent**, i.e., exactly the same tests detect them. A stuck-at-1 at an input of an OR gate forces its output to 1, just like a stuck-at-1 at the output. Tools merge equivalent faults, which shortens the list (**fault collapsing**). A net that drives several cell inputs has fault sites on its **stem**, the net as a whole, and on each **branch** to one of the inputs, because a defect can cut off a single branch. For a netlist of AND, OR, NAND, NOR, and NOT gates, merging the faults that are equivalent within each gate leaves
 
@@ -166,7 +163,7 @@ Modern tools often hand this search to a SAT solver, the same kind of solver as 
 
 Applying all input vectors would detect every detectable fault, but as in @sec-verification-exhaustive, their number explodes. The combinational 32-bit barrel shifter of @sec-verification has 39 input bits, i.e., $2^{39} \approx 5.5 \cdot 10^{11}$ vectors, which take 1.5 hours per die at 100 MHz. Fortunately, most faults are easy to detect, and a few random vectors find them. **Fault simulation** determines which faults a vector detects: it simulates the netlist with each fault injected and compares the outputs with those of the good netlist. ATPG tools therefore start with random vectors, drop the faults these detect, and search deterministically only for the rest. Some faults resist random vectors. The output of a 16-bit comparator with a constant is 1 for one of $2^{16}$ input values, so 1000 random vectors detect its stuck-at-0 with a probability of only 1.5 %, and a probability of 99 % would take $3.0 \cdot 10^5$ vectors. The deterministic search finds the single test at once. Finally, **compaction** removes vectors whose faults other vectors detect as well.
 
-The IIC-OSIC-TOOLS image contains **Fault** [@Fault] 0.9.4, an open-source DFT tool chain. `fault atpg` generates random vectors in batches, `-v` vectors at first and `-r` more in each further batch, simulates all faults with Icarus Verilog, and continues until it reaches the coverage that `-m` demands or the number of vectors that `--ceiling` allows. Then it compacts the vectors. It injects each fault with a `force` on a cell pin. Fault can also call deterministic ATPG programs, but none of them is available in the image, so here it relies on random vectors, and `sat_test.tcl` handles single faults.
+This chapter uses no ATPG tool. The one in the IIC-OSIC-TOOLS images up to `2026.12` is no longer developed and leaves the image, and its successor Difetto is not in the image yet (@sec-dft-beyond). Instead, `sat_test.tcl` finds the tests of single faults, and the scan test of @sec-dft-scan applies random patterns.
 
 ::: {.callout-tip title="Exercise: Find the Test"}
 All commands start in the folder `content/dft/code/atpg`, which holds the gate-level netlist `cons.v` of SG13CMOS5L cells.
@@ -180,17 +177,7 @@ All commands start in the folder `content/dft/code/atpg`, which holds the gate-l
    ```
 
    Which pins does a stuck-at fault on the input `b_i` need? Is a stuck-at-0 at the pin `A` of `u_bc` alone testable?
-4. Let Fault generate a test set:
-
-   ```bash
-   fault atpg cons.v -c $CELLS/sg13cmos5l_stdcell.v \
-     -I $CELLS/sg13cmos5l_udp.v --clock clk_i --reset rst_ni \
-     --activeLow -v 8 -m 100 --ceiling 32 -o cons.tv.json \
-     --output-coverage-metadata cons.cov.yml
-   ```
-
-   How many fault sites and faults does Fault find, and which coverage does it reach? Which faults stay undetected (the list `sa0Uncovered` in `cons.cov.yml`, the list `sa1Uncovered` of Fault 0.9.4 repeats it by mistake)? How many vectors remain after the compaction, which ones are they (`cons.tv.json`), and could fewer vectors detect the same faults? Does Fault agree with step 3 on the pin `A` of `u_bc`?
-5. Count the fault sites of `cons.v` with a site on each net and on each branch of a net with several loads, and ignore the unused `clk_i` and `rst_ni`. How many stuck-at faults are there, and how many does the collapsing rule of @sec-dft-faults leave? `python3 collapse.py cons.v` simulates every fault for all 8 inputs and groups the faults that give the same outputs. How many groups does it find, and why does it find fewer than the rule?
+4. Count the fault sites of `cons.v` with a site on each net and on each branch of a net with several loads. How many stuck-at faults are there, and how many does the collapsing rule of @sec-dft-faults leave? `python3 collapse.py cons.v` simulates every fault for all 8 inputs and groups the faults that give the same outputs. How many groups does it find, and why does it find fewer than the rule?
 :::
 
 Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.
@@ -206,8 +193,7 @@ Before continuing, please finish the previous exercise. Once you are done, compa
    - `bc` stuck-at-1: `bc` = $\bar{D}$ needs `bc` = 0 in the good circuit. The D-frontier holds `u_or`, and `ab` = `anc` = 0 propagate $\bar{D}$ to $y$. Each of the three AND gates now needs a 0 at its output that two inputs could give, so all three sit in the J-frontier, and one decision, e.g., $a = 0$ and $c = 0$, justifies all of them. Any input with $y$ = 0 in the good circuit is a test: (0, 0, 0), (0, 1, 0), (1, 0, 0), or (1, 0, 1).
    - `bc` stuck-at-0: excite with $b = c = 1$, so `bc` = $D$. The D-frontier holds only `u_or`, which needs `ab` = 0 and `anc` = 0. With $b = 1$, `ab` = 0 implies $a = 0$, and with $c = 1$, `anc` = 0 implies `a_n` = 0, i.e., $a = 1$. The implications conflict, and no step had another choice, so no test exists: the fault is untestable, because `bc` is redundant.
 3. The solver confirms all four: it prints (1, 1, 0) for `PINS=u_or/A SA=0`, (1, 0, 1) for `PINS=u_anc/A SA=1`, (0, 0, 0) for `PINS=u_or/C SA=1`, and "NO TEST EXISTS" for `PINS=u_or/C SA=0`. A fault on `b_i` acts on both cells it drives, so it needs `PINS="u_ab/B u_bc/A"`. The solver finds (1, 1, 1) for stuck-at-0 and (1, 0, 0) for stuck-at-1. A stuck-at-0 at the pin `A` of `u_bc` alone forces `bc` to 0, like `bc` stuck-at-0, and is untestable as well.
-4. Fault finds 19 fault sites, the 15 cell pins and the 4 ports `a_i`, `b_i`, `c_i`, and `y_o` (it leaves out `clk_i` and `rst_ni`), i.e., 38 faults, and reaches 94.74 %, 36 of 38. The two undetected faults, the stuck-at-0 at `u_bc.X` and at `u_or.C`, are both the untestable stuck-at-0 on the net `bc`. The compaction keeps 4 vectors: (0, 0, 1), (1, 0, 1), (0, 1, 0), and (1, 1, 0). Fewer cannot detect the same faults: `ab` stuck-at-0 has the single test (1, 1, 0), because in (1, 1, 1) `bc` = 1 hides the fault. `anc` stuck-at-0 has the single test (0, 0, 1), and `a_n` stuck-at-1 the single test (1, 0, 1). The input `c_i` stuck-at-1 needs $a = c = 0$, which none of these three vectors has. Fault reports the stuck-at-0 at the pin `A` of `u_bc` as detected, which step 3 proved untestable. Fault forces the pin, and Icarus merges the input pin of a cell with the net it connects to when the net has one bit. The force thus acts on the whole net `b_i`, its stem, instead of its branch to `u_bc` alone, so the fault that Fault simulates is `b_i` stuck-at-0, which (1, 1, 0) detects. Commercial ATPG tools list the stem and every branch of a net as separate faults.
-5. The 8 nets `a_i`, `b_i`, `c_i`, `a_n`, `ab`, `anc`, `bc`, and `y_o` and the two branches of each input give 14 sites and 28 faults. With $P_O = 1$, $F_O = 3$, $G_I = 1 + 3 \cdot 2 + 3 = 10$, and $N_I = 1$, the rule leaves $2 \cdot (1 + 3) + 10 - 1 = 17$ faults. `collapse.py` finds 13 groups, one of them the untestable `bc`, `u_bc.A`, and `u_bc.B` stuck-at-0. The rule merges only faults that are equivalent within one gate. The four extra merges all involve `u_bc`, the gate of the redundant product, whose faults the rest of the function absorbs. `u_bc.A` stuck-at-1 makes `bc` = $c$, so $y = ab + c$, the same function as with `a_n` stuck-at-1. `b_i` stuck-at-1 gives $y = a + c$, whether or not its branch into `u_bc` sees the fault, so it equals `u_ab.B` stuck-at-1. Fault counts differently: it lists every cell pin and port bit, so a net with one load has two sites, its driver pin and its load pin, which are equivalent.
+4. The 8 nets `a_i`, `b_i`, `c_i`, `a_n`, `ab`, `anc`, `bc`, and `y_o` and the two branches of each input give 14 sites and 28 faults. With $P_O = 1$, $F_O = 3$, $G_I = 1 + 3 \cdot 2 + 3 = 10$, and $N_I = 1$, the rule leaves $2 \cdot (1 + 3) + 10 - 1 = 17$ faults. `collapse.py` finds 13 groups, one of them the untestable `bc`, `u_bc.A`, and `u_bc.B` stuck-at-0. The rule merges only faults that are equivalent within one gate. The four extra merges all involve `u_bc`, the gate of the redundant product, whose faults the rest of the function absorbs. `u_bc.A` stuck-at-1 makes `bc` = $c$, so $y = ab + c$, the same function as with `a_n` stuck-at-1. `b_i` stuck-at-1 gives $y = a + c$, whether or not its branch into `u_bc` sees the fault, so it equals `u_ab.B` stuck-at-1.
 :::
 
 ## Scan Design {#sec-dft-scan}
@@ -236,7 +222,7 @@ In the open-source flow, OpenROAD [@OpenROAD] inserts the chains. `scan_replace`
 {{< include /content/dft/code/scan/dft.tcl >}}
 ```
 
-LibreLane, the flow of @sec-digital-flow, has no step for scan insertion. For the test generation, `fault cut` turns each flip-flop into an input and an output, and `fault atpg` generates vectors for the result. The file `scl.yml` tells Fault which cells are flip-flops. The following commands synthesize the barrel shifter between two registers of @sec-sequential-opensta with 8 bits instead of 32, cut its flip-flops open, and generate vectors:
+LibreLane, the flow of @sec-digital-flow, has no step for scan insertion. The following commands synthesize the barrel shifter between two registers of @sec-sequential-opensta with 8 bits instead of 32, for the scan insertion of the next exercise:
 
 ```bash
 cd /foss/designs/vlsi-design/content/dft/code/scan
@@ -246,28 +232,16 @@ yosys -p "read_verilog -sv \
   chparam -set WIDTH 8 bs_reg; synth -top bs_reg; flatten; \
   dfflibmap -liberty $LIB; abc -constr $CONSTR -liberty $LIB; \
   opt_clean; stat -liberty $LIB; write_verilog -noattr bs_reg.nl.v"
-fault cut bs_reg.nl.v --sclConfig scl.yml --clock clk_i \
-  --reset rst_ni --activeLow -o bs_reg.cut.v
-fault atpg bs_reg.cut.v -c $CELLS/sg13cmos5l_stdcell.v \
-  -I $CELLS/sg13cmos5l_udp.v --clock clk_i --reset rst_ni \
-  --activeLow -v 100 -r 100 -m 100 --ceiling 1000 \
-  -o bs_reg.tv.json
 ```
-
-Fault holds the reset inactive and finds 580 fault sites, i.e., 1160 faults. @fig-dft-coverage shows how the coverage grows with the number of random vectors: 97.84 % after 100 vectors and 99.66 % from 350 on. The four faults that remain are not missed by chance: `sat_test.tcl` proves each of them untestable, because ABC left redundant logic in the netlist. In the fault model of Fault, the test coverage is therefore 100 %. After 1000 vectors, Fault stops at its ceiling and compacts the set to 32 vectors that detect the same 1156 faults.
-
-{{< include /content/dft/_fig_coverage.qmd >}}
-
-Coverage numbers depend on the fault model. Fault injects a fault with a `force` on a cell pin. Icarus merges the input pin of a cell with the net it connects to when the net has one bit, so the force acts on the whole net, its stem. A force on a pin at one bit of a vector acts on that pin alone, the branch of the net to this cell. In this netlist, 300 of the 379 inputs of the logic cells sit on nets of one bit, so Fault mostly simulates faults on whole nets, where commercial ATPG tools list the stem and every branch as separate faults. In a fault simulation with a wire of its own for every cell input, the 32 vectors miss 59 of the 1034 faults at the pins of the 138 logic cells. The SAT solver proves 12 of them untestable, and the other 47 would need more vectors, so the test coverage at the cell pins is 95.4 %.
 
 The scan flip-flop also costs speed. On the worst path of the 8-bit `bs_reg` between two registers, its setup time is 0.204 ns instead of 0.125 ns for `dfrbpq_1`, and its clock-to-output delay 0.344 ns instead of 0.309 ns. The gates on the path take 0.019 ns longer, mainly because the last of them drives the larger input `D` of the scan flip-flop. The minimum period rises from 1.30 to 1.43 ns.
 
-@fig-dft-flow summarizes the steps from the synthesized netlist to the patterns for the tester, with the tools of this chapter. The conversion into scan patterns and their simulation follow in the next exercise, the equivalence check after it.
+@fig-dft-flow summarizes the steps from the synthesized netlist to the scan test in simulation, with the tools of this chapter. The simulation follows in the next exercise, the equivalence check after it.
 
 {{< include /content/dft/_fig_flow.qmd >}}
 
 ::: {.callout-tip title="Exercise: Insert a Scan Chain"}
-All commands start in the folder `content/dft/code/scan` and use `bs_reg.nl.v` and `bs_reg.tv.json` from the commands above.
+All commands start in the folder `content/dft/code/scan` and use `bs_reg.nl.v` from the commands above.
 
 1. Sketch the registers of the 8-bit `bs_reg` with their widths and draw a scan chain through all of their flip-flops. How long is the chain?
 2. Insert the chain with `TOP=bs_reg openroad -no_init -exit dft.tcl`. In which order does OpenROAD chain the registers, and which flip-flop drives `scan_out_0`? Compare the area of `bs_reg.nl.v` and `bs_reg_scan.nl.v`:
@@ -278,18 +252,17 @@ All commands start in the folder `content/dft/code/scan` and use `bs_reg.nl.v` a
    ```
 
    How much area does the scan insertion add in total and in percent, and which cells changed?
-3. Convert the vectors of Fault into scan patterns and run the scan test of `tb/tb_scan.sv`:
+3. Run the scan test of `tb/tb_scan.sv` with 32 random patterns:
 
    ```bash
-   python3 scan_patterns.py bs_reg_scan.nl.v bs_reg.tv.json > bs_reg.pat
-   iverilog -g2012 -gno-specify -DPATTERNS=\"bs_reg.pat\" -o scan.vvp \
+   iverilog -g2012 -gno-specify -o scan.vvp \
      $CELLS/sg13cmos5l_udp.v $CELLS/sg13cmos5l_stdcell.v \
      bs_reg_scan.nl.v tb/tb_scan.sv
    vvp -n scan.vvp
    ```
 
    What do the chain test and the scan test report? Where do the expected responses come from?
-4. Inject a defect: compile again with `-DFAULT=_007_ -DSA=0` added, then with `-DFAULT=_008_ -DSA=1`. Which defect does the scan test detect, and why not the other one? Repeat both with random patterns, i.e., without `-DPATTERNS=...`. What changes, and why?
+4. Inject a defect: compile again with `-DFAULT=_007_ -DSA=0` added, then with `-DFAULT=_007_ -DSA=1`. Does the scan test detect them? Look up the cells around `_007_` in `bs_reg_scan.nl.v`: which values must a pattern set to excite each fault and to pass it through the next gate? Then add `-DNPAT=64` and keep doubling the number of random patterns: from how many patterns on does the scan test detect each defect?
 5. The tester shifts at 10 MHz. How long does the scan test of the 32 patterns take with one chain? Build three chains of at most 7 flip-flops instead with `MAX_LENGTH=7 TOP=bs_reg openroad -no_init -exit dft.tcl` (it overwrites `bs_reg_scan.nl.v`). How long does the test take then?
 :::
 
@@ -301,10 +274,12 @@ Before continuing, please finish the previous exercise. Once you are done, compa
 {{< include /content/dft/_fig_bs_scan.qmd >}}
 
 2. Without a placement, OpenROAD has no wire lengths to minimize, and here it chains the flip-flops in descending order of their instance names, from `_288_` at `scan_in_0` to `_268_` at `scan_out_0`: `mode_q`, `shamt_q`, `out_q`, and `data_q`, each from its highest bit to its lowest. `scan_out_0` is connected directly to `data_q[0]`, the output of `_268_`, and each `SCD` to the output of the previous flip-flop, without any additional cell. The area grows from 2543.45 to 2848.27 µm², by 304.82 µm² or 12.0 %, and only the flip-flops changed: each of the 21 became an `sdfrbpq_1`, 14.52 µm² larger than `dfrbpq_1`.
-3. `scan_patterns.py` follows the chain from `scan_in_0` and reports its 21 flip-flops. The chain test reports 0 of 21 bits wrong, and the scan test 32 patterns with 0 bits that differ. The expected responses come from the second instance `gold` of the same netlist, which is fault-free and receives the same patterns, just as a test program takes its expected values from a simulation of the fault-free netlist. The file of Fault also holds the fault-free response of each vector (`goldenOutput`), but the testbench does not use it.
-4. With `_007_` stuck-at-0, one bit differs, so the scan test detects it. `_008_` stuck-at-1 stays undetected: `_008_` is the output of `_253_` and drives only the input `A2` of `_254_`, and its stuck-at-1 is one of the four untestable faults, together with both faults at the input `B` of `_253_` and the stuck-at-1 at `A2` of `_254_`. With 32 random patterns, `_007_` stuck-at-0 stays undetected too, and no bit differs: none of the random patterns excites the fault and propagates it to a flip-flop. Fault selected its 32 vectors from 1000 random ones, so that together they detect every fault that it could detect.
+3. The chain test reports 0 of 21 bits wrong, and the scan test 32 patterns with 0 bits that differ. The expected responses come from the second instance `gold` of the same netlist, which is fault-free and receives the same patterns, just as a test program takes its expected values from a simulation of the fault-free netlist.
+4. With 32 random patterns, no bit differs for either defect. `_007_` is the output of `_252_`, a NAND gate of `_064_` and `data_q[5]`, and drives only the input `A1` of `_254_`, an `a21oi_1` with the output $\overline{A_1 A_2 + B_1}$. Its input `A2` is `_008_`, the output of `_253_`, a NAND gate of the inverted `_064_` and `data_q[6]`. `_254_` passes a difference at `A1` on to `_009_` only with `A2` = 1 and `B1` = 0. The stuck-at-1 needs `_007_` = 0, i.e., `_064_` = 1 and `data_q[5]` = 1, which also gives `_008_` = 1: two of the eight values of `_064_`, `data_q[5]`, and `data_q[6]`. The stuck-at-0 needs `_007_` = 1 and `_008_` = 1, which four of the eight values give. Both also need `B1` = 0 and gates after `_254_` that carry the difference on to a flip-flop, and none of the 32 patterns provides all of this. The scan test detects the stuck-at-0 from 64 patterns on, with 4 bits that differ, and the stuck-at-1 from 128 on, with 1 bit. Every pattern costs test time, so ATPG tools add a deterministic test for such a fault instead of more random patterns (@sec-dft-sat).
 5. One chain: $(32 + 1) \cdot 21 + 32 = 725$ cycles, i.e., 72.5 µs at 10 MHz. Three chains of 7 flip-flops: $(32 + 1) \cdot 7 + 32 = 263$ cycles, i.e., 26.3 µs.
 :::
+
+Most faults are easier to detect than these two, but random patterns leave many behind. A fault simulation of all 1034 stuck-at faults at the pins of the 138 logic cells, each forced on its pin alone and run through the scan test of the exercise, shows that the 32 random patterns detect 801 of them, a fault coverage of 77.5 %. On a copy of the netlist whose flip-flops are cut into inputs and outputs, `sat_test.tcl` proves 12 of the 233 missed faults untestable, because ABC left redundant logic in the netlist, so the test coverage is 78.4 %. An ATPG tool would search tests for the other 221 faults deterministically.
 
 Scan insertion changes the netlist, so the equivalence check of @sec-synthesis-lib-lec runs after it. With the scan inputs tied to 0, the scanned netlist must compute exactly what the netlist before scan insertion computed. The script `scan_eq.tcl` checks this with the Yosys commands `equiv_make`, `equiv_simple`, and `equiv_induct`. They match the nets of both netlists by name, among them the outputs of all flip-flops, and prove each matched pair, a **point** of the check, equal. After the exercise, `bs_reg_scan.nl.v` holds the netlist with three chains, and `TOP=bs_reg yosys -q -c scan_eq.tcl` in the folder `scan` proves all 163 points of `bs_reg` equal, as it does for the netlist with one chain. With the scan inputs tied to 1 (`TIE=1`), the check fails: 32 points of the netlist with three chains and 38 of the one with one chain cannot be proven equal.
 
@@ -391,12 +366,12 @@ Scan with stuck-at patterns is the backbone of the test of digital logic, but a 
 
 - **At-speed test.** Stuck-at patterns can be shifted and captured slowly. A transition fault needs a launch and a capture exactly one functional clock period apart. In **launch on capture** (LOC), two capture pulses at the functional frequency follow the shift: the first launches the transition, the second captures it. In **launch on shift** (LOS), the last shift edge launches the transition, so `scan_enable` must fall within one functional period before the capture edge. The fast pulses come from the on-chip PLL, through a clock controller that the tester triggers.
 - **Built-in self-test** (BIST). A linear feedback shift register (LFSR) on the chip generates pseudo-random patterns, and a multiple-input signature register (MISR) compacts the responses into a signature, which is compared with the signature of the fault-free design at the end. The tester only starts the test and reads the result, which also works in the field, e.g., at every start of a car. A wrong response gives the fault-free signature, which is called **aliasing**, with a probability of only about $2^{-n}$ for an $n$-bit MISR. Memories get a **memory BIST**: a controller writes and reads march patterns, sequences of writes and reads that walk up and down the addresses, and finds cells that are stuck, that disturb their neighbors, or that lose their data. The SRAM macros of SG13CMOS5L (@sec-modeling-memory) need such a controller, and a bypass, so that scan can test the logic around them.
-- **Boundary scan** (JTAG). The standard IEEE 1149.1 puts a scan cell at every pin of a chip and connects them into a chain, which the **test access port** (TAP) with the pins `TCK`, `TMS`, `TDI`, `TDO`, and optionally `TRST` controls. On a board, it tests the solder joints and the wires between the chips without probing them. The same port gives access to internal scan chains and to debug logic, e.g., of a processor. `fault tap` adds a TAP controller to a netlist with a scan chain.
+- **Boundary scan** (JTAG). The standard IEEE 1149.1 puts a scan cell at every pin of a chip and connects them into a chain, which the **test access port** (TAP) with the pins `TCK`, `TMS`, `TDI`, `TDO`, and optionally `TRST` controls. On a board, it tests the solder joints and the wires between the chips without probing them. The same port gives access to internal scan chains and to debug logic, e.g., of a processor.
 - **Parametric tests and binning.** Besides the logic, the test measures the quiescent current, the input thresholds and output drivers of the pads, and the maximum clock frequency, by which parts can be sorted into speed grades.
 - **Diagnosis.** When a die fails, its failing patterns and bits point to the faults that explain them, and the analysis of many failing dies shows the fab where its process creates defects.
 
 ::: {.callout-note title="Difetto"}
-[Difetto](https://github.com/donn/difetto), a complete rewrite of Fault, adds scan insertion and test generation to LibreLane as a plugin. It is still at an early stage, it is not in the IIC-OSIC-TOOLS image, and it has no scan cell mapping for SG13CMOS5L yet, so this course stays with OpenROAD and Fault. We may use it in the next edition of this course.
+[Difetto](https://github.com/donn/difetto) adds scan insertion and test generation to LibreLane as a plugin. It is still at an early stage, it is not in the IIC-OSIC-TOOLS image, and it has no scan cell mapping for SG13CMOS5L yet, so this chapter inserts the chains with OpenROAD and applies random patterns. Once Difetto is in the image and supports SG13CMOS5L, this chapter will generate its tests with it.
 :::
 
 ## Summary {#sec-dft-summary}
@@ -404,7 +379,7 @@ Scan with stuck-at patterns is the backbone of the test of digital logic, but a 
 - Every manufactured die is tested, on the wafer and after packaging. Random defects cause the catastrophic, process variations the parametric yield loss, and a burn-in removes weak parts before they fail early in the field. The defect level $1 - Y^{1-T}$ of the shipped parts depends on the yield and the fault coverage: 99 % coverage at 80 % yield leaves one defective part in 449.
 - The single stuck-at fault model fixes one net, branch, or pin at 0 or 1, and fault collapsing merges equivalent faults. Transition, path delay, bridging, stuck-open, and stuck-on faults and IDDQ testing cover other defects. A transition test detects an extra delay only if it exceeds the slack of the tested path. A stuck-on transistor can hide from every static logic test and show only in IDDQ. Untestable faults sit in redundant logic. The test coverage leaves them out.
 - A test excites a fault, propagates the difference, $D$ or $\bar{D}$, to an output, and justifies the required values from the inputs. The D-algorithm and PODEM search these values and go back on a conflict. ATPG tools start with random vectors and fault simulation and solve the rest with a deterministic search, today often with a SAT solver on a miter of the good and the faulty netlist.
-- Scan replaces every flip-flop by a scan flip-flop and connects them into chains. Shift, capture, and shift turn the test of a sequential circuit into a combinational one. A test of $N$ patterns over chains of $L$ flip-flops takes $(N + 1) L + N$ cycles. In the 8-bit `bs_reg`, scan insertion adds 12 % area. The 32 vectors of Fault detect every fault that its model can detect, but only 95.4 % of the detectable faults at the cell pins: coverage depends on the fault model. Stitched after the placement, the chain of the 32-bit `bs_reg` gets 70 % shorter.
+- Scan replaces every flip-flop by a scan flip-flop and connects them into chains. Shift, capture, and shift turn the test of a sequential circuit into a combinational one. A test of $N$ patterns over chains of $L$ flip-flops takes $(N + 1) L + N$ cycles. In the 8-bit `bs_reg`, scan insertion adds 12 % area, and 32 random patterns reach a test coverage of only 78.4 % at the cell pins, so ATPG adds deterministic tests for the rest. Stitched after the placement, the chain of the 32-bit `bs_reg` gets 70 % shorter.
 - Scan needs clocks and resets from pins, clock gates with a connected test enable, no latches, loops, or unknown values, one chain per clock domain, and hold-safe scan paths. A reset synchronizer needs a test-mode bypass, or the chain breaks while it shifts.
 - At-speed test, BIST for logic and memories, and boundary scan complete the test of a chip.
 
