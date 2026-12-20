@@ -262,7 +262,7 @@ All commands start in the folder `content/dft/code/scan` and use `bs_reg.nl.v` f
    ```
 
    What do the chain test and the scan test report? Where do the expected responses come from?
-4. Inject a defect: compile again with `-DFAULT=_007_ -DSA=0` added, then with `-DFAULT=_007_ -DSA=1`. Does the scan test detect them? Look up the cells around `_007_` in `bs_reg_scan.nl.v`: which values must a pattern set to excite each fault and to pass it through the next gate? Then add `-DNPAT=64`, `-DNPAT=128`, and so on for more random patterns: from how many patterns on does the scan test detect each defect?
+4. Inject a defect: compile again with `-DFAULT=_007_ -DSA=0` added, then with `-DFAULT=_007_ -DSA=1`. Does the scan test detect them? Look up the cells around `_007_` in `bs_reg_scan.nl.v`: which values must a pattern set to excite each fault and to pass it through the next gate? Then add `-DNPAT=64` and keep doubling the number of random patterns: from how many patterns on does the scan test detect each defect?
 5. The tester shifts at 10 MHz. How long does the scan test of the 32 patterns take with one chain? Build three chains of at most 7 flip-flops instead with `MAX_LENGTH=7 TOP=bs_reg openroad -no_init -exit dft.tcl` (it overwrites `bs_reg_scan.nl.v`). How long does the test take then?
 :::
 
