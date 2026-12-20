@@ -211,6 +211,9 @@ print([v for v in itertools.product((0, 1), repeat=4) if y(*v, 0) != y(*v, 1)])"
 
 echo "== Exercise: Find the Test"
 cd "$A"
+must "sat_test.tcl stops on a pin the cell does not have and on an empty PINS" \
+  "$(TOP=cons PINS=u_or/NOPE SA=0 yosys -q -c "$A/sat_test.tcl" 2>&1 | grep -c 'selection is empty') $(TOP=cons PINS= SA=0 yosys -q -c "$A/sat_test.tcl" 2>&1 | grep -c 'PINS lists no pin')" \
+  "1 1"
 check "SAT: ab s-a-0, a_n s-a-1, bc s-a-1, bc s-a-0" \
   "$(satest cons.v cons u_or/A 0) $(satest cons.v cons u_anc/A 1) $(satest cons.v cons u_or/C 1) $(satest cons.v cons u_or/C 0)" \
   "(1, 1, 0) (1, 0, 1) (0, 0, 0) none"

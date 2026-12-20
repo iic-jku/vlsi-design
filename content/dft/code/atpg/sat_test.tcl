@@ -21,11 +21,15 @@ read_liberty -ignore_miss_func $lib
 read_verilog $netlist
 hierarchy -check -top $top
 
-# The faulty copy: each listed pin is tied to the stuck-at value
+# The faulty copy: each listed pin is tied to the stuck-at value. A
+# wrong pin name or an empty PINS would leave the copy unchanged and
+# report "untestable", so both stop the script.
+if {[llength $::env(PINS)] == 0} { error "PINS lists no pin" }
 copy $top faulty
 yosys cd faulty
 foreach p $::env(PINS) {
   lassign [split $p /] cell pin
+  select -assert-any c:$cell %x:+\[$pin\] c:$cell %d
   connect -port $cell $pin 1'b$::env(SA)
 }
 yosys cd ..
