@@ -643,4 +643,17 @@ check "Icarus Verilog warns that it runs no timing check" "$(grep -c 'warning: T
 check "setup violated by 0.9 ns, Icarus Verilog" "$(vvp -n chk.vvp | grep -v finish | tr '\n' ' ')" "q=1 "
 cd "$W"
 
+echo "== Choosing a simulator: four values in Verilator"
+# Fails in book mode once a Verilator release supports --fourstate, so the note box gets revised
+XPROP=$REPO/content/modeling/code/xprop/testbenches/verilog/xprop_tb.sv
+verilator --binary --timing --fourstate --Mdir obj_4s "$XPROP" > v4s.log 2>&1
+check "--fourstate, Verilator build stops, exit status not 0" "$([ $? -ne 0 ] && echo yes)" "yes"
+check "--fourstate, the warning" "$(grep -o '%Warning-FUTURE: .*' v4s.log)" \
+  "%Warning-FUTURE: --fourstate is not supported as is under development"
+verilator --binary --timing --fourstate -Wno-FUTURE --Mdir obj_4s "$XPROP" > v4s.log 2>&1
+check "--fourstate -Wno-FUTURE, Verilator build" "$?" "0"
+check "--fourstate -Wno-FUTURE, xprop_tb without x, as in the modeling table" \
+  "$(obj_4s/Vxprop_tb | grep sel | tr '\n' ' ')" \
+  "sel=x a=0 b=1: if=0 case=0 ?:=0 and=0 sel=x a=1 b=1: if=1 case=1 ?:=1 and=0 "
+
 finish

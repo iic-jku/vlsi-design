@@ -565,6 +565,10 @@ Three lessons follow from the table:
 
 Every gate-level simulation of this course runs in Icarus Verilog, and Verilator cannot take over. Verilator ignores the timing of the cell models: it reports `SPECIFYIGN` for the `specify` blocks and for `$sdf_annotate`, and by default, this warning stops the build. With `-Wno-SPECIFYIGN`, the netlist of the FIFO builds, but even without any delays, the testbench stops in cycle 2 with wrong flags. The model of the flip-flop `dfrbpq_1` takes its reset through an internal net `delayed_RESET_B`, which only its `$recrem` check drives. Verilator connects the delayed nets of `$setuphold`, but not this one, so the net stays 0, and all flip-flops of the netlist stay in reset. Icarus Verilog runs neither check, but it copies `RESET_B` to this net, and with `-gspecify`, its warning says so: "Delayed reference and data signals become copies of the original reference and data signals." And even with a model that works, Verilator would hide the unknown values of @sec-modeling-x, a main reason to simulate the netlist.
 
+::: {.callout-note title="Four Values in Verilator"}
+Antmicro has [started to add the values `x` and `z` to Verilator](https://antmicro.com/blog/2026/04/initial-support-for-four-state-logic-in-verilator). The work is still under way in December 2026, and the [tracking issue](https://github.com/verilator/verilator/issues/7895) lists the parts that are missing. Verilator 5.052 in image `2026.10` already knows the option `--fourstate`, but it stops the build with `%Warning-FUTURE: --fourstate is not supported as is under development`. With `-Wno-FUTURE`, it builds the testbench `xprop_tb.sv` of @sec-modeling-x, and the results stay those of @tbl-modeling-xprop, without any `x`. Once the work is done, Verilator can also take over the row "Unknown values in the RTL" of @tbl-verification-simulators. The netlist stays with Icarus Verilog, since Verilator ignores the timing checks and delays of the cell models.
+:::
+
 @tbl-verification-simulators collects the choice.
 
 | Task | Simulator | Why |
