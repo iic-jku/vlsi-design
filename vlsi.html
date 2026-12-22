@@ -2,12 +2,12 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en-US" xml:lang="en-US"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Simon Dorrer">
-<meta name="dcterms.date" content="2026-12-20">
+<meta name="dcterms.date" content="2026-12-22">
 
 <title>VLSI Design</title>
 <style>
@@ -100,9 +100,9 @@ div.csl-indent {
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="site_libs/bootstrap/bootstrap-a0550c5be170061d0e16de5545868e32.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
@@ -693,7 +693,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 20, 2026</p>
+      <p class="date">December 22, 2026</p>
     </div>
   </div>
   
@@ -3934,6 +3934,7 @@ Table&nbsp;14: The Moore and the Mealy controller for the input sequence of step
 </div>
 <div class="callout-body-container callout-body">
 <p>The default SystemVerilog front end of Yosys, which LibreLane uses unless <code>USE_SLANG: True</code> is set in its configuration, supports only part of the language. In Yosys 0.70, it fails on three constructs that Verilator and Icarus Verilog accept: <code>import alu_pkg::*</code> (the counterpart of <code>use work.alu_pkg.all</code>), <code>return</code> statements in functions, and unpacked arrays as ports. An <code>import</code> inside the module or its header gives a syntax error, and one before the <code>module</code> keyword gives a syntax error or an internal error. The code of this chapter therefore uses the scope operator <code>pkg::NAME</code>, assigns a function result to the function name, and uses packed arrays at ports. The slang front end of Yosys (<code>read_slang</code>, enabled in LibreLane with <code>USE_SLANG: True</code>) accepts all of these constructs. For the same reason, the counter of the AMS chip template uses <code>`define</code> macros instead of a package. When you use struct fields inside <code>always_comb</code>, Icarus Verilog prints a “sorry” message that the block becomes sensitive to the whole struct, which does not change the result.</p>
+<p>Before you use a construct, look it up in the <a href="https://chipsalliance.github.io/sv-tests-results/">sv-tests results</a>. For each open-source tool, they show which features of the standard it supports. Each test checks one feature in a few lines, and the tests run with the tool versions that sv-tests pins, which can differ from those in the image. A passed test therefore shows only that a tool handles this small case. Verilator, e.g., passes the test of <code>$isunknown</code>, because the test asks only about parameters, which Verilator evaluates with <code>x</code> and <code>z</code> while it builds the model. For a variable, <code>$isunknown</code> returns 0 in Verilator, even for one that was never assigned, since Verilator simulates only two values (<a href="#sec-sv-types" class="quarto-xref">Section&nbsp;2.5.2</a>).</p>
 </div>
 </div>
 </section>
@@ -8082,6 +8083,19 @@ Table&nbsp;29: Build and run time of <code>fifo_speed_tb.sv</code>. The 1,000,00
 <li><strong>The netlist and its delays cost time.</strong> In Icarus Verilog, the netlist takes about 2.3 times as long as the RTL. <code>-gspecify</code> with the SDF delays multiplies that by about 3, and most of this comes from <code>-gspecify</code> itself: without <code>+SDF=fifo.sdf</code>, i.e., with all delays at 0, the factor is already about 2.5. With cocotb, Python hid this cost (<a href="#sec-verification-gl-sdf" class="quarto-xref">Section&nbsp;4.10.2</a>).</li>
 </ul>
 <p>Every gate-level simulation of this course runs in Icarus Verilog, and Verilator cannot take over. Verilator ignores the timing of the cell models: it reports <code>SPECIFYIGN</code> for the <code>specify</code> blocks and for <code>$sdf_annotate</code>, and by default, this warning stops the build. With <code>-Wno-SPECIFYIGN</code>, the netlist of the FIFO builds, but even without any delays, the testbench stops in cycle 2 with wrong flags. The model of the flip-flop <code>dfrbpq_1</code> takes its reset through an internal net <code>delayed_RESET_B</code>, which only its <code>$recrem</code> check drives. Verilator connects the delayed nets of <code>$setuphold</code>, but not this one, so the net stays 0, and all flip-flops of the netlist stay in reset. Icarus Verilog runs neither check, but it copies <code>RESET_B</code> to this net, and with <code>-gspecify</code>, its warning says so: “Delayed reference and data signals become copies of the original reference and data signals.” And even with a model that works, Verilator would hide the unknown values of <a href="#sec-modeling-x" class="quarto-xref">Section&nbsp;3.3</a>, a main reason to simulate the netlist.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Four Values in Verilator
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Antmicro has <a href="https://antmicro.com/blog/2026/04/initial-support-for-four-state-logic-in-verilator">started to add the values <code>x</code> and <code>z</code> to Verilator</a>. The work is still under way in December 2026, and the <a href="https://github.com/verilator/verilator/issues/7895">tracking issue</a> lists the parts that are missing. Verilator 5.052 in image <code>2026.10</code> already knows the option <code>--fourstate</code>, but it stops the build with <code>%Warning-FUTURE: --fourstate is not supported as is under development</code>. With <code>-Wno-FUTURE</code>, it builds the testbench <code>xprop_tb.sv</code> of <a href="#sec-modeling-x" class="quarto-xref">Section&nbsp;3.3</a>, and the results stay those of <a href="#tbl-modeling-xprop" class="quarto-xref">Table&nbsp;22</a>, without any <code>x</code>. Once the work is done, Verilator can also take over the row “Unknown values in the RTL” of <a href="#tbl-verification-simulators" class="quarto-xref">Table&nbsp;30</a>. The netlist stays with Icarus Verilog, since Verilator ignores the timing checks and delays of the cell models.</p>
+</div>
+</div>
 <p><a href="#tbl-verification-simulators" class="quarto-xref">Table&nbsp;30</a> collects the choice.</p>
 <div id="tbl-verification-simulators" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -8967,7 +8981,7 @@ Figure&nbsp;32: Interactive lookup in the tables <code>cell_rise</code> and <cod
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-51-contents" aria-controls="callout-51" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-52-contents" aria-controls="callout-52" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -8976,7 +8990,7 @@ Figure&nbsp;32: Interactive lookup in the tables <code>cell_rise</code> and <cod
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-51" class="callout-51-contents callout-collapse collapse">
+<div id="callout-52" class="callout-52-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>The area of <code>inv_4</code> is 10.8864 µm², i.e., 10.8864 / 7.2576 = 1.5 GE, twice the area of <code>inv_1</code>. The input capacitance of <code>A</code> is 0.0112 pF, 3.9 times the 0.00287 pF of <code>inv_1</code>, and <code>max_capacitance</code> of <code>Y</code> is 1.2 pF, four times the 0.3 pF of <code>inv_1</code>.</li>
@@ -9106,7 +9120,7 @@ Table&nbsp;35: The six corners of SG13CMOS5L, with the delays of <code>inv_1</co
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-53-contents" aria-controls="callout-53" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-54-contents" aria-controls="callout-54" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -9115,7 +9129,7 @@ Table&nbsp;35: The six corners of SG13CMOS5L, with the delays of <code>inv_1</co
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-53" class="callout-53-contents callout-collapse collapse">
+<div id="callout-54" class="callout-54-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li><p>The default mapping gives 747 cells and 9399.0 µm², the delay target of 1 ns 818 cells and 10,030.4 µm², and the area mapping 765 cells and 7305.5 µm².</p></li>
@@ -10000,7 +10014,7 @@ Figure&nbsp;36: Interactive walk through EQY on the FIFO of <a href="#sec-verifi
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-55-contents" aria-controls="callout-55" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-56-contents" aria-controls="callout-56" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -10009,7 +10023,7 @@ Figure&nbsp;36: Interactive walk through EQY on the FIFO of <a href="#sec-verifi
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-55" class="callout-55-contents callout-collapse collapse">
+<div id="callout-56" class="callout-56-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li><p>The barrel shifter has no registers, so the only matched points are its inputs and its output <code>data_o</code>. Both lanes of the sketch hold one cone, from the inputs to <code>data_o</code>, with no cut point inside.</p></li>
@@ -10768,7 +10782,7 @@ Fanout    Delay     Time   Description
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-58-contents" aria-controls="callout-58" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-59-contents" aria-controls="callout-59" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -10777,7 +10791,7 @@ Fanout    Delay     Time   Description
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-58" class="callout-58-contents callout-collapse collapse">
+<div id="callout-59" class="callout-59-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>The default mapping gives 811 cells and 14,398 µm². The worst negative slack is -2.507 ns, the total negative slack -76.407 ns, and the minimum period 6.51 ns, i.e., 154 MHz.</li>
@@ -10819,7 +10833,7 @@ Fanout    Delay     Time   Description
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-60-contents" aria-controls="callout-60" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-61-contents" aria-controls="callout-61" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -10828,7 +10842,7 @@ Fanout    Delay     Time   Description
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-60" class="callout-60-contents callout-collapse collapse">
+<div id="callout-61" class="callout-61-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li><code>clk_i</code> clocks the counter <code>count_q</code> and the divider <code>slow_clk_q</code>, i.e., 25 flip-flops. <code>slow_clk_q</code> clocks only <code>led_q</code>.</li>
@@ -11369,7 +11383,7 @@ Figure&nbsp;49: Interactive walk through the repair of a hold violation after cl
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-62-contents" aria-controls="callout-62" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-63-contents" aria-controls="callout-63" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -11378,7 +11392,7 @@ Figure&nbsp;49: Interactive walk through the repair of a hold violation after cl
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-62" class="callout-62-contents callout-collapse collapse">
+<div id="callout-63" class="callout-63-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li><p>The hold check compares the launch of <code>ff1</code> at a clock edge with the capture of <code>ff2</code> at the same edge, which reaches <code>ff2</code> later by the delay <span class="math inline">\(t_\text{buf}\)</span> of the four buffers, the skew. The data path is only the clock-to-output delay of <code>ff1</code>, and <code>hold.tcl</code> sets no uncertainty, so the hold condition is <span class="math inline">\(t_\text{cq} \ge t_\text{hold} + t_\text{buf}\)</span>. The buffers may delay the clock by at most <span class="math inline">\(t_\text{cq} - t_\text{hold}\)</span>. The setup check gains the same skew and has almost the whole period.</p></li>
@@ -12382,7 +12396,7 @@ Figure&nbsp;53: Interactive walk through the carry networks of <a href="#fig-syn
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-65-contents" aria-controls="callout-65" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-66-contents" aria-controls="callout-66" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -12391,7 +12405,7 @@ Figure&nbsp;53: Interactive walk through the carry networks of <a href="#fig-syn
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-65" class="callout-65-contents callout-collapse collapse">
+<div id="callout-66" class="callout-66-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li><p>The Brent-Kung adder has <span class="math inline">\(2 \cdot 16 - 2 - 4 = 26\)</span> operators on <span class="math inline">\(2 \cdot 4 - 1 = 7\)</span> levels: 8, 4, 2, and 1 operators on the way up to bit 15, then 1, 3, and 7 on the way back down to the bits in between. The Kogge-Stone adder has <span class="math inline">\(16 \cdot 4 - 16 + 1 = 49\)</span> operators on 4 levels: 15, 14, 12, and 8 operators, which combine each bit with the bit 1, 2, 4, and 8 positions to the right.</p></li>
@@ -13016,7 +13030,7 @@ Figure&nbsp;56: Interactive walk through pipelining and retiming with the two ex
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-67-contents" aria-controls="callout-67" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-68-contents" aria-controls="callout-68" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -13025,7 +13039,7 @@ Figure&nbsp;56: Interactive walk through pipelining and retiming with the two ex
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-67" class="callout-67-contents callout-collapse collapse">
+<div id="callout-68" class="callout-68-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>Between the stages, the lower sum with its carry (17 bits) and the upper halves of both operands (2 × 16 bits) need a pipeline register, 49 flip-flops in addition to the 97 of <code>add_reg</code>, 146 in total. The upper halves wait one cycle, so that they meet the carry of their own lower halves. The lower sum waits for the upper sum in the pipeline register.</li>
@@ -13287,7 +13301,7 @@ Figure&nbsp;58: Gating the clock with a plain AND gate and with an integrated cl
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-69-contents" aria-controls="callout-69" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-70-contents" aria-controls="callout-70" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -13296,7 +13310,7 @@ Figure&nbsp;58: Gating the clock with a plain AND gate and with an integrated cl
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-69" class="callout-69-contents callout-collapse collapse">
+<div id="callout-70" class="callout-70-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>The flip-flop sets <code>en_i</code> shortly after a rising edge, call it edge 1, and clears it shortly after edge 2. The latch passes the high enable during the low phase after edge 1 and holds it while <code>clk</code> is high after edge 2, so <code>GCLK</code> has exactly one complete pulse, at edge 2. During the low phase after edge 2, the latch passes the low enable, and the pulse at edge 3 is suppressed. The gated flip-flops load <code>data_i</code> at edge 2, the same edge at which the version with multiplexers loads it, since its flip-flops sample <code>en_i</code> = 1 at edge 2.</li>
@@ -14073,7 +14087,7 @@ Figure&nbsp;68: Timing of the pulse synchronizer of <a href="#fig-cdc-pulse-sync
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-72-contents" aria-controls="callout-72" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-73-contents" aria-controls="callout-73" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -14082,7 +14096,7 @@ Figure&nbsp;68: Timing of the pulse synchronizer of <a href="#fig-cdc-pulse-sync
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-72" class="callout-72-contents callout-collapse collapse">
+<div id="callout-73" class="callout-73-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>In the slow corner (slow transistors, 1.08 V, 125 °C), <span class="math inline">\(t_\text{cq0}\)</span> = 330.7 ps, <span class="math inline">\(\tau\)</span> = 158.7 ps, and <span class="math inline">\(T_0\)</span> = 43.4 ps, against 220.4 ps, 85.9 ps, and 23.5 ps in the typical corner. Near the critical point, each decade adds about 365 ps instead of 198 ps. <span class="math inline">\(\tau\)</span> is the capacitance of the latch loop divided by its transconductance. Slow transistors at a lower supply and a higher temperature deliver less current, so the loop amplifies more slowly.</li>
@@ -14390,7 +14404,7 @@ Figure&nbsp;70: Interactive mean time between failures of the two-flip-flop sync
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-74-contents" aria-controls="callout-74" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-75-contents" aria-controls="callout-75" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -14399,7 +14413,7 @@ Figure&nbsp;70: Interactive mean time between failures of the two-flip-flop sync
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-74" class="callout-74-contents callout-collapse collapse">
+<div id="callout-75" class="callout-75-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>With <code>rtl/sync_2ff.sv</code>, the testbench reports <code>5000 cycles of domain B, 0 errors</code>. In an RTL simulation, every bit that changes at an edge of <code>clk_a</code> is sampled consistently by the next edge of <code>clk_b</code>, so the binary crossing looks correct. With the model, it reports 224 errors, and in 334 of 5001 samples, at least one bit took its old value. The first wrong counts are 7 after 4 at 90.0 ns, 12 after 14 at 350.4 ns, and 1 after 12 at 364.1 ns. One cycle of domain B earlier, at 335.65 ns, FF1 sampled the counter 0.65 ns after it had stepped from 15 (<code>1111</code>) to 0 (<code>0000</code>), and all four bits changed. The two upper bits resolved to their old, the two lower ones to their new value, <code>1100</code>, i.e., 12, a value the counter had four counts earlier. The count 1 at 364.1 ns is correct again, but it is flagged because it follows the wrong 12. At 90.0 ns, the step from 5 (<code>0101</code>) to 6 (<code>0110</code>) arrived as <code>0111</code>, i.e., 7: bit 0 kept its old 1, and bit 1 took its new 1.</li>
@@ -14983,7 +14997,7 @@ Figure&nbsp;75: Timing of the two reset synchronizers of <a href="#fig-cdc-rst-d
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-77-contents" aria-controls="callout-77" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-78-contents" aria-controls="callout-78" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -14992,7 +15006,7 @@ Figure&nbsp;75: Timing of the two reset synchronizers of <a href="#fig-cdc-rst-d
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-77" class="callout-77-contents callout-collapse collapse">
+<div id="callout-78" class="callout-78-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>The circuit (<a href="#fig-cdc-rst-sync" class="quarto-xref">Figure&nbsp;76</a>) and its timing (<a href="#fig-cdc-rst-timing" class="quarto-xref">Figure&nbsp;77</a>):</li>
@@ -15202,7 +15216,7 @@ N = 2\,(P_O + F_O) + G_I - N_I
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-80-contents" aria-controls="callout-80" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-81-contents" aria-controls="callout-81" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -15211,7 +15225,7 @@ N = 2\,(P_O + F_O) + G_I - N_I
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-80" class="callout-80-contents callout-collapse collapse">
+<div id="callout-81" class="callout-81-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>The two PMOS transistors connect <code>Y</code> in series to VDD, the two NMOS transistors in parallel to VSS (<a href="#fig-dft-nor2" class="quarto-xref">Figure&nbsp;80</a>).</li>
@@ -15984,7 +15998,7 @@ Figure&nbsp;82: Interactive walk through PODEM on the circuit of <a href="#fig-d
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-82-contents" aria-controls="callout-82" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-83-contents" aria-controls="callout-83" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -15993,7 +16007,7 @@ Figure&nbsp;82: Interactive walk through PODEM on the circuit of <a href="#fig-d
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-82" class="callout-82-contents callout-collapse collapse">
+<div id="callout-83" class="callout-83-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>The circuit (<a href="#fig-dft-cons" class="quarto-xref">Figure&nbsp;83</a>) computes <span class="math inline">\(y = ab + \bar{a}c + bc\)</span>. The product <span class="math inline">\(bc\)</span> is the <strong>consensus</strong> of the other two and can be removed: for <span class="math inline">\(b = c = 1\)</span>, either <span class="math inline">\(a = 1\)</span> and <span class="math inline">\(ab = 1\)</span>, or <span class="math inline">\(a = 0\)</span> and <span class="math inline">\(\bar{a}c = 1\)</span>. So <span class="math inline">\(y = ab + \bar{a}c\)</span>.</li>
@@ -16575,7 +16589,7 @@ Figure&nbsp;87: Scan insertion and the scan test with the tools of this chapter.
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-84-contents" aria-controls="callout-84" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-85-contents" aria-controls="callout-85" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -16584,7 +16598,7 @@ Figure&nbsp;87: Scan insertion and the scan test with the tools of this chapter.
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-84" class="callout-84-contents callout-collapse collapse">
+<div id="callout-85" class="callout-85-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li><code>bs_reg</code> has the registers <code>data_q</code> (8 bits), <code>shamt_q</code> (3 bits), <code>mode_q</code> (2 bits), and <code>out_q</code> (8 bits), so the chain has 21 flip-flops (<a href="#fig-dft-bs-scan" class="quarto-xref">Figure&nbsp;88</a>).</li>
@@ -16688,7 +16702,7 @@ Figure&nbsp;89: The scan chain of the 32-bit <code>bs_reg</code> with 71 flip-fl
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-86-contents" aria-controls="callout-86" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-87-contents" aria-controls="callout-87" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -16697,7 +16711,7 @@ Figure&nbsp;89: The scan chain of the 32-bit <code>bs_reg</code> with 71 flip-fl
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-86" class="callout-86-contents callout-collapse collapse">
+<div id="callout-87" class="callout-87-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>The second flip-flop of the synchronizer, <code>rst_no</code>, drives the reset inputs of all 21 flip-flops of <code>bs_reg</code>. A scan chain through all flip-flops passes through both synchronizer flip-flops, <code>meta_q</code> and <code>rst_no</code>.</li>
@@ -16979,7 +16993,7 @@ Figure&nbsp;93: A floorplan, not to scale. The core inside the die holds rows of
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-90-contents" aria-controls="callout-90" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-91-contents" aria-controls="callout-91" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -16988,7 +17002,7 @@ Figure&nbsp;93: A floorplan, not to scale. The core inside the die holds rows of
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-90" class="callout-90-contents callout-collapse collapse">
+<div id="callout-91" class="callout-91-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>The synthesized cells take 13,008.1 µm², so the core needs 26,016 µm², an edge of 161.3 µm. That fits 42 rows of 3.78 µm (158.76 µm) and 336 sites of 0.48 µm (161.28 µm). Metal1 rails run along the rows. Over the 161 µm of the core, the Metal4 straps every 50 µm make 4 for <code>VDD</code> and 3 for <code>VSS</code>, and TopMetal1 has 3 pairs. The pins sit on all four edges.</li>
@@ -17066,7 +17080,7 @@ Figure&nbsp;95: The tab <code>clk_div</code> of <code>div_mix</code>: the tree o
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-92-contents" aria-controls="callout-92" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-93-contents" aria-controls="callout-93" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -17075,7 +17089,7 @@ Figure&nbsp;95: The tab <code>clk_div</code> of <code>div_mix</code>: the tree o
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-92" class="callout-92-contents callout-collapse collapse">
+<div id="callout-93" class="callout-93-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>The clock net <code>clk_i</code> has 71 sinks. CTS builds an H-tree with 17 <code>buf_8</code>: one at the root, which drives 16 leaf buffers, and each leaf drives 4 or 5 flip-flops (9 × 4 + 7 × 5 = 71). Every clock path has exactly 2 buffers. The 9 leaves with only 4 flip-flops get a <strong>dummy load</strong>, an <code>inv_1</code> whose output stays open, so that all 16 leaves carry about the same load and the same delay. Together they make the 80 sinks that the log reports.</li>
@@ -17156,7 +17170,7 @@ Figure&nbsp;98: The routing congestion of <code>bs_reg</code> after global routi
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-94-contents" aria-controls="callout-94" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-95-contents" aria-controls="callout-95" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -17165,7 +17179,7 @@ Figure&nbsp;98: The routing congestion of <code>bs_reg</code> after global routi
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-94" class="callout-94-contents callout-collapse collapse">
+<div id="callout-95" class="callout-95-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>The denser core holds the same cells and nets on a third less area, so expect more demand everywhere, and most of it in the middle, as in <code>base</code>.</li>
@@ -17528,7 +17542,7 @@ Figure&nbsp;103: The IR drop of <code>VDD</code> in <code>bs_reg</code> in the O
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-96-contents" aria-controls="callout-96" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-97-contents" aria-controls="callout-97" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -17537,7 +17551,7 @@ Figure&nbsp;103: The IR drop of <code>VDD</code> in <code>bs_reg</code> in the O
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-96" class="callout-96-contents callout-collapse collapse">
+<div id="callout-97" class="callout-97-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>The slow corner fails with a worst setup slack of -0.586 ns at 31 endpoints, with a total of -6.98 ns, while the typical corner has 1.075 ns and the fast corner 2.072 ns. Hold passes everywhere, with 0.204 ns in the fast corner. The worst path starts at <code>_1537_</code>, the flip-flop of <code>shamt_q[1]</code>, and ends at the input of a flip-flop of <code>out_q</code>. Of the 3.59 ns from the output of the first flip-flop to the input of the second, 1.83 ns go into six buffers of the repair of the design: two behind the flip-flop, whose output drove 36 loads before the repair, and a chain of four behind an XNOR gate, whose output drove 53. The rest goes into the XNOR gate, two multiplexers, and four other gates.</li>
@@ -17674,7 +17688,7 @@ Table&nbsp;42: The reports of the run <code>base</code> and the questions they a
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-98-contents" aria-controls="callout-98" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-99-contents" aria-controls="callout-99" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -17683,7 +17697,7 @@ Table&nbsp;42: The reports of the run <code>base</code> and the questions they a
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-98" class="callout-98-contents callout-collapse collapse">
+<div id="callout-99" class="callout-99-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li><code>VSS</code> has its straps next to those of <code>VDD</code> and should behave the same, with one exception: the fourth Metal4 pair on the right has no <code>VSS</code> strap (first exercise).</li>
@@ -17853,7 +17867,7 @@ Figure&nbsp;105: The IR drop of <code>VSS</code> in <code>bs_reg</code> in the O
 </div>
 <p>Before continuing, please finish the previous exercise. Once you are done, compare with the solution below.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-100-contents" aria-controls="callout-100" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-101-contents" aria-controls="callout-101" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -17862,7 +17876,7 @@ Figure&nbsp;105: The IR drop of <code>VSS</code> in <code>bs_reg</code> in the O
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-100" class="callout-100-contents callout-collapse collapse">
+<div id="callout-101" class="callout-101-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <ol type="1">
 <li>The pin <code>CLK</code> of <code>_1537_</code> hangs on the net <code>clknet_4_10_0_clk_i</code> of the leaf buffer <code>clkbuf_4_10_0_clk_i</code>, which the root buffer <code>clkbuf_0_clk_i</code> drives. In the typical corner, the wire from <code>clk_i</code> to the root takes 0.002 ns, the root <code>buf_8</code> 0.111 ns, the wire to the leaf 0.013 ns, the leaf <code>buf_8</code> 0.107 ns, and the wire to <code>CLK</code> 0.002 ns, 0.235 ns in all. The cell models declare the timescale <code>1ns/10ps</code>, so Icarus Verilog rounds every cell delay to 10 ps, while the wire delays keep their 1 ps. Both buffers take 0.11 ns, and <code>CLK</code> should rise 0.22 + 0.017 = 0.237 ns after <code>clk_i</code>.</li>
@@ -18842,12 +18856,12 @@ YosysHQ. 2026b. <em><span>MCY</span>: Mutation Cover with <span>Yosys</span></em
 </div></section><section class="quarto-appendix-contents" id="quarto-reuse"><h2 class="anchored quarto-appendix-heading">Reuse</h2><div class="quarto-appendix-contents"><div>Apache-2.0 license</div></div></section><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">BibTeX citation:</div><div class="code-copy-outer-scaffold"><pre class="sourceCode quarto-appendix-bibtex code-with-copy"><code class="sourceCode bibtex">@online{dorrer2026,
   author = {Dorrer, Simon},
   title = {VLSI {Design}},
-  date = {2026-12-20},
+  date = {2026-12-22},
   url = {https://iic-jku.github.io/vlsi-design},
   langid = {en-US}
 }
 </code></pre><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-dorrer2026" class="csl-entry quarto-appendix-citeas" role="listitem">
-Dorrer, Simon. 2026. <span>“VLSI Design.”</span> December 20. <a href="https://iic-jku.github.io/vlsi-design">https://iic-jku.github.io/vlsi-design</a>.
+Dorrer, Simon. 2026. <span>“VLSI Design.”</span> December 22. <a href="https://iic-jku.github.io/vlsi-design">https://iic-jku.github.io/vlsi-design</a>.
 </div></div></section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
