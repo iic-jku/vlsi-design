@@ -509,6 +509,24 @@ check "Icarus: struct fields in always_comb" "$(iverilog -g2012 -o x.vvp alu_pkg
   "sensitive to all bits in 'instr_i[9:0]'"
 cd "$W"
 
+echo "== \$isunknown, as in the sv-tests test: a parameter and two variables"
+cat > isunk_tb.sv << 'EOF'
+module isunk_tb;
+  localparam logic [3:0] P = 4'b00x1;
+  logic [3:0] v;
+  logic [3:0] w = 4'b00x1;
+  initial begin
+    $display("%0d %0d %0d", $isunknown(P), $isunknown(v), $isunknown(w));
+    $finish;
+  end
+endmodule
+EOF
+iverilog -g2012 -o isunk.vvp isunk_tb.sv
+verilator --binary -Mdir obj_isunk isunk_tb.sv > isunk_v.log 2>&1
+check "parameter, never assigned, assigned x: Icarus / Verilator" \
+  "$(vvp -n isunk.vvp | grep -E '^[0-9]+ [0-9]+ [0-9]+$') / $(./obj_isunk/Visunk_tb | grep -E '^[0-9]+ [0-9]+ [0-9]+$')" \
+  "1 1 1 / 1 0 0"
+
 echo "== Plain Verilog against SystemVerilog"
 mkdir -p vlog && cd vlog
 cat > en.sv << 'EOF'
