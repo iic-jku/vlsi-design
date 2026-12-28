@@ -9,7 +9,7 @@ In the second half of the semester you build a chip: a small RISC-V system on ch
 
 The project is individual work and half of the grade of the course. The course has 4.5 ECTS, half of them for the project, so plan about 56 hours. You hand in a private GitHub repository and present your chip in 20 minutes. There is no written report: your repository is the documentation. The deadline is the end of February, and the best project might be taped out.
 
-This chapter holds the full instructions. Everything marked "to be confirmed" is preliminary until the files are online: the dates, the hours, the targets for area and speed, and the weights of the grading.
+This chapter holds the full instructions. Everything marked "to be confirmed" is preliminary until the files are online, among them the dates, the hours, the targets for area and speed, and the weights of the grading.
 
 ## The Chip {#sec-project-chip}
 
@@ -54,14 +54,14 @@ The work has three stages (@tbl-project-stages). Your extension, about 8 hours, 
 | Stage | Chapters | What you do | Hours |
 | :------------- | :------------- | :-------------------------------------------------- | ----: |
 | 1, RTL | 2 to 5, 8 | translate and repair, write better tests, prove the translation, synchronize | about 20 |
-| 2, Macros | 4 to 7, 10 | write the constraints, harden `soc`, close the timing, check the netlist | about 14 |
-| 3, Chip | 10 | choose your pinout, place the macros, run DRC and LVS, draw the bond plan, release | about 6 |
+| 2, Macros | 4 to 7, 10 | check the constraints, harden `soc`, close the timing, check the netlist | about 14 |
+| 3, Chip | 10 | rewrite the chip core and bench, choose your pinout, place the macros, run DRC and LVS, draw the bond plan, release | about 6 |
 
 : The three stages of the project. {#tbl-project-stages}
 
 ### Stage 1: Repair and Verify the RTL {#sec-project-rtl}
 
-Start with the cheap checks, since they find a lot in a few seconds. Lint every block with `verilator --lint-only -Wall` until it is clean (@sec-sv-tools-lint), and synthesize every block with Yosys, without latches (@sec-synthesis-lib). The make target `lint-verilog-all` runs Verilator without `-Wall`, so run the command by hand as well. `make librelane-synth` runs the lint and the synthesis of LibreLane as a quick check of the whole macro.
+Stage 1 works in `macros/soc` of your repository, where the files go (@sec-project-repo). Start with the cheap checks, since they find a lot in a few seconds. Lint every block with `verilator --lint-only -Wall` until it is clean (@sec-sv-tools-lint), and synthesize every block with Yosys, without latches (@sec-synthesis-lib). The make target `lint-verilog-all` runs Verilator without `-Wall`, so run the command by hand as well. `make librelane-synth` runs the lint and the synthesis of LibreLane as a quick check of the whole macro.
 
 Then translate the VHDL block into SystemVerilog. You do not have to hope that your translation is right: `make lec-vhdl` reads the VHDL with the GHDL plugin of Yosys and your SystemVerilog, and EQY proves that both do the same (@sec-synthesis-lib-eqy). The script gives each VHDL register the suffix `_q` and pairs the registers of the two sides by name, so name each register of your SystemVerilog after its VHDL register, with that suffix.
 
@@ -79,7 +79,7 @@ make lec-vhdl           # VHDL against your SystemVerilog
 
 ### Stage 2: Harden the Macros {#sec-project-macros}
 
-Stage 2 turns the RTL of `soc` into a layout. Check the timing constraints in SDC that the macro comes with, the clock, the delays of the inputs and outputs, and the exceptions (@sec-sequential-sdc), and adapt them where your changes need it. Run LibreLane, read its reports, and meet setup and hold in all corners (@sec-digital-flow). If the timing fails, open the worst path in the OpenROAD GUI and ask why it is slow (@sec-digital-flow-gui-views). The right fix is often in the RTL and not in the settings of the flow.
+Stage 2 turns the RTL of `soc` into a layout. Check the timing constraints in SDC that the macro comes with (the clock, the delays of the inputs and outputs, and the exceptions, @sec-sequential-sdc), and adapt them where your changes need it. Run LibreLane, read its reports, and meet setup and hold in all corners (@sec-digital-flow). If the timing fails, open the worst path in the OpenROAD GUI and ask why it is slow (@sec-digital-flow-gui-views). The right fix is often in the RTL and not in the settings of the flow.
 
 Then check the netlist. The logic equivalence check proves it equal to your RTL (@sec-synthesis-lib-lec), the gate-level simulation runs your firmware on it, first without and then with the delays of an SDF file (@sec-verification-gl-sdf), and the power estimate takes the switching activity of that simulation (@sec-synth-opt-sta-power). You do not write these scripts yourself: the macro has a make target for each of them, the same as the counter of the template.
 
@@ -104,7 +104,7 @@ In stage 3 the macros go onto the chip. Register `soc` at the chip top-level. Th
 
 Then make the chip your own:
 
-- Write the core of the chip, `<name>_core.sv`. It connects the SRAM port of `soc` to the SRAM instance of the template, its `ext` bus to your extension, and its other pins to the pads.
+- Rewrite the core of the chip, `<name>_core.sv`, which `make project` named after your chip. It connects the SRAM port of `soc` to the SRAM instance of the template, its `ext` bus to your extension, and its other pins to the pads.
 - Place `soc`, `ext` and the SRAM in the core of 870 µm × 870 µm. The SRAM alone takes 417 µm × 336 µm, and `soc` needs an area of the same order, so plan the floorplan before you run the tools.
 - Connect the power, and check the IR drop of the chip run.
 - Design your own pinout, the signals and their order. Of the 32 pads, 4 carry the supplies, and `soc` needs 21 for the clock, the reset, `boot_i`, the UART and the 8 GPIO inputs and outputs, which leaves 7 for your extension. Drive unused outputs to 0.
@@ -143,7 +143,7 @@ The extension is the part where you are free. You add a block of your own as a m
 - **Digital:** a block on the bus of `soc`, for example a PWM, a CRC unit or a random number generator. Start it as a copy of the counter of the template with `make macro FROM=counter NAME=<name>` in `macros/`.
 - **Analog:** your own schematic and layout, connected to the analog pads of the chip. Start it as a copy of the inverter with `make macro FROM=inverter NAME=<name>`.
 
-A copy keeps the benches, the FPGA boards and the views of the block it comes from, so work through [What Is Left to Do](https://github.com/iic-jku/ihp-sg13cmos5l-ams-chip-template/blob/main/macros/README.md#what-is-left-to-do) in the macros README after the copy.
+A copy keeps the benches, the symbols and the FPGA boards of the block it comes from, so work through [What Is Left to Do](https://github.com/iic-jku/ihp-sg13cmos5l-ams-chip-template/blob/main/macros/README.md#what-is-left-to-do) in the macros README after the copy.
 
 A digital extension sees the bus as 16 registers of 32 bits at the addresses `0x0001_0100` to `0x0001_013C`. `soc` drives a register address of 4 bits, a write enable, the write data and a read strobe, and your block returns the read data in the same clock cycle. The `README.md` of `soc` gives the exact ports. Your extension gets its own tests, passes the same checks as `soc`, and your firmware uses it. Small is fine: a small block that works beats a large one that almost works. Send me your idea before you start, at the latest with checkpoint 1 (@tbl-project-schedule).
 
