@@ -1,0 +1,86 @@
+::: {.content-hidden}
+Copyright (C) 2026 Simon Dorrer and co-authors (simon.dorrer@jku.at)
+SPDX-License-Identifier: Apache-2.0
+:::
+
+```{python}
+#| label: fig-project-soc
+#| echo: false
+#| fig-cap: "The SoC of the project on the template chip. The `soc` macro holds the RISC-V CPU and its peripherals, the SRAM is a macro of the PDK, and `ext` is your own block. All of them sit on one memory-mapped bus. The boot loader receives a program over the UART and writes it into the SRAM. The squares at the edge are the 32 pads."
+#| fig-alt: "Block diagram of a chip with 8 pads on each side. Inside, a large blue block labeled soc macro contains a box RISC-V CPU, 32 bit, multi-cycle, interrupts at the top and three boxes UART with boot loader, GPIO and Timer at the bottom. A dark horizontal bar labeled memory-mapped bus runs between them and continues to the right, where a green block SRAM, 4 KB sits above the bar and a dashed orange block ext, your block sits below it. Double-headed arrows connect the CPU, the three peripherals, the SRAM and the ext block to the bus."
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch, Rectangle
+
+BLUE, BLUE_L = '#6c8ebf', '#dae8fc'
+GREEN, GREEN_L = '#82b366', '#d5e8d4'
+ORANGE, ORANGE_L = '#d79b00', '#ffe6cc'
+GRAY = '#666666'
+W, H = 7.75, 5.4
+
+fig = plt.figure(figsize=(6.5, 6.5 * H / W))
+ax = fig.add_axes([0, 0, 1, 1])
+ax.set_xlim(0, W)
+ax.set_ylim(0, H)
+ax.axis('off')
+
+
+def box(x, y, w, h, edge, fill, text='', sub='', size=13, ls='-',
+        lw=1.4):
+    ax.add_patch(FancyBboxPatch(
+        (x, y), w, h, boxstyle='round,pad=0,rounding_size=0.06',
+        ec=edge, fc=fill, lw=lw, ls=ls))
+    cy = y + h / 2
+    if text:
+        ax.text(x + w / 2, cy + (0.15 if sub else 0), text, ha='center',
+                va='center', size=size, weight='bold')
+    if sub:
+        ax.text(x + w / 2, cy - 0.18, sub, ha='center', va='center',
+                size=10)
+
+
+def link(x, y0, y1):
+    ax.annotate('', (x, y1), (x, y0), arrowprops=dict(
+        arrowstyle='<|-|>', lw=1.4, color='black', shrinkA=0, shrinkB=0,
+        mutation_scale=11))
+
+
+# chip outline with 8 pads per side
+ax.add_patch(Rectangle((0.04, 0.04), W - 0.08, H - 0.08, ec=GRAY,
+                       fc='white', lw=1.4))
+PAD = 0.24
+for i in range(8):
+    px = 0.95 + i * (W - 1.9 - PAD) / 7
+    py = 0.75 + i * (H - 1.5 - PAD) / 7
+    for xy in ((px, 0.1), (px, H - 0.1 - PAD), (0.1, py),
+               (W - 0.1 - PAD, py)):
+        ax.add_patch(Rectangle(xy, PAD, PAD, ec=GRAY, fc='#d9d9d9',
+                               lw=0.7))
+
+# the three macros
+box(0.6, 0.6, 4.55, 4.2, BLUE, BLUE_L)
+ax.text(0.8, 4.5, 'soc', size=14, weight='bold', color='#3b5f94',
+        va='center')
+ax.text(1.27, 4.5, 'macro', size=12, color='#3b5f94', va='center')
+box(5.5, 3.0, 1.65, 1.8, GREEN, GREEN_L, 'SRAM', '4 KB')
+box(5.5, 0.6, 1.65, 1.45, ORANGE, ORANGE_L, 'ext', 'your block',
+    ls='--', lw=2.0)
+
+# inside the soc macro
+box(0.85, 3.0, 4.05, 1.2, BLUE, 'white', 'RISC-V CPU',
+    '32 bit, multi-cycle, interrupts')
+for x, name, sub in ((0.85, 'UART', 'boot loader'), (2.3, 'GPIO', ''),
+                     (3.6, 'Timer', '')):
+    w = 1.3 if sub else 1.15
+    box(x, 0.85, w, 1.2, BLUE, 'white', name, sub, size=12)
+    link(x + w / 2, 2.05, 2.4)
+
+# the bus
+ax.add_patch(Rectangle((0.85, 2.4), 6.3, 0.26, ec='black', fc='#404040',
+                       lw=0))
+ax.text(2.875, 2.53, 'memory-mapped bus', ha='center', va='center',
+        size=10, color='white')
+for x, y0, y1 in ((2.875, 3.0, 2.66), (6.325, 3.0, 2.66),
+                  (6.325, 2.05, 2.4)):
+    link(x, y0, y1)
+plt.show()
+```
