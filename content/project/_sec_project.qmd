@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 In the second half of the semester you build a chip: a small RISC-V system on chip (SoC) in IHP SG13CMOS5L, from the RTL to a layout that passes every sign-off check of the chip template, ready for a tapeout. You do not start from zero. You get a CPU with its peripherals, its firmware and some tests, and you start your chip from the SG13CMOS5L chip template that the earlier chapters used. The CPU is broken on purpose, and finding out where is the first part of your work. Then you harden the CPU as a macro, add a block of your own, and assemble the chip.
 
-The project is individual work and half of the grade of the course. The course has 4.5 ECTS, half of them for the project, so plan about 56 hours. You hand in a private GitHub repository and present your chip in 20 minutes. There is no written report: your repository is the documentation. The deadline is the end of February, and the best project might be taped out.
+The project is individual work and half of the grade of the course. The course has 4.5 ECTS, half of them for the project, so plan about 56 hours. You hand in a private GitHub repository and present your chip in 30 minutes. There is no written report: your repository is the documentation. The deadline is the end of February, and the best project might be taped out.
 
 This chapter holds the full instructions. Everything marked "to be confirmed" is preliminary until the files are online, among them the dates, the hours, the targets for area and speed, and the weights of the grading.
 
@@ -176,7 +176,7 @@ You work in your own private repository on GitHub:
 6. Submit the link in Moodle.
 7. When the files are online (place to be confirmed), copy their folder `soc` into `macros/` of your repository and commit it. The macro simulates and hardens there on its own, and it joins the chip in stage 3.
 
-::: {.callout-warning}
+::: {.callout-note title="The Regression Workflow Costs Actions Minutes"}
 The template brings its GitHub workflows along, and the `regression` workflow runs `make regression` on every push to `main`, for up to six hours on a GitHub runner. In a private repository, every minute of it counts against the Actions minutes of your account. Disable the workflow in the **Actions** tab of your repository right after you create it, cancel a run that has already started, and run the regression in your container instead.
 :::
 
@@ -186,7 +186,7 @@ The template brings its GitHub workflows along, and the `regression` workflow ru
 | :--------------------------------------- | :--------------- | :--------------------------- |
 | The link to your private repository | Moodle | to be confirmed |
 | Checkpoints: the tags `cp1`, `cp2`, `cp3` | Git | see @tbl-project-schedule |
-| The final chip: the tag `final` and its commit hash | Git and Moodle | to be confirmed |
+| The final chip: the tag `final` and its commit hash | Git and Moodle | see @tbl-project-schedule |
 | Your slides as PDF | Moodle | the evening before your talk |
 
 : What you submit, where and when. {#tbl-project-submit}
@@ -203,14 +203,14 @@ The files come in January, and then you have about seven weeks, with a checkpoin
 | Thu, Jan 21 | Checkpoint 1: RTL | Lint clean, tests pass, idea for the extension |
 | Thu, Feb 4 | Checkpoint 2: macros | `soc` hardened, timing met, netlist checked |
 | Thu, Feb 18 | Checkpoint 3: chip | Top level assembled, DRC and LVS clean |
-| Thu, Feb 25 | Final submission | Tag `final`, `README.md` complete |
-| Feb 25 and 26 | Presentations | 20 minutes each |
+| Wed, Feb 24 | Final submission | Tag `final`, `README.md` complete |
+| Feb 25 and 26 | Presentations | 30 minutes each |
 
 : The schedule of the project. {#tbl-project-schedule}
 
 ### Presentation and Grading {#sec-project-grading}
 
-The presentation takes 20 minutes: 12 minutes of talk and 8 minutes of questions (to be confirmed). Show your chip, your pinout, your extension and the results of the checks, and explain which defects you found and how. Then I ask about your own changes, for example about one of your defects, or I ask you to show the worst path of your macro live in the OpenROAD GUI. AI is fine as a learning partner, as in the rest of the course, but you have to explain every change yourself.
+The presentation takes 30 minutes: 20 minutes of talk and 10 minutes of questions (to be confirmed). Show your chip, your pinout, your extension and the results of the checks, and explain which defects you found and how. Then I ask about your own changes, for example about one of your defects, or I ask you to show the worst path of your macro live in the OpenROAD GUI. AI is fine as a learning partner, as in the rest of the course, but you have to explain and understand every change yourself.
 
 | Part of the project | Weight (to be confirmed) |
 | :------------------------------------------- | :---------------- |
