@@ -61,9 +61,9 @@ The work has three stages (@tbl-project-stages). Your extension, about 8 hours, 
 
 ### Stage 1: Repair and Verify the RTL {#sec-project-rtl}
 
-Stage 1 works in `macros/soc` of your repository, where the files go (@sec-project-repo). Start with the cheap checks, since they find a lot in a few seconds. Lint every block with `verilator --lint-only -Wall` until it is clean (@sec-sv-tools-lint), and synthesize every block with Yosys, without latches (@sec-synthesis-lib). The make target `lint-verilog-all` runs Verilator without `-Wall`, so run the command by hand as well. `make librelane-synth` runs the lint and the synthesis of LibreLane as a quick check of the whole macro.
+Stage 1 works in `macros/soc` of your repository, where the files go (@sec-project-repo). Translate the VHDL block into SystemVerilog first. Until its SystemVerilog file exists, `lint-verilog-all`, the synthesis and the simulation all stop, because the module is missing. You do not have to hope that your translation is right: `make lec-vhdl` reads the VHDL with the GHDL plugin of Yosys and your SystemVerilog, and EQY proves that both do the same (@sec-synthesis-lib-eqy). The script gives each VHDL register the suffix `_q` and pairs the registers of the two sides by name, so name each register of your SystemVerilog after its VHDL register, with that suffix.
 
-Then translate the VHDL block into SystemVerilog. You do not have to hope that your translation is right: `make lec-vhdl` reads the VHDL with the GHDL plugin of Yosys and your SystemVerilog, and EQY proves that both do the same (@sec-synthesis-lib-eqy). The script gives each VHDL register the suffix `_q` and pairs the registers of the two sides by name, so name each register of your SystemVerilog after its VHDL register, with that suffix.
+Then run the cheap checks, since they find a lot in a few seconds. Lint every block with `verilator --lint-only -Wall` until it is clean (@sec-sv-tools-lint), and synthesize every block with Yosys, without latches (@sec-synthesis-lib). The make target `lint-verilog-all` runs Verilator without `-Wall`, so run the command by hand as well. `make librelane-synth` runs the lint and the synthesis of LibreLane as a quick check of the whole macro.
 
 Write your tests in cocotb (@sec-verification) and take the expected results from the specification, the `README.md` of the macro. If you take them from the RTL, you copy the bug into the test, and the test passes. Simulate with Icarus Verilog too, since it shows the `x` values that Verilator, a two-state simulator, hides (@sec-verification-simulators). Synchronize the asynchronous inputs and the release of the reset (@sec-cdc-sync, @sec-cdc-reset).
 
@@ -71,17 +71,32 @@ Keep a table of the defects you find: what the defect was, how you found it, and
 
 ```sh
 cd macros/soc
+make lec-vhdl           # VHDL against your SystemVerilog
 make lint-verilog-all   # Verilator lint, without -Wall
 make librelane-synth    # lint and synthesis in LibreLane
 make sim-rtl-cocotb     # firmware and cocotb tests on the RTL
-make lec-vhdl           # VHDL against your SystemVerilog
 ```
 
 ### Stage 2: Harden the Macros {#sec-project-macros}
 
 Stage 2 turns the RTL of `soc` into a layout. Check the timing constraints in SDC that the macro comes with (the clock, the delays of the inputs and outputs, and the exceptions, @sec-sequential-sdc), and adapt them where your changes need it. Run LibreLane, read its reports, and meet setup and hold in all corners (@sec-digital-flow). If the timing fails, open the worst path in the OpenROAD GUI and ask why it is slow (@sec-digital-flow-gui-views). The right fix is often in the RTL and not in the settings of the flow.
 
+Do not be surprised if your first run stops at the placement after a minute or two, with a utilization of about 100 %. The cells do not fit into the macro then, and you get no timing of the layout. To see it anyway, enlarge `DIE_AREA` in `flow/librelane/config.yaml` for a while. This is a way to look at the problem and not its solution, since the area counts too.
+
 Then check the netlist. The logic equivalence check proves it equal to your RTL (@sec-synthesis-lib-lec), the gate-level simulation runs your firmware on it, first without and then with the delays of an SDF file (@sec-verification-gl-sdf), and the power estimate takes the switching activity of that simulation (@sec-synth-opt-sta-power). You do not write these scripts yourself: the macro has a make target for each of them, the same as the counter of the template.
+
+You do not need a layout for the first two of these checks. `make librelane-synth` writes the netlist of the synthesis in about a minute, and once it lies in `final/nl/`, `make lec` and `make sim-gl-cocotb` read it from there. Do this before your first complete run and after every larger change of the RTL, because RTL that passes all its tests can still become different hardware (@sec-modeling-mismatch):
+
+```sh
+cd macros/soc
+make librelane-synth
+mkdir -p final/nl
+cp $(ls -d flow/librelane/runs/RUN_* | tail -1)/*-yosys-synthesis/soc_top.nl.v final/nl/
+make lec
+make sim-gl-cocotb
+```
+
+The complete flow has these targets:
 
 ```sh
 cd macros/soc
@@ -94,7 +109,11 @@ make sim-gl-power-cocotb # power from the activity of the firmware
 make all                 # everything, as for the sign-off
 ```
 
-A LibreLane run of `soc` takes tens of minutes, so do not leave the hardening to the last week.
+A LibreLane run of `soc` takes 30 to 45 minutes, and `make all` takes about two hours on a server and longer on a laptop, so do not leave the hardening to the last week.
+
+::: {.callout-note title="Shorter Runs for Debugging"}
+While you debug, run only the target that you need. If you want `make all` without its long steps, comment out their lines in the `all` target of `macros/soc/Makefile`. The best candidate is `magic-pex`, the extraction of the parasitics, which takes almost half an hour and whose netlist no testbench of `soc` reads. Put the lines back before you submit, because your last `make all` has to run every step.
+:::
 
 Your chip should not only work, it should also be reasonably small and fast. You get a target for the area and one for the clock frequency of `soc`, which come from the reference solution (to be confirmed). Your extension does not count for them. Some of the given RTL is correct, but expensive. Do not expect to meet the targets with the first run: look at what the synthesis built, ask whether the hardware is worth its area, change the RTL and run again. Once you fix the worst path, the next one shows up. A leaderboard ranks the smallest and the fastest SoC (to be confirmed).
 
