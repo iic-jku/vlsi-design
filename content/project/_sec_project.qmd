@@ -32,7 +32,7 @@ The `README.md` of the `soc` macro is its specification: the memory map, the boo
 
 : What you get and what you deliver. {#tbl-project-get-deliver}
 
-The project needs the image IIC-OSIC-TOOLS 2026.12 and the template release 2026.12. The files of the project, the `soc` macro with its firmware and its tests, come in January (date to be confirmed).
+The project needs the image IIC-OSIC-TOOLS 2026.12 and the `main` branch of the template. The files of the project, the `soc` macro with its firmware and its tests, come in January (date to be confirmed).
 
 ## Broken on Purpose {#sec-project-defects}
 
@@ -147,17 +147,6 @@ A copy keeps the benches, the symbols and the FPGA boards of the block it comes 
 
 A digital extension sees the bus as 16 registers of 32 bits at the addresses `0x0001_0100` to `0x0001_013C`. `soc` drives a register address of 4 bits, a write enable, the write data and a read strobe, and your block returns the read data in the same clock cycle. The `README.md` of `soc` gives the exact ports. Your extension gets its own tests, passes the same checks as `soc`, and your firmware uses it. Small is fine: a small block that works beats a large one that almost works. Send me your idea before you start, at the latest with checkpoint 1 (@tbl-project-schedule).
 
-::: {.callout-note title="Unused Input Pins in Template 2026.12"}
-A digital block often ignores some bits of the bus, for example the upper half of the write data. Synthesis removes these pins from the logic, so in the layout they reach no transistor, and `make all` stops at `magic-pex` with "port ... reaches no device". This is a false alarm of `scripts/check_pex_ports.py`, which takes the node between two transistors in series for a lost connection. The cleaner way out is to leave the pins that your block does not use out of its ports. Otherwise, list them in the `Makefile` of your macro and pass them to both calls of the check, in `klayout-pex` and in `magic-pex`, as `--open-port`:
-
-```make
-PEX_OPEN_PORTS ?= $(foreach i,$(shell seq 16 31),wdata_i[$(i)])
-
-# in both calls of check_pex_ports.py, before the netlist:
-$(foreach p,$(PEX_OPEN_PORTS),--open-port '$(p)')
-```
-:::
-
 ### Bonus: Run It on an FPGA {#sec-project-fpga}
 
 If you want to see your CPU run on real hardware, build it for an FPGA. This is optional and gives bonus points. The board is the Lattice ECP5 Versa, and you can borrow one from me. The design is the same RTL with the same firmware and the same boot loader, which receives your program over the USB port of the board. The LEDs and the DIP switches of the board are your GPIO. `make -C fpga BOARD=versa gen_bitstream` in `macros/soc` builds the bitstream in the container. The image has no `openFPGALoader`, so load the bitstream from your own computer.
@@ -168,7 +157,7 @@ If you want to see your CPU run on real hardware, build it for an FPGA. This is 
 
 You work in your own private repository on GitHub:
 
-1. Open the [SG13CMOS5L chip template](https://github.com/iic-jku/ihp-sg13cmos5l-ams-chip-template) and click **Use this template**. Start from its `main` branch, the release 2026.12.
+1. Open the [SG13CMOS5L chip template](https://github.com/iic-jku/ihp-sg13cmos5l-ams-chip-template) and click **Use this template**. That takes its `main` branch, which is newer than the release `2026.12` and holds fixes that the project needs.
 2. Set the new repository to **private**, on your own account, and name it `ihp-sg13cmos5l-<name>` after your chip.
 3. Clone it and give your chip its name in the IIC-OSIC-TOOLS container, with `make project NAME=<name>`.
 4. Commit the result, and run `make init-submodules`, since the logo step of the flow needs the submodule.
