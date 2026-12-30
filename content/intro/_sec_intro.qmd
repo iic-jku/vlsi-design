@@ -253,12 +253,15 @@ The Makefile-driven flow of the template covers:
 
 The folder structure of the template was discussed with the FOSSi community. Every macro in `macros/` (e.g., the digital `counter` and the analog `inverter` examples) follows the same scheme as the chip top level, with its own `Makefile` and folders such as `rtl/`, `testbenches/`, `schematic/`, `layout/`, `netlist/`, `verification/`, and `final/`. Since a macro can itself contain macros, the structure is recursive. This makes it easy to share macros between projects and to reproduce the results of others.
 
-At the top level, `make all` runs four steps:
+At the top level, `make all` runs these steps:
 
 1. `make build-all` builds the bondpad, the logos, all enabled macros, and finally the chip top level (LibreLane assembly, reports, GDS, netlists, logo and fill insertion, and renders)
-2. `make magic-drc` (or `make klayout-drc`) checks the final layout of the chip
-3. `make sim-all` simulates the chip (RTL and gate-level simulation with cocotb, gate-level simulation with Xschem)
-4. `make bondplan` generates the bonding diagram for packaging
+2. `make lint-verilog`, `make lec`, and `make check-macro-xor` check the RTL, the netlist against the RTL, and that the macros in the chip are unchanged
+3. `make klayout-drc-minimum` and `make gdscheck-drc-regular` check the design rules of the final layout
+4. `make check-via-redundancy` and `make check-current-density` report single vias and check the current in the wires
+5. `make klayout-lvs` and `make magic-lvs` compare the final layout with its netlist
+6. `make sim-all` simulates the chip (RTL and gate-level simulation with cocotb, gate-level simulation with Xschem)
+7. `make bondplan` generates the bonding diagram for packaging
 
 Targets that build an intellectual property (IP) block or a macro recursively call the `Makefile` of that block.
 
