@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 ```{python}
 #| label: fig-project-soc
 #| echo: false
-#| fig-cap: "The SoC of the project on the template chip. The `soc` macro holds the RISC-V CPU and its peripherals, the SRAM is a macro of the PDK, and `ext` is your own block. All of them sit on one memory-mapped bus. The boot loader receives a program over the UART and writes it into the SRAM. The squares at the edge are the 32 pads. Not to scale."
+#| fig-cap: "The SoC of the project on the template chip. The `soc` macro holds the RISC-V CPU and its peripherals, the SRAM is a macro of the PDK, and `ext` is your own block. One memory-mapped bus connects them, and it leaves `soc` as two ports, one for the SRAM and one for `ext`. The boot loader receives a program over the UART and writes it into the SRAM. The squares at the edge are the 32 pads. Not to scale."
 #| fig-alt: "Block diagram of a chip with 8 pads on each side. Inside, a large blue block labeled soc macro contains a box RISC-V CPU, 32 bit, multi-cycle, interrupts at the top and three boxes UART with boot loader, GPIO and Timer at the bottom. A dark horizontal bar labeled memory-mapped bus runs between them and continues to the right, where a green block SRAM, 4 KB sits above the bar and a dashed orange block ext, your block sits below it. Double-headed arrows connect the CPU, the three peripherals, the SRAM and the ext block to the bus."
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Rectangle

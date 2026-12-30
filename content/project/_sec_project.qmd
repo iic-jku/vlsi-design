@@ -45,7 +45,7 @@ The given RTL contains defects of the kinds that the earlier chapters covered:
 - Some inputs are asynchronous, and nobody took care of them.
 - Some bugs pass all given tests, so you need better ones.
 
-Which block has which defect is for you to find, and the files say how many defects there are, so you know when you are done. Nothing here is new. The rules for synthesizable RTL are in @sec-modeling, the missing reset and initial values in @sec-modeling-reset and @sec-modeling-init, tests and the `x` values of a simulation in @sec-verification, and synchronizers and the release of a reset in @sec-cdc.
+Which block has which defect is for you to find. The `README.md` of `soc` will say how many defects there are (to be confirmed), so you know when you are done. Nothing here is new. The rules for synthesizable RTL are in @sec-modeling, the missing reset and initial values in @sec-modeling-reset and @sec-modeling-init, tests and the `x` values of a simulation in @sec-verification, and synchronizers and the release of a reset in @sec-cdc.
 
 ## Your Tasks {#sec-project-tasks}
 
@@ -65,7 +65,7 @@ Stage 1 works in `macros/soc` of your repository, where the files go (@sec-proje
 
 Then run the cheap checks, since they find a lot in a few seconds. Lint every block with `verilator --lint-only -Wall` until it is clean (@sec-sv-tools-lint), and synthesize every block with Yosys, without latches (@sec-synthesis-lib). The make target `lint-verilog-all` runs Verilator without `-Wall`, so run the command by hand as well. `make librelane-synth` runs the lint and the synthesis of LibreLane as a quick check of the whole macro.
 
-Write your tests in cocotb (@sec-verification) and take the expected results from the specification, the `README.md` of the macro. If you take them from the RTL, you copy the bug into the test, and the test passes. Simulate with Icarus Verilog too, since it shows the `x` values that Verilator, a two-state simulator, hides (@sec-verification-simulators). Synchronize the asynchronous inputs and the release of the reset (@sec-cdc-sync, @sec-cdc-reset).
+Write your tests in cocotb (@sec-verification) and take the expected results from the specification, the `README.md` of the macro. If you take them from the RTL, you copy the bug into the test, and the test passes. The cocotb bench runs in Icarus Verilog by default. Keep it that way, since Icarus Verilog shows the `x` values that Verilator, a two-state simulator, hides (@sec-verification-simulators). Synchronize the asynchronous inputs and the release of the reset (@sec-cdc-sync, @sec-cdc-reset).
 
 Keep a table of the defects you find: what the defect was, how you found it, and which test catches it now. It goes into your `README.md`, and you present it at the end.
 
@@ -85,7 +85,7 @@ Do not be surprised if your first run stops at the placement after a minute or t
 
 Then check the netlist. The logic equivalence check proves it equal to your RTL (@sec-synthesis-lib-lec), the gate-level simulation runs your firmware on it, first without and then with the delays of an SDF file (@sec-verification-gl-sdf), and the power estimate takes the switching activity of that simulation (@sec-synth-opt-sta-power). You do not write these scripts yourself: the macro has a make target for each of them, the same as the counter of the template.
 
-You do not need a layout for the first two of these checks. `make librelane-synth` writes the netlist of the synthesis in about a minute, and once it lies in `final/nl/`, `make lec` and `make sim-gl-cocotb` read it from there. Do this before your first complete run and after every larger change of the RTL, because RTL that passes all its tests can still become different hardware (@sec-modeling-mismatch):
+You do not need a layout for the first two of these checks. `make librelane-synth` writes the netlist of the synthesis in one to four minutes, and once it lies in `final/nl/`, `make lec` and `make sim-gl-cocotb` read it from there. Do this before your first complete run and after every larger change of the RTL, because RTL that passes all its tests can still become different hardware (@sec-modeling-mismatch):
 
 ```sh
 cd macros/soc
@@ -95,6 +95,8 @@ cp $(ls -d flow/librelane/runs/RUN_* | tail -1)/*-yosys-synthesis/soc_top.nl.v f
 make lec
 make sim-gl-cocotb
 ```
+
+The copy replaces the netlist of your last complete run in `final/nl/`, and the synthesis run is now the newest run, so `make run-summary` fails on it and `make librelane-openroad` opens it. `make copy-final` brings the results of your last complete run back.
 
 The complete flow has these targets:
 
@@ -109,17 +111,17 @@ make sim-gl-power-cocotb # power from the activity of the firmware
 make all                 # everything, as for the sign-off
 ```
 
-A LibreLane run of `soc` takes 30 to 45 minutes, and `make all` takes about two hours on a server and longer on a laptop, so do not leave the hardening to the last week.
+A LibreLane run of `soc` takes between 15 and 50 minutes, depending on the computer, and `make all` takes about two hours on a server and longer on a laptop, so do not leave the hardening to the last week.
 
 ::: {.callout-note title="Shorter Runs for Debugging"}
-While you debug, run only the target that you need. If you want `make all` without its long steps, comment out their lines in the `all` target of `macros/soc/Makefile`. The best candidate is `magic-pex`, the extraction of the parasitics, which takes almost half an hour and whose netlist no testbench of `soc` reads. Put the lines back before you submit, because your last `make all` has to run every step.
+While you debug, run only the target that you need. If you want `make all` without its long steps, comment out their lines in the `all` target of `macros/soc/Makefile`. The best candidate is `magic-pex`, the extraction of the parasitics, which takes almost half an hour and whose netlist no bench of `soc` reads. Put the lines back before you submit, because your last `make all` has to run every step.
 :::
 
 Your chip should not only work, it should also be reasonably small and fast. You get a target for the area and one for the clock frequency of `soc`, which come from the reference solution (to be confirmed). Your extension does not count for them. Some of the given RTL is correct, but expensive. Do not expect to meet the targets with the first run: look at what the synthesis built, ask whether the hardware is worth its area, change the RTL and run again. Once you fix the worst path, the next one shows up. A leaderboard ranks the smallest and the fastest SoC (to be confirmed).
 
 ### Stage 3: Assemble the Chip {#sec-project-assembly}
 
-In stage 3 the macros go onto the chip. Register `soc` at the chip top-level. The [macros README of the template](https://github.com/iic-jku/ihp-sg13cmos5l-ams-chip-template/blob/main/macros/README.md#register-the-macro-at-the-chip-top-level) lists every place where a macro is registered, from the `Makefile` and the chip RTL to the LVS and current density configurations. Do the same for your extension, and remove the example macros of the template, the counter and the inverter, once your own ones replace them.
+In stage 3 the macros go onto the chip. Register `soc` at the top level of the chip. The [macros README of the template](https://github.com/iic-jku/ihp-sg13cmos5l-ams-chip-template/blob/main/macros/README.md#register-the-macro-at-the-chip-top-level) lists every place where a macro is registered, from the `Makefile` and the chip RTL to the LVS and current density configurations. Do the same for your extension, and remove the example macros of the template, the counter and the inverter, once your own ones replace them. Copy the counter or the inverter for your extension (@sec-project-extension) before you remove them.
 
 Then make the chip your own:
 
@@ -129,7 +131,7 @@ Then make the chip your own:
 - Design your own pinout, the signals and their order. Of the 32 pads, 4 carry the supplies, and `soc` needs 21 for the clock, the reset, `boot_i`, the UART and the 8 GPIO inputs and outputs, which leaves 7 for your extension. Drive unused outputs to 0.
 - Replace the logos of the template, which carry the names of its authors and the text `SG13CMOS5L TEMPLATE`, by your own. The flow adds the logo and the fill structures.
 - Run DRC and LVS of the final layout (@sec-project-signoff).
-- Rewrite the cocotb bench of the chip, which tests the example macros, so that it runs your firmware on the chip netlist, and adapt or drop the Xschem bench of the chip, since `sim-all` runs both.
+- Rewrite the cocotb bench of the chip, which tests the example macros, so that it runs your firmware on the chip netlist, and adapt or drop the Xschem bench of the chip, since `sim-all` runs both. The bench has to bring the program into the SRAM: over the UART as on the real chip, which takes about a million clock cycles for a small program, or directly, through a small SystemVerilog wrapper around the chip that writes the memory of the SRAM model.
 - Draw the bond plan for the QFN32 package with `make bondplan`.
 - Point the `regression` target at your own macros, and rerun the sources of the current budget in `flow/current_density/`.
 - Build the release folder with `make release VERSION=1.0.0`.
@@ -138,7 +140,7 @@ The template tutorial walks through each of these steps in [Start Your Own Chip]
 
 ### What Tapeout-Ready Means {#sec-project-signoff}
 
-A chip is ready for tapeout when it passes all the checks of @tbl-project-signoff. `make all` runs them, in the folder of a macro and at the top level. The design rules are checked by three tools, because each of them finds slightly different problems.
+A chip is ready for tapeout when it passes all the checks of @tbl-project-signoff. `make all` runs them, in the folder of a macro and at the top level. The design rules are checked by three tools, Magic and KLayout in a macro and KLayout and gdscheck on the chip, because each of them finds slightly different problems.
 
 | Check | Tool | Macro | Chip |
 | :------------------------ | :---------------- | :------------------ | :------------------ |
@@ -148,7 +150,7 @@ A chip is ready for tapeout when it passes all the checks of @tbl-project-signof
 | Setup and hold in all corners | OpenSTA | in the LibreLane run | in the LibreLane run |
 | Macros unchanged in the chip | `sak-gds-xor.py` | | `check-macro-xor` |
 | IR drop | OpenROAD | in the LibreLane run | in the LibreLane run |
-| Current density in the wires | template script | `check-current-density` | `check-current-density` |
+| Current density in the wires | `sak-current-density.py` | `check-current-density` | `check-current-density` |
 | Simulation of the netlist | Icarus Verilog, cocotb | `sim-all` | `sim-all` |
 
 : The sign-off checks and the targets that run them, in the folder of the macro and at the top level. {#tbl-project-signoff}
@@ -199,7 +201,7 @@ The template brings its GitHub workflows along, and the `regression` workflow ru
 
 : What you submit, where and when. {#tbl-project-submit}
 
-Your `README.md` replaces the report. It shows renders of your chip, the results of the checks, and your table of defects. Commit often, with messages that say what you changed. GitHub rejects files over 100 MB.
+Your `README.md` replaces the report. It shows renders of your chip, the results of the checks, and your table of defects. Commit often, with messages that say what you changed. A plain `git push` sends no tags, so push each tag by its name, for example with `git push origin cp1`. GitHub rejects files over 100 MB.
 
 ### Schedule {#sec-project-schedule}
 
