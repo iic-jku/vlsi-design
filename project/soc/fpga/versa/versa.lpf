@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 Simon Dorrer and Harald Pretl
+# SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
+#
+# Lattice ECP5 Versa (LFE5UM-45F-VERSA-EVNG) pin map for versa_top.
+# Pins from the LiteX platform file lattice_versa_ecp5.py (litex-hub/litex-boards).
+
+# 100 MHz oscillator, differential
+LOCATE COMP "clk100_i" SITE "P3";
+IOBUF  PORT "clk100_i" IO_TYPE=LVDS;
+FREQUENCY PORT "clk100_i" 100 MHZ;
+
+LOCATE COMP "rst_ni" SITE "T1";
+IOBUF  PORT "rst_ni" IO_TYPE=LVCMOS33 PULLMODE=UP;
+
+# UART through the FTDI chip, the receiver of the board is the transmitter of the chip
+LOCATE COMP "uart_rx_i" SITE "C11";
+IOBUF  PORT "uart_rx_i" IO_TYPE=LVCMOS33 PULLMODE=UP;
+LOCATE COMP "uart_tx_o" SITE "A11";
+IOBUF  PORT "uart_tx_o" IO_TYPE=LVCMOS33;
+
+# DIP switches, the first four on a 1.5 V bank
+LOCATE COMP "dip_i[0]" SITE "H2";
+LOCATE COMP "dip_i[1]" SITE "K3";
+LOCATE COMP "dip_i[2]" SITE "G3";
+LOCATE COMP "dip_i[3]" SITE "F2";
+LOCATE COMP "dip_i[4]" SITE "J18";
+LOCATE COMP "dip_i[5]" SITE "K18";
+LOCATE COMP "dip_i[6]" SITE "K19";
+LOCATE COMP "dip_i[7]" SITE "K20";
+IOBUF  PORT "dip_i[0]" IO_TYPE=LVCMOS15;
+IOBUF  PORT "dip_i[1]" IO_TYPE=LVCMOS15;
+IOBUF  PORT "dip_i[2]" IO_TYPE=LVCMOS15;
+IOBUF  PORT "dip_i[3]" IO_TYPE=LVCMOS15;
+IOBUF  PORT "dip_i[4]" IO_TYPE=LVCMOS25;
+IOBUF  PORT "dip_i[5]" IO_TYPE=LVCMOS25;
+IOBUF  PORT "dip_i[6]" IO_TYPE=LVCMOS25;
+IOBUF  PORT "dip_i[7]" IO_TYPE=LVCMOS25;
+
+# The eight user LEDs
+LOCATE COMP "led_o[0]" SITE "E16";
+LOCATE COMP "led_o[1]" SITE "D17";
+LOCATE COMP "led_o[2]" SITE "D18";
+LOCATE COMP "led_o[3]" SITE "E18";
+LOCATE COMP "led_o[4]" SITE "F17";
+LOCATE COMP "led_o[5]" SITE "F18";
+LOCATE COMP "led_o[6]" SITE "E17";
+LOCATE COMP "led_o[7]" SITE "F16";
+IOBUF  PORT "led_o[0]" IO_TYPE=LVCMOS25;
+IOBUF  PORT "led_o[1]" IO_TYPE=LVCMOS25;
+IOBUF  PORT "led_o[2]" IO_TYPE=LVCMOS25;
+IOBUF  PORT "led_o[3]" IO_TYPE=LVCMOS25;
+IOBUF  PORT "led_o[4]" IO_TYPE=LVCMOS25;
+IOBUF  PORT "led_o[5]" IO_TYPE=LVCMOS25;
+IOBUF  PORT "led_o[6]" IO_TYPE=LVCMOS25;
+IOBUF  PORT "led_o[7]" IO_TYPE=LVCMOS25;

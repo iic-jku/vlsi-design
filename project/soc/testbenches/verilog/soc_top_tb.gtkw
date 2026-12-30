@@ -1,0 +1,51 @@
+[*]
+[*] GTKWave save file of the rvsoc reference build: dividers and signals only, the Makefile passes the waveform file
+[*]
+[timestart] 0
+[size] 1920 1029
+[pos] -1 -1
+[treeopen] soc_top_tb.
+[sst_width] 297
+[signals_width] 353
+[sst_expanded] 1
+[sst_vpaned_height] 300
+@200
+-CLOCK AND RESET
+@28
+soc_top_tb.clk
+@28
+soc_top_tb.rst_n
+@200
+-OUTPUTS
+@28
+soc_top_tb.uart_tx
+@22
+soc_top_tb.gpio_o[7:0]
+@200
+-SRAM
+@28
+soc_top_tb.sram_men
+@28
+soc_top_tb.sram_ren
+@28
+soc_top_tb.sram_wen
+@22
+soc_top_tb.sram_addr[9:0]
+@22
+soc_top_tb.sram_din[31:0]
+@22
+soc_top_tb.sram_bm[31:0]
+@22
+soc_top_tb.sram_dout[31:0]
+@200
+-EXT
+@28
+soc_top_tb.ext_we
+@28
+soc_top_tb.ext_re
+@22
+soc_top_tb.ext_addr[3:0]
+@22
+soc_top_tb.ext_wdata[31:0]
+@22
+soc_top_tb.ext_rdata[31:0]
