@@ -156,7 +156,7 @@ A chip is ready for tapeout when it passes all the checks of @tbl-project-signof
 
 : The sign-off checks and the targets that run them, in the folder of the macro and at the top level. {#tbl-project-signoff}
 
-`make run-summary` lists the results of the last LibreLane run and fails on a violation. Its last line counts the pins above the maximum slew and capacitance. No check fails on them, so look at this line yourself. `make klayout-drc-regular` also runs the recommended rules of the KLayout deck, which fail 81 times on the template chip, where the IHP bondpads meet the IO cells: 41 `Pad.fR_TM1` and 40 `Pad.d1R`. They come with the pad ring of the template, not with your design, and the template README lists them. With another mix of pads, the two numbers can change. `make all` therefore runs `klayout-drc-minimum`.
+`make run-summary` lists the results of the last LibreLane run and fails on a violation. Its last line counts the pins above the maximum slew and capacitance. No check fails on them, so look at this line yourself. `make klayout-drc-regular` also runs the recommended rules of the KLayout deck, which fail 81 times on the template chip, where the IHP bondpads meet the IO cells: 41 `Pad.fR_TM1` and 40 `Pad.d1R`. They come with the pad ring of the template, not with your design, and the template README lists them. With another mix of pads, the numbers change: each `VDD`, `IOVDD` and `IOVSS` pad has four `Pad.fR_TM1`, every other pad has one. `make all` therefore runs `klayout-drc-minimum`.
 
 ## Your Own Extension {#sec-project-extension}
 
