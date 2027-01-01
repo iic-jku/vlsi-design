@@ -45,7 +45,7 @@ The given RTL contains defects of the kinds that the earlier chapters covered:
 - Some inputs are asynchronous, and nobody took care of them.
 - Some bugs pass all given tests, so you need better ones.
 
-Which block has which defect is for you to find. There are 11 of them, and the `README.md` of `soc` says how they are counted, so you know when you are done. Nothing here is new. The rules for synthesizable RTL are in @sec-modeling, the missing reset and initial values in @sec-modeling-reset and @sec-modeling-init, tests and the `x` values of a simulation in @sec-verification, and synchronizers and the release of a reset in @sec-cdc.
+Which block has which defect is for you to find. There are 11 of them, without the VHDL block, and the `README.md` of `soc` says how they are counted, so you know when you are done. Nothing here is new. The rules for synthesizable RTL are in @sec-modeling, the missing reset and initial values in @sec-modeling-reset and @sec-modeling-init, tests and the `x` values of a simulation in @sec-verification, and synchronizers and the release of a reset in @sec-cdc.
 
 ## Your Tasks {#sec-project-tasks}
 
@@ -55,7 +55,7 @@ The work has three stages (@tbl-project-stages). Your extension, about 8 hours, 
 | :------------- | :------------- | :-------------------------------------------------- | ----: |
 | 1, RTL | 2 to 5, 8 | translate and repair, write better tests, prove the translation, synchronize | about 20 |
 | 2, Macros | 4 to 7, 10 | check the constraints, harden `soc`, close the timing, check the netlist | about 14 |
-| 3, Chip | 10 | rewrite the chip core and bench, choose your pinout, place the macros, run DRC and LVS, draw the bond plan, release | about 6 |
+| 3, Chip | 10 | rewrite the chip core and bench, plan floorplan and pinout in PREP-IC, place the macros, draw your logos, run DRC and LVS, draw the bond plan, release | about 6 |
 
 : The three stages of the project. {#tbl-project-stages}
 
@@ -96,7 +96,7 @@ make lec
 make sim-gl-cocotb
 ```
 
-The synthesis run is now the newest run, so `make run-summary` fails on it and `make librelane-openroad` opens it. If you already had a complete run, the copy replaced its netlist in `final/nl/`, and `make copy-final` brings the results of that run back. Without a complete run, `make copy-final` finds nothing to copy and fails.
+The synthesis run is now the newest run, so `make run-summary` fails on it and `make librelane-openroad` opens it. If you already had a complete run, the copy replaced its netlist in `final/nl/`, and `make copy-final` brings the results of that run back. Without a complete run, `make copy-final` finds nothing to copy and fails, but it empties `final/` first, so copy the netlist again after that.
 
 The complete flow has these targets:
 
@@ -126,11 +126,11 @@ In stage 3 the macros go onto the chip. Register `soc` at the top level of the c
 Then make the chip your own:
 
 - Rewrite the core of the chip, `<name>_core.sv`, which `make project` named after your chip. It connects the SRAM port of `soc` to the SRAM instance of the template, its `ext` bus to your extension, and its other pins to the pads.
-- Plan the floorplan and the pinout in [PREP-IC](https://github.com/iic-jku/prep-ic) before you run the tools. The container ships it, and `prep-ic doc/prep-ic/<name>_top.json` opens the plan of the template. Replace its macros by yours, with a placeholder for each macro that you have not hardened yet, and put your pads in order. PREP-IC draws a line from each macro pin to its pad and reports crossing lines and missing supply pads. The template tutorial explains it in [Planning the Chip with PREP-IC](https://iic-jku.github.io/ihp-sg13cmos5l-ams-chip-template/index.html#sec-prep-ic).
+- Plan the floorplan and the pinout in [PREP-IC](https://github.com/iic-jku/prep-ic) before you run the tools. The container ships it, and `prep-ic doc/prep-ic/<name>_top.json` opens the plan of the template on the desktop of the container. Replace the counters and the inverters by your macros, with a placeholder for each macro that you have not hardened yet. The SRAM stays. Then put your pads in order. PREP-IC draws a line from each macro pin to its pad and reports crossing lines and missing supply pads. The template tutorial explains it in [Planning the Chip with PREP-IC](https://iic-jku.github.io/ihp-sg13cmos5l-ams-chip-template/index.html#sec-prep-ic).
 - Place `soc`, `ext` and the SRAM in the core of 870 µm × 870 µm. The SRAM alone takes 417 µm × 336 µm, and `soc` needs an area of the same order. Leave space for standard cells on every side of the macros, since the decoupling capacitors sit in these rows.
 - Connect the power, and check the IR drop of the chip run.
-- Design your own pinout, the signals and their order. Think about a suitable pinout according to your macro placement. Of the 32 pads, 4 carry the supplies, and `soc` needs 21 for the clock, the reset, `boot_i`, the UART and the 8 GPIO inputs and outputs, which leaves 7 for your extension. Use the pads that you do not need as additional supply pads, IOVDD with IOVSS or VDD with VSS, for a better supply connection. The parameters at the top of `<name>_top.sv` set how many pads of each type there are, and the four `PAD_*` lists in `flow/librelane/config.yaml` set their order. If you use no pad of a type, for example no analog pads, remove its ports and its `generate` block from the RTL: with a count of 0, `[NUM_ANALOG_PADS-1:0]` becomes `[-1:0]`, a port of 2 bits without a pad.
-- Replace the logos of the template by your own. On Metal4, `ip/sg13cmos5l_ip__jku_names` draws the names of the template authors and `ip/sg13cmos5l_ip__template_name` the text `SG13CMOS5L TEMPLATE`. Replace the image in the `logo/` folder of each, the first by your name and the second by a text of your choice: a square image in black on a transparent background, 400 × 400 pixels for the 100 µm × 100 µm of the logo. Then run `make build-logos`, which writes the new GDS and checks its DRC. Avoid pixels that touch only at a corner, since they violate the DRC. On TopMetal1 the flow draws `flow/logo/<name>_logo_mono.png` across the middle of the chip, 400 × 270 pixels in black and white with 2 µm per pixel, so draw your own artwork there. The JKU logo can stay.
+- Design your own pinout, the signals and their order. Think about a suitable pinout according to your macro placement. Of the 32 pads, 4 carry the supplies, and `soc` needs 21 for the clock, the reset, `boot_i`, the UART and the 8 GPIO inputs and outputs, which leaves 7 for your extension. Use the pads that you do not need as additional supply pads, `IOVDD` with `IOVSS` or `VDD` with `VSS`, for a better supply connection. The parameters at the top of `<name>_top.sv` set how many pads of each type there are, and the four `PAD_*` lists in `flow/librelane/config.yaml` set their order. If you use no pad of a type, for example no analog pads, do not only set its count to 0, because `[NUM_ANALOG_PADS-1:0]` then becomes `[-1:0]`, a port of 2 bits without a pad. Remove the type: its parameter, ports, nets and `generate` block in `<name>_top.sv` and `<name>_core.sv`, and its entries in `flow/librelane/config.yaml` and `packaging/config.yaml`. `git grep -i analog_pad` shows the places.
+- Replace the logos of the template by your own. On Metal4, `ip/sg13cmos5l_ip__jku_names` draws the names of the template authors and `ip/sg13cmos5l_ip__template_name` the text `SG13CMOS5L TEMPLATE`. Replace the image in the `logo/` folder of each and keep its file name, the first by your name and the second by a text of your choice: a square image in black on a transparent background, 400 × 400 pixels for the 100 µm × 100 µm of the logo. Then run `make build-logos`, which writes the new GDS and checks its DRC. Avoid pixels that touch only at a corner, since they violate the DRC. On TopMetal1 the flow draws `flow/logo/<name>_logo_mono.png` across the middle of the chip, 400 × 270 pixels with 2 µm per pixel, where the black pixels become metal, so draw your own artwork there. The JKU logo can stay.
 - Run DRC and LVS of the final layout (@sec-project-signoff).
 - Rewrite the cocotb bench of the chip, which tests the example macros, so that it runs your firmware on the chip netlist, and adapt or drop the Xschem bench of the chip, since `sim-all` runs both. The bench has to bring the program into the SRAM: over the UART as on the real chip, which takes about a million clock cycles for a small program, or directly, through a small SystemVerilog wrapper around the chip that writes the memory of the SRAM model.
 - Draw the bond plan for the QFN32 package with `make bondplan`.
@@ -156,7 +156,7 @@ A chip is ready for tapeout when it passes all the checks of @tbl-project-signof
 
 : The sign-off checks and the targets that run them, in the folder of the macro and at the top level. {#tbl-project-signoff}
 
-`make run-summary` lists the results of the last LibreLane run and fails on a violation. Its last line counts the pins above the maximum slew and capacitance. No check fails on them, so look at this line yourself. `make klayout-drc-regular` also runs the recommended rules of the KLayout deck, which fail 81 times on the template chip, where the IHP bondpads meet the IO cells: 41 `Pad.fR_TM1` and 40 `Pad.d1R`. They come with the pad ring of the template, not with your design, and the template README lists them. With another mix of pads, the numbers change: each `VDD`, `IOVDD` and `IOVSS` pad has four `Pad.fR_TM1`, every other pad has one. `make all` therefore runs `klayout-drc-minimum`.
+`make run-summary` lists the results of the last LibreLane run and fails on a violation. Its last line counts the pins above the maximum slew and capacitance. No check fails on them, so look at this line yourself. `make klayout-drc-regular` also runs the recommended rules of the KLayout deck, which fail 81 times on the template chip, where the IHP bondpads meet the IO cells: 41 `Pad.fR_TM1` and 40 `Pad.d1R`. They come with the pad ring of the template, not with your design, and the template README lists them. With another mix of pads, the count of `Pad.fR_TM1` changes: each `VDD`, `IOVDD` and `IOVSS` pad has four `Pad.fR_TM1`, every other pad has one. `make all` therefore runs `klayout-drc-minimum`.
 
 ## Your Own Extension {#sec-project-extension}
 
@@ -181,11 +181,12 @@ You work in your own private repository on GitHub:
 
 1. Open the [SG13CMOS5L chip template](https://github.com/iic-jku/ihp-sg13cmos5l-ams-chip-template) and click **Use this template**. That takes its `main` branch, which is newer than the release `2026.12` and holds fixes that the project needs.
 2. Set the new repository to **private**, on your own account, and name it `ihp-sg13cmos5l-<name>` after your chip.
-3. Clone it and give your chip its name in the IIC-OSIC-TOOLS container, with `make project NAME=<name>`. Do not take the name of a macro, such as `soc`, `ext` or `counter`.
-4. Commit the result, and run `make init-submodules`, since the logo step of the flow needs the submodule.
-5. Invite me as a collaborator, my user name is `simi1505`.
-6. Submit the link in Moodle.
-7. Copy the folder `project/soc` of this book's repository into `macros/` of your repository, and commit it. The macro simulates and hardens there on its own, and it joins the chip in stage 3.
+3. Clone it, open a shell in the IIC-OSIC-TOOLS container and switch the PDK with `sak-pdk ihp-sg13cmos5l`. Do this in every new shell, because the container starts with another PDK, and the `make` targets of the chip and its macros then stop with an error.
+4. Give your chip its name with `make project NAME=<name>`. Do not take the name of a macro, such as `soc`, `ext` or `counter`.
+5. Commit the result, and run `make init-submodules`, since the logo step of the flow needs the submodule.
+6. Invite me as a collaborator, my user name is `simi1505`.
+7. Submit the link in Moodle.
+8. Copy the folder `project/soc` of this book's repository into `macros/` of your repository, and commit it. The macro simulates and hardens there on its own, and it joins the chip in stage 3.
 
 ```sh
 git clone --depth 1 https://github.com/iic-jku/vlsi-design
@@ -223,7 +224,7 @@ You have until mid-March, about ten weeks, and you plan them yourself (@tbl-proj
 
 : The schedule of the project, all dates are in 2027. {#tbl-project-schedule}
 
-Before the second and the third session I run my own tests on the `main` branch of your repository and tell you how many of the 11 defects are fixed, but not which ones. So push your work the evening before. If you are still stuck in the RTL after the third session, you can get the correct RTL from me, for fewer points. Nobody has to stop there.
+Before the second and the third session I run my own tests on the `main` branch of your repository and tell you how many of the 11 defects are fixed, but not which ones. So push your work the evening before. For the count, `soc` has to stay in `macros/soc`, with its top module `soc_top` and the given ports, every RTL file has to be in `VERILOG_FILES` of `flow/librelane/config.yaml`, the VHDL block has to be translated, and the given tests have to pass. If a tool stops at your RTL, I can only tell you a lower limit. If you are still stuck in the RTL after the third session, you can get the correct RTL from me, for fewer points. Nobody has to stop there.
 
 After the third session you have more than six weeks for the layout. Aim for a hardened `soc` by mid-February and an assembled chip by early March, because the last checks always take longer than you think. Questions in that time go into the Moodle forum.
 
