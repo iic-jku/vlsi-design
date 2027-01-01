@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 Simon Dorrer and Harald Pretl
+# SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
+# Description: Equivalence check of the SystemVerilog uart_tx (gate) against the VHDL original (gold).
+# make lec-vhdl runs in this folder:
+# eqy -f -d work_vhdl uart_tx_vhdl.eqy
+
+[gold]
+# GHDL reads the VHDL, the wrapper gives it the active-low reset of the SystemVerilog ports
+plugin -i ghdl
+ghdl --std=93c ../../rtl/vhdl/uart_tx_ea.vhd -e uart_tx
+rename uart_tx uart_tx_vhdl
+read_verilog -sv uart_tx_vhdl_gold.sv
+hierarchy -check -top uart_tx
+proc
+flatten -noscopeinfo
+# The registers get the names of the SystemVerilog version, so that EQY pairs them
+cd uart_tx
+rename vhdl_0.shift shift_q
+rename vhdl_0.bits bits_q
+rename vhdl_0.count count_q
+cd ..
+clk2fflogic
+
+[gate]
+plugin -i slang
+read_slang --top uart_tx ../../rtl/uart_tx.sv
+hierarchy -check -top uart_tx
+proc
+flatten -noscopeinfo
+clk2fflogic
+
+[strategy sby]
+use sby
+timeout 300
+engine abc pdr

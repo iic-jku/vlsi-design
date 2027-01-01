@@ -7,9 +7,9 @@ SPDX-License-Identifier: Apache-2.0
 
 In the second half of the semester you build a chip: a small RISC-V system on chip (SoC) in IHP SG13CMOS5L, from the RTL to a layout that passes every sign-off check of the chip template, ready for a tapeout. You do not start from zero. You get a CPU with its peripherals, its firmware and some tests, and you start your chip from the SG13CMOS5L chip template that the earlier chapters used. The CPU is broken on purpose, and finding out where is the first part of your work. Then you harden the CPU as a macro, add a block of your own, and assemble the chip.
 
-The project is individual work and half of the grade of the course. The course has 4.5 ECTS, half of them for the project, so plan about 56 hours. You hand in a private GitHub repository and present your chip in 30 minutes. There is no written report: your repository is the documentation. The deadline is the end of February, and the best project might be taped out.
+The project is individual work and half of the grade of the course. The course has 4.5 ECTS, half of them for the project, so plan about 56 hours. You hand in a private GitHub repository and present your chip in 30 minutes. There is no written report: your repository is the documentation. The deadline is mid-March (@tbl-project-schedule), and the best project might be taped out.
 
-This chapter holds the full instructions. Everything marked "to be confirmed" is preliminary until the files are online, among them the dates, the hours, the targets for area and speed, and the weights of the grading.
+This chapter holds the full instructions. Only the link to the Zoom meetings and the slot of your presentation come over Moodle.
 
 ## The Chip {#sec-project-chip}
 
@@ -32,7 +32,7 @@ The `README.md` of the `soc` macro is its specification: the memory map, the boo
 
 : What you get and what you deliver. {#tbl-project-get-deliver}
 
-The project needs the image IIC-OSIC-TOOLS 2026.12 and the `main` branch of the template. The files of the project, the `soc` macro with its firmware and its tests, come in January (date to be confirmed).
+The project needs the image IIC-OSIC-TOOLS 2026.12 and the `main` branch of the template. The files of the project, the `soc` macro with its firmware and its tests, are in the folder [`project/soc`](https://github.com/iic-jku/vlsi-design/tree/main/project/soc) of the repository of this book.
 
 ## Broken on Purpose {#sec-project-defects}
 
@@ -41,21 +41,21 @@ The given RTL contains defects of the kinds that the earlier chapters covered:
 - One block is written in VHDL and has to become SystemVerilog.
 - One block simulates nicely, but does not synthesize.
 - One block is full of lint errors.
-- Some registers start as `x`.
+- One register has no reset.
 - Some inputs are asynchronous, and nobody took care of them.
 - Some bugs pass all given tests, so you need better ones.
 
-Which block has which defect is for you to find. The `README.md` of `soc` will say how many defects there are (to be confirmed), so you know when you are done. Nothing here is new. The rules for synthesizable RTL are in @sec-modeling, the missing reset and initial values in @sec-modeling-reset and @sec-modeling-init, tests and the `x` values of a simulation in @sec-verification, and synchronizers and the release of a reset in @sec-cdc.
+Which block has which defect is for you to find. There are 11 of them, without the VHDL block, and the `README.md` of `soc` says how they are counted, so you know when you are done. Nothing here is new. The rules for synthesizable RTL are in @sec-modeling, the missing reset and initial values in @sec-modeling-reset and @sec-modeling-init, tests and the `x` values of a simulation in @sec-verification, and synchronizers and the release of a reset in @sec-cdc.
 
 ## Your Tasks {#sec-project-tasks}
 
-The work has three stages (@tbl-project-stages). Your extension, about 8 hours, and the presentation, about 3 hours, run in parallel. Start thinking about the extension early. In total this is a bit more than 50 hours, which leaves some time for what goes wrong, and something always goes wrong. All hours are estimates (to be confirmed).
+The work has three stages (@tbl-project-stages). Your extension, about 8 hours, and the presentation, about 3 hours, run in parallel. Start thinking about the extension early. In total this is a bit more than 50 hours, which leaves some time for what goes wrong, and something always goes wrong. All hours are estimates.
 
 | Stage | Chapters | What you do | Hours |
 | :------------- | :------------- | :-------------------------------------------------- | ----: |
 | 1, RTL | 2 to 5, 8 | translate and repair, write better tests, prove the translation, synchronize | about 20 |
 | 2, Macros | 4 to 7, 10 | check the constraints, harden `soc`, close the timing, check the netlist | about 14 |
-| 3, Chip | 10 | rewrite the chip core and bench, choose your pinout, place the macros, run DRC and LVS, draw the bond plan, release | about 6 |
+| 3, Chip | 10 | rewrite the chip core and bench, plan floorplan and pinout in PREP-IC, place the macros, draw your logos, run DRC and LVS, draw the bond plan, release | about 6 |
 
 : The three stages of the project. {#tbl-project-stages}
 
@@ -65,7 +65,7 @@ Stage 1 works in `macros/soc` of your repository, where the files go (@sec-proje
 
 Then run the cheap checks, since they find a lot in a few seconds. Lint every block with `verilator --lint-only -Wall` until it is clean (@sec-sv-tools-lint), and synthesize every block with Yosys, without latches (@sec-synthesis-lib). The make target `lint-verilog-all` runs Verilator without `-Wall`, so run the command by hand as well. `make librelane-synth` runs the lint and the synthesis of LibreLane as a quick check of the whole macro.
 
-Write your tests in cocotb (@sec-verification) and take the expected results from the specification, the `README.md` of the macro. If you take them from the RTL, you copy the bug into the test, and the test passes. The cocotb bench runs in Icarus Verilog by default. Keep it that way, since Icarus Verilog shows the `x` values that Verilator, a two-state simulator, hides (@sec-verification-simulators). Synchronize the asynchronous inputs and the release of the reset (@sec-cdc-sync, @sec-cdc-reset).
+Write your tests in cocotb (@sec-verification) and take the expected results from the specification, the `README.md` of the macro. If you take them from the RTL, you copy the bug into the test, and the test passes. The cocotb bench runs in Icarus Verilog by default. Keep it that way, since Icarus Verilog shows the `x` values that Verilator, a two-state simulator, hides (@sec-verification-simulators). Look for them in the simulation of the netlist too, since a netlist has no initial values (@sec-modeling-init). Synchronize the asynchronous inputs and the release of the reset (@sec-cdc-sync, @sec-cdc-reset).
 
 Keep a table of the defects you find: what the defect was, how you found it, and which test catches it now. It goes into your `README.md`, and you present it at the end.
 
@@ -85,7 +85,7 @@ Do not be surprised if your first run stops at the placement after a minute or t
 
 Then check the netlist. The logic equivalence check proves it equal to your RTL (@sec-synthesis-lib-lec), the gate-level simulation runs your firmware on it, first without and then with the delays of an SDF file (@sec-verification-gl-sdf), and the power estimate takes the switching activity of that simulation (@sec-synth-opt-sta-power). You do not write these scripts yourself: the macro has a make target for each of them, the same as the counter of the template.
 
-You do not need a layout for the first two of these checks. `make librelane-synth` writes the netlist of the synthesis in one to four minutes, and once it lies in `final/nl/`, `make lec` and `make sim-gl-cocotb` read it from there. Do this before your first complete run and after every larger change of the RTL, because RTL that passes all its tests can still become different hardware (@sec-modeling-mismatch):
+You do not need a layout for the first two of these checks. `make librelane-synth` writes the netlist of the synthesis in one to four minutes, and once it lies in `final/nl/`, `make lec` and `make sim-gl-cocotb` read it from there. The equivalence check takes a few minutes on a server and up to half an hour on a laptop. Do this before your first complete run and after every larger change of the RTL, because RTL that passes all its tests can still become different hardware (@sec-modeling-mismatch):
 
 ```sh
 cd macros/soc
@@ -96,7 +96,7 @@ make lec
 make sim-gl-cocotb
 ```
 
-The copy replaces the netlist of your last complete run in `final/nl/`, and the synthesis run is now the newest run, so `make run-summary` fails on it and `make librelane-openroad` opens it. `make copy-final` brings the results of your last complete run back.
+The synthesis run is now the newest run, so `make run-summary` fails on it and `make librelane-openroad` opens it. If you already had a complete run, the copy replaced its netlist in `final/nl/`, and `make copy-final` brings the results of that run back. Without a complete run, `make copy-final` finds nothing to copy and fails, but it empties `final/` first, so copy the netlist again after that.
 
 The complete flow has these targets:
 
@@ -117,7 +117,7 @@ A LibreLane run of `soc` takes between 15 and 50 minutes, depending on the compu
 While you debug, run only the target that you need. If you want `make all` without its long steps, comment out their lines in the `all` target of `macros/soc/Makefile`. The best candidate is `magic-pex`, the extraction of the parasitics, which takes almost half an hour and whose netlist no bench of `soc` reads. Put the lines back before you submit, because your last `make all` has to run every step.
 :::
 
-Your chip should not only work, it should also be reasonably small and fast. You get a target for the area and one for the clock frequency of `soc`, which come from the reference solution (to be confirmed). Your extension does not count for them. Some of the given RTL is correct, but expensive. Do not expect to meet the targets with the first run: look at what the synthesis built, ask whether the hardware is worth its area, change the RTL and run again. Once you fix the worst path, the next one shows up. A leaderboard ranks the smallest and the fastest SoC (to be confirmed).
+Your chip should not only work, it should also be reasonably small and fast. The target for the area is the `DIE_AREA` of 600 µm × 360 µm that `soc` comes with, and the target for the speed is 50 MHz: setup and hold are met in all corners. The given RTL misses both. Your extension does not count for them. Some of the given RTL is correct, but expensive. Do not expect to meet the targets with the first run: look at what the synthesis built, ask whether the hardware is worth its area, change the RTL and run again. Once you fix the worst path, the next one shows up. A leaderboard ranks the smallest and the fastest `soc` of the final submissions. The smallest has the least die area. For the fastest, the clock period minus the worst setup slack of all corners counts, and the lowest value wins. Leave the input and output delays (`IO_DELAY_CONSTRAINT`) as they are for that, otherwise the values cannot be compared. `make run-summary` prints the die area as `die` and the slack as `setup ws`.
 
 ### Stage 3: Assemble the Chip {#sec-project-assembly}
 
@@ -126,10 +126,11 @@ In stage 3 the macros go onto the chip. Register `soc` at the top level of the c
 Then make the chip your own:
 
 - Rewrite the core of the chip, `<name>_core.sv`, which `make project` named after your chip. It connects the SRAM port of `soc` to the SRAM instance of the template, its `ext` bus to your extension, and its other pins to the pads.
-- Place `soc`, `ext` and the SRAM in the core of 870 µm × 870 µm. The SRAM alone takes 417 µm × 336 µm, and `soc` needs an area of the same order, so plan the floorplan before you run the tools.
+- Plan the floorplan and the pinout in [PREP-IC](https://github.com/iic-jku/prep-ic) before you run the tools. The container ships it, and `prep-ic doc/prep-ic/<name>_top.json` opens the plan of the template on the desktop of the container. Replace the counters and the inverters by your macros, with a placeholder for each macro that you have not hardened yet. The SRAM stays. Then put your pads in order. PREP-IC draws a line from each macro pin to its pad and reports crossing lines and missing supply pads. The template tutorial explains it in [Planning the Chip with PREP-IC](https://iic-jku.github.io/ihp-sg13cmos5l-ams-chip-template/index.html#sec-prep-ic).
+- Place `soc`, `ext` and the SRAM in the core of 870 µm × 870 µm. The SRAM alone takes 417 µm × 336 µm, and `soc` needs an area of the same order. Leave space for standard cells on every side of the macros, since the decoupling capacitors sit in these rows.
 - Connect the power, and check the IR drop of the chip run.
-- Design your own pinout, the signals and their order. Of the 32 pads, 4 carry the supplies, and `soc` needs 21 for the clock, the reset, `boot_i`, the UART and the 8 GPIO inputs and outputs, which leaves 7 for your extension. Drive unused outputs to 0.
-- Replace the logos of the template, which carry the names of its authors and the text `SG13CMOS5L TEMPLATE`, by your own. The flow adds the logo and the fill structures.
+- Design your own pinout, the signals and their order. Think about a suitable pinout according to your macro placement. Of the 32 pads, 4 carry the supplies, and `soc` needs 21 for the clock, the reset, `boot_i`, the UART and the 8 GPIO inputs and outputs, which leaves 7 for your extension. Use the pads that you do not need as additional supply pads, `IOVDD` with `IOVSS` or `VDD` with `VSS`, for a better supply connection. Spread the supply pads over the sides of the chip, so that no output driver is far from its supply, and put a ground pad between `VDD` (1.5 V) and `IOVDD` (3.3 V), so that a solder bridge between two pins cannot connect them. The parameters at the top of `<name>_top.sv` set how many pads of each type there are, and the four `PAD_*` lists in `flow/librelane/config.yaml` set their order. If you use no pad of a type, for example no analog pads, do not only set its count to 0, because `[NUM_ANALOG_PADS-1:0]` then becomes `[-1:0]`, a port of 2 bits without a pad. Remove the type: its parameter, ports, nets and `generate` block in `<name>_top.sv` and `<name>_core.sv`, and its entries in `flow/librelane/config.yaml` and `packaging/config.yaml`. `git grep -i analog_pad` shows the places.
+- Replace the logos of the template by your own. On Metal4, `ip/sg13cmos5l_ip__jku_names` draws the names of the template authors and `ip/sg13cmos5l_ip__template_name` the text `SG13CMOS5L TEMPLATE`. Replace the image in the `logo/` folder of each and keep its file name, the first by your name and the second by a text of your choice: a square image in black on a transparent background, 400 × 400 pixels for the 100 µm × 100 µm of the logo. Then run `make build-logos`, which writes the new GDS and checks its DRC. Avoid pixels that touch only at a corner, since they violate the DRC. On TopMetal1 the flow draws `flow/logo/<name>_logo_mono.png` across the middle of the chip, 400 × 270 pixels with 2 µm per pixel, where the black pixels become metal, so draw your own artwork there. The JKU logo can stay.
 - Run DRC and LVS of the final layout (@sec-project-signoff).
 - Rewrite the cocotb bench of the chip, which tests the example macros, so that it runs your firmware on the chip netlist, and adapt or drop the Xschem bench of the chip, since `sim-all` runs both. The bench has to bring the program into the SRAM: over the UART as on the real chip, which takes about a million clock cycles for a small program, or directly, through a small SystemVerilog wrapper around the chip that writes the memory of the SRAM model.
 - Draw the bond plan for the QFN32 package with `make bondplan`.
@@ -155,7 +156,7 @@ A chip is ready for tapeout when it passes all the checks of @tbl-project-signof
 
 : The sign-off checks and the targets that run them, in the folder of the macro and at the top level. {#tbl-project-signoff}
 
-`make run-summary` lists the results of the last LibreLane run and fails on a violation. Its last line counts the pins above the maximum slew and capacitance. No check fails on them, so look at this line yourself. `make klayout-drc-regular` also runs the recommended rules of the KLayout deck, which fail 81 times on the template chip, where the IHP bondpads meet the IO cells: 41 `Pad.fR_TM1` and 40 `Pad.d1R`. They come with the pad ring of the template, not with your design, and the template README lists them. `make all` therefore runs `klayout-drc-minimum`.
+`make run-summary` lists the results of the last LibreLane run and fails on a violation. Its last line counts the pins above the maximum slew and capacitance. No check fails on them, so look at this line yourself. `make klayout-drc-regular` also runs the recommended rules of the KLayout deck, which fail 81 times on the template chip, where the IHP bondpads meet the IO cells: 41 `Pad.fR_TM1` and 40 `Pad.d1R`. They come with the pad ring of the template, not with your design, and the template README lists them. With another mix of pads, the count of `Pad.fR_TM1` changes: each `VDD`, `IOVDD` and `IOVSS` pad has four `Pad.fR_TM1`, every other pad has one. `make all` therefore runs `klayout-drc-minimum`.
 
 ## Your Own Extension {#sec-project-extension}
 
@@ -166,7 +167,7 @@ The extension is the part where you are free. You add a block of your own as a m
 
 A copy keeps the benches, the symbols and the FPGA boards of the block it comes from, so work through [What Is Left to Do](https://github.com/iic-jku/ihp-sg13cmos5l-ams-chip-template/blob/main/macros/README.md#what-is-left-to-do) in the macros README after the copy.
 
-A digital extension sees the bus as 16 registers of 32 bits at the addresses `0x0001_0100` to `0x0001_013C`. `soc` drives a register address of 4 bits, a write enable, the write data and a read strobe, and your block returns the read data in the same clock cycle. The `README.md` of `soc` gives the exact ports. Your extension gets its own tests, passes the same checks as `soc`, and your firmware uses it. Small is fine: a small block that works beats a large one that almost works. Send me your idea before you start, at the latest with checkpoint 1 (@tbl-project-schedule).
+A digital extension sees the bus as 16 registers of 32 bits at the addresses `0x0001_0100` to `0x0001_013C`. `soc` drives a register address of 4 bits, a write enable, the write data and a read strobe, and your block returns the read data in the same clock cycle. The `README.md` of `soc` gives the exact ports. Your extension gets its own tests, passes the same checks as `soc`, and your firmware uses it. Small is fine: a small block that works beats a large one that almost works. Send me your idea before you start, at the latest at the third Q&A session (@tbl-project-schedule).
 
 ### Bonus: Run It on an FPGA {#sec-project-fpga}
 
@@ -180,11 +181,17 @@ You work in your own private repository on GitHub:
 
 1. Open the [SG13CMOS5L chip template](https://github.com/iic-jku/ihp-sg13cmos5l-ams-chip-template) and click **Use this template**. That takes its `main` branch, which is newer than the release `2026.12` and holds fixes that the project needs.
 2. Set the new repository to **private**, on your own account, and name it `ihp-sg13cmos5l-<name>` after your chip.
-3. Clone it and give your chip its name in the IIC-OSIC-TOOLS container, with `make project NAME=<name>`.
-4. Commit the result, and run `make init-submodules`, since the logo step of the flow needs the submodule.
-5. Invite me as a collaborator, my user name is `simi1505`.
-6. Submit the link in Moodle.
-7. When the files are online (place to be confirmed), copy their folder `soc` into `macros/` of your repository and commit it. The macro simulates and hardens there on its own, and it joins the chip in stage 3.
+3. Clone it, open a shell in the IIC-OSIC-TOOLS container and switch the PDK with `sak-pdk ihp-sg13cmos5l`. Do this in every new shell, because the container starts with another PDK, and the `make` targets of the chip and its macros then stop with an error.
+4. Give your chip its name with `make project NAME=<name>`. Do not take the name of a macro, such as `soc`, `ext` or `counter`.
+5. Commit the result, and run `make init-submodules`, since the logo step of the flow needs the submodule.
+6. Invite me as a collaborator, my user name is `simi1505`.
+7. Submit the link in Moodle.
+8. Copy the folder `project/soc` of this book's repository into `macros/` of your repository, and commit it. The macro simulates and hardens there on its own, and it joins the chip in stage 3.
+
+```sh
+git clone --depth 1 https://github.com/iic-jku/vlsi-design
+cp -r vlsi-design/project/soc ihp-sg13cmos5l-<name>/macros/
+```
 
 ::: {.callout-note title="The Regression Workflow Costs Actions Minutes"}
 The template brings its GitHub workflows along, and the `regression` workflow runs `make regression` on every push to `main`, for up to six hours on a GitHub runner. In a private repository, every minute of it counts against the Actions minutes of your account. Disable the workflow in the **Actions** tab of your repository right after you create it, cancel a run that has already started, and run the regression in your container instead.
@@ -194,35 +201,38 @@ The template brings its GitHub workflows along, and the `regression` workflow ru
 
 | What | Where | When |
 | :--------------------------------------- | :--------------- | :--------------------------- |
-| The link to your private repository | Moodle | to be confirmed |
-| Checkpoints: the tags `cp1`, `cp2`, `cp3` | Git | see @tbl-project-schedule |
+| The link to your private repository | Moodle | before the second Q&A session |
 | The final chip: the tag `final` and its commit hash | Git and Moodle | see @tbl-project-schedule |
 | Your slides as PDF | Moodle | the evening before your talk |
 
 : What you submit, where and when. {#tbl-project-submit}
 
-Your `README.md` replaces the report. It shows renders of your chip, the results of the checks, and your table of defects. Commit often, with messages that say what you changed. A plain `git push` sends no tags, so push each tag by its name, for example with `git push origin cp1`. GitHub rejects files over 100 MB.
+Your `README.md` replaces the report. It shows renders of your chip, the results of the checks, and your table of defects. Commit often, with messages that say what you changed. A plain `git push` sends no tags, so push the tag by its name, with `git push origin final`. GitHub rejects files over 100 MB.
 
 ### Schedule {#sec-project-schedule}
 
-The files come in January, and then you have about seven weeks, with a checkpoint every two weeks (@tbl-project-schedule). The checkpoints show you and me whether you are on track. If you are stuck in the RTL at checkpoint 1, you can get the correct RTL from me afterwards, for fewer points (to be confirmed). Nobody has to stop there.
+You have until mid-March, about ten weeks, and you plan them yourself (@tbl-project-schedule). There are no checkpoints to pass. Instead there are three Q&A sessions in January, online in Zoom from 10:15 to 11:45: come with your questions, about the RTL, the flow or your extension. The last column shows where you should be by then if you want to finish without a rush.
 
-| Date (to be confirmed) | Milestone | What I expect |
+| Date | Milestone | Where you should be |
 | :---------------------- | :---------------------- | :---------------------------------------------- |
-| Thu, Jan 7 | Files are online | You create your repository |
-| Thu, Jan 21 | Checkpoint 1: RTL | Lint clean, tests pass, idea for the extension |
-| Thu, Feb 4 | Checkpoint 2: macros | `soc` hardened, timing met, netlist checked |
-| Thu, Feb 18 | Checkpoint 3: chip | Top level assembled, DRC and LVS clean |
-| Wed, Feb 24 | Final submission | Tag `final`, `README.md` complete |
-| Feb 25 and 26 | Presentations | 30 minutes each |
+| now | The files are online | You create your repository and add `soc` |
+| Thu, Jan 7 | Q&A session 1 | Chapter read, repository set up, container runs |
+| Thu, Jan 14 | Q&A session 2 | VHDL translated, lint clean, first own tests |
+| Thu, Jan 28 | Q&A session 3 | Defects fixed, first LibreLane run of `soc`, idea for the extension |
+| Mon, Mar 15 | Final submission | Tag `final`, `README.md` complete |
+| second half of March | Presentations | 30 minutes each |
 
-: The schedule of the project. {#tbl-project-schedule}
+: The schedule of the project, all dates are in 2027. {#tbl-project-schedule}
+
+Before the second and the third session I run my own tests on the `main` branch of your repository and tell you how many of the 11 defects are fixed, but not which ones. So push your work the evening before. For the count, `soc` has to stay in `macros/soc`, with its top module `soc_top` and the given ports, every RTL file has to be in `VERILOG_FILES` of `flow/librelane/config.yaml`, the VHDL block has to be translated, and the given tests have to pass. If a tool stops at your RTL, I can only tell you a lower limit. If you are still stuck in the RTL after the third session, you can get the correct RTL from me, for fewer points. Nobody has to stop there.
+
+After the third session you have more than six weeks for the layout. Aim for a hardened `soc` by mid-February and an assembled chip by early March, because the last checks always take longer than you think. Questions in that time go into the Moodle forum.
 
 ### Presentation and Grading {#sec-project-grading}
 
-The presentation takes 30 minutes: 20 minutes of talk and 10 minutes of questions (to be confirmed). Show your chip, your pinout, your extension and the results of the checks, and explain which defects you found and how. Then I ask about your own changes, for example about one of your defects, or I ask you to show the worst path of your macro live in the OpenROAD GUI. AI is fine as a learning partner, as in the rest of the course, but you have to explain and understand every change yourself.
+The presentation takes 30 minutes: 20 minutes of talk and 10 minutes of questions. Show your chip, your pinout, your extension and the results of the checks, and explain which defects you found and how. Then I ask about your own changes, for example about one of your defects, or I ask you to show the worst path of your macro live in the OpenROAD GUI. AI is fine as a learning partner, as in the rest of the course, but you have to explain and understand every change yourself.
 
-| Part of the project | Weight (to be confirmed) |
+| Part of the project | Weight |
 | :------------------------------------------- | :---------------- |
 | Repaired RTL, tests and all checks | 50 % |
 | Your extension | 20 % |
@@ -233,9 +243,7 @@ The presentation takes 30 minutes: 20 minutes of talk and 10 minutes of question
 
 The project is 50 % of the course grade, the exam is the other half. I also run my own tests on your RTL, so a fixed defect counts even without a nice slide.
 
-## Before the Files Arrive {#sec-project-prepare}
-
-You do not have to wait for the files:
+## Before You Start {#sec-project-prepare}
 
 - Update your container to the image 2026.12.
 - Check that Git and GitHub work on your computer.

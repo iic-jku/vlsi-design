@@ -1,0 +1,76 @@
+v {xschem version=3.4.8RC file_version=1.3}
+G {}
+K {type=primitive
+format="@name @pinlist @symname"
+spectre_format="@name ( @pinlist ) @symname"
+template="name=x1"}
+V {}
+S {}
+F {}
+E {}
+L 7 0 -260 0 -240 {}
+L 7 0 260 0 240 {}
+L 4 -160 -220 -140 -220 {}
+L 4 -160 -180 -140 -180 {}
+L 4 -160 -140 -140 -140 {}
+L 4 -160 -100 -140 -100 {}
+L 4 -160 -60 -140 -60 {}
+L 4 -160 -20 -140 -20 {}
+L 4 -160 20 -140 20 {}
+L 4 160 -220 140 -220 {}
+L 4 160 -180 140 -180 {}
+L 4 160 -140 140 -140 {}
+L 4 160 -100 140 -100 {}
+L 4 160 -60 140 -60 {}
+L 4 160 -20 140 -20 {}
+L 4 160 20 140 20 {}
+L 4 160 60 140 60 {}
+L 4 160 100 140 100 {}
+L 4 160 140 140 140 {}
+L 4 160 180 140 180 {}
+L 4 160 220 140 220 {}
+B 5 -2.5 -262.5 2.5 -257.5 {name=VDD dir=inout sim_pinname=VDD}
+B 5 -2.5 257.5 2.5 262.5 {name=VSS dir=inout sim_pinname=VSS}
+B 5 -162.5 -222.5 -157.5 -217.5 {name=boot_i dir=in sim_pinname=boot_i}
+B 5 -162.5 -182.5 -157.5 -177.5 {name=clk_i dir=in sim_pinname=clk_i}
+B 5 -162.5 -142.5 -157.5 -137.5 {name=rst_ni dir=in sim_pinname=rst_ni}
+B 5 -162.5 -102.5 -157.5 -97.5 {name=uart_rx_i dir=in sim_pinname=uart_rx_i}
+B 5 -162.5 -62.5 -157.5 -57.5 {name=ext_rdata_i[0..31] dir=in sim_pinname=ext_rdata_i}
+B 5 -162.5 -22.5 -157.5 -17.5 {name=gpio_i[0..7] dir=in sim_pinname=gpio_i}
+B 5 -162.5 17.5 -157.5 22.5 {name=sram_dout_i[0..31] dir=in sim_pinname=sram_dout_i}
+B 5 157.5 -222.5 162.5 -217.5 {name=ext_re_o dir=out sim_pinname=ext_re_o}
+B 5 157.5 -182.5 162.5 -177.5 {name=ext_we_o dir=out sim_pinname=ext_we_o}
+B 5 157.5 -142.5 162.5 -137.5 {name=sram_men_o dir=out sim_pinname=sram_men_o}
+B 5 157.5 -102.5 162.5 -97.5 {name=sram_ren_o dir=out sim_pinname=sram_ren_o}
+B 5 157.5 -62.5 162.5 -57.5 {name=sram_wen_o dir=out sim_pinname=sram_wen_o}
+B 5 157.5 -22.5 162.5 -17.5 {name=uart_tx_o dir=out sim_pinname=uart_tx_o}
+B 5 157.5 17.5 162.5 22.5 {name=ext_addr_o[0..3] dir=out sim_pinname=ext_addr_o}
+B 5 157.5 57.5 162.5 62.5 {name=ext_wdata_o[0..31] dir=out sim_pinname=ext_wdata_o}
+B 5 157.5 97.5 162.5 102.5 {name=gpio_o[0..7] dir=out sim_pinname=gpio_o}
+B 5 157.5 137.5 162.5 142.5 {name=sram_addr_o[0..9] dir=out sim_pinname=sram_addr_o}
+B 5 157.5 177.5 162.5 182.5 {name=sram_bm_o[0..31] dir=out sim_pinname=sram_bm_o}
+B 5 157.5 217.5 162.5 222.5 {name=sram_din_o[0..31] dir=out sim_pinname=sram_din_o}
+P 4 5 -140 -240 140 -240 140 240 -140 240 -140 -240 {}
+T {@symname} 20 -261 0 0 0.2 0.2 {}
+T {@name} 20 -277 0 0 0.2 0.2 {}
+T {VDD} -5 -264 0 1 0.2 0.2 {}
+T {VSS} -5 256 0 1 0.2 0.2 {}
+T {boot_i} -135 -224 0 0 0.2 0.2 {}
+T {clk_i} -135 -184 0 0 0.2 0.2 {}
+T {rst_ni} -135 -144 0 0 0.2 0.2 {}
+T {uart_rx_i} -135 -104 0 0 0.2 0.2 {}
+T {ext_rdata_i[0..31]} -135 -64 0 0 0.2 0.2 {}
+T {gpio_i[0..7]} -135 -24 0 0 0.2 0.2 {}
+T {sram_dout_i[0..31]} -135 16 0 0 0.2 0.2 {}
+T {ext_re_o} 135 -224 0 1 0.2 0.2 {}
+T {ext_we_o} 135 -184 0 1 0.2 0.2 {}
+T {sram_men_o} 135 -144 0 1 0.2 0.2 {}
+T {sram_ren_o} 135 -104 0 1 0.2 0.2 {}
+T {sram_wen_o} 135 -64 0 1 0.2 0.2 {}
+T {uart_tx_o} 135 -24 0 1 0.2 0.2 {}
+T {ext_addr_o[0..3]} 135 16 0 1 0.2 0.2 {}
+T {ext_wdata_o[0..31]} 135 56 0 1 0.2 0.2 {}
+T {gpio_o[0..7]} 135 96 0 1 0.2 0.2 {}
+T {sram_addr_o[0..9]} 135 136 0 1 0.2 0.2 {}
+T {sram_bm_o[0..31]} 135 176 0 1 0.2 0.2 {}
+T {sram_din_o[0..31]} 135 216 0 1 0.2 0.2 {}

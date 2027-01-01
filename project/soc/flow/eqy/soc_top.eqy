@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 Simon Dorrer and Harald Pretl
+# SPDX-License-Identifier: Apache-2.0 WITH SHL-2.1
+# Description: Equivalence check of soc_top: its RTL (gold) against the netlist gate.nl.v (gate).
+# make lec links gate.nl.v to LEC_NETLIST and stdcell.lib.gz to the typical Liberty file of the PDK,
+# then runs in this folder:
+# eqy -f -d work soc_top.eqy
+
+[gold]
+# Synthesis reads the RTL with read_verilog -sv (USE_SLANG is off in config.yaml), and gold with yosys-slang,
+# so that a front end that misreads the RTL cannot do so on both sides
+plugin -i slang
+# The files of MODULES_SIM, --single-unit keeps the defines of constants.sv visible in the other files
+read_slang --single-unit --top soc_top ../../rtl/constants.sv ../../rtl/alu.sv ../../rtl/csr.sv ../../rtl/cpu.sv ../../rtl/uart_tx.sv ../../rtl/uart_rx.sv ../../rtl/gpio.sv ../../rtl/timer.sv ../../rtl/boot_loader.sv ../../rtl/soc.sv ../../rtl/soc_top.sv
+hierarchy -check -top soc_top
+proc
+flatten -noscopeinfo
+# The netlist keeps single-bit register names, and EQY pairs registers by name
+splitnets -format []
+# Both sides start in the state after the reset: sim holds rst_ni low for one clock and writes the state as
+# the init values. The netlist builds a register that resets to 1 from a reset-to-0 flip-flop and inverters,
+# so a common init of 0 would start the two sides in different states.
+sim -clock clk_i -resetn rst_ni -rstlen 1 -n 1 -w
+# The registers without a reset start at 0 on both sides
+setundef -zero -init
+# Makes the clock an input of the proof: EQY's own SBY script assumes one clock,
+# so a flop on the wrong clock net would pass
+clk2fflogic
+
+[gate]
+# The cell functions come from the Liberty file,
+# -ignore_miss_func skips the cells without one (sg13cmos5l_lgcp_1)
+read_liberty -ignore_miss_func stdcell.lib.gz
+read_verilog gate.nl.v
+hierarchy -check -top soc_top
+# Only the outputs of flip-flops and the ports keep their names, so that EQY pairs registers and ports only.
+# A combinational net with the same name on both sides would become a cut point, and a netlist that computes the
+# logic behind it again from other nets fails with a false counterexample (soc: sram_men_o behind boot_done).
+# The flip-flops are still standard cells here, before flatten, so only the top module is renamed. The RTL keeps
+# all its names, also those that the synthesis gave a flip-flop instead of its own.
+select -set keep soc_top/t:sg13cmos5l_*df* %co:+[Q] soc_top/w:* %i soc_top/x:* %u
+rename -hide soc_top/w:* @keep %d
+flatten -noscopeinfo
+# The state after the reset as init values, as on the gold side
+sim -clock clk_i -resetn rst_ni -rstlen 1 -n 1 -w
+setundef -zero -init
+# Fails if a cell had no model and stayed a black box
+select -assert-none t:sg13cmos5l_*
+clk2fflogic
+
+[partition *]
+# The output ports are compared, but their logic is added to each partition that reads them instead of a cut:
+# the netlist may feed logic inside from a port net or around it, the RTL reads the net of the port
+amend /^[a-z0-9_]+_o(\[[0-9]+\])?$/
+
+[strategy sby]
+use sby
+# Seconds per partition, a partition that runs into it counts as not proved
+timeout 300
+engine abc pdr

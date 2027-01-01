@@ -23,6 +23,6 @@ Every tool result that a chapter quotes is reproduced in that image by `scripts/
 
 The workflow `course-checks` runs `regression-full` on `hpretl/iic-osic-tools:latest` for every push and pull request to `main` that changes the code or the scripts, and any mode on any image by hand. The nightly test 49 of IIC-OSIC-TOOLS runs `regression` on the branch `next_release`.
 
-All course material is made publicly available and shared under the Apache-2.0 license.
+All course material is made publicly available and shared under the Apache-2.0 license. The files of the capstone project in `project/soc` come from the chip template and carry its license, Apache-2.0 WITH SHL-2.1. This also holds for the few files there that carry no header.
 
 **We happily accept [pull requests](https://github.com/iic-jku/vlsi-design/pulls) to fix typos or add content! If you want to discuss something that is not clear, please [open an issue](https://github.com/iic-jku/vlsi-design/issues/new)!**
